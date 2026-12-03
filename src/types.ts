@@ -103,6 +103,7 @@ export interface AppSettings {
   language: LanguageMode;
   hotkey: string;
   recordHotkey: string;
+  historyHotkey: string;
   saveDir: string;
   doubleClickCopy: boolean;
   /** Which optional buttons appear on the floating capture toolbar (defaults to all). */

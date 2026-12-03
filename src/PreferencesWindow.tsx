@@ -1,5 +1,5 @@
 import { Image, Scroll, signal, Text, View, type KeyEvent, type ViewRef } from "nsh";
-import { HoverCard, Input } from "nsh/base";
+import { Input } from "nsh/base";
 import appIcon from "../assets/app-icon.svg";
 import { getStrings, type Strings } from "./i18n";
 import { AppIcon } from "./icons";
@@ -16,7 +16,6 @@ import { TOOLBAR_BUTTON_META } from "./toolbarConfig";
 import {
   ALL_TOOLBAR_KEYS,
   type AppSettings,
-  type CaptureHistoryItem,
   type ColorMode,
   type LanguageMode,
   type ResolvedLanguage,
@@ -24,7 +23,7 @@ import {
   type ToolbarToggleKey,
 } from "./types";
 
-export type PrefsTabKey = "general" | "appearance" | "toolbar" | "history";
+export type PrefsTabKey = "general" | "appearance" | "toolbar";
 
 export interface PreferencesWindowProps {
   settings: () => AppSettings;
@@ -35,7 +34,7 @@ export interface PreferencesWindowProps {
   hasScreenPermission: () => boolean;
   hotkeyRegistered: () => boolean;
   recordHotkeyRegistered: () => boolean;
-  historyItems: () => CaptureHistoryItem[];
+  historyHotkeyRegistered: () => boolean;
   onChangeColorMode: (mode: ColorMode) => void;
   onChangeThemeStyle: (style: ThemeStyle) => void;
   onChangeLanguage?: (mode: LanguageMode) => void;
@@ -43,6 +42,7 @@ export interface PreferencesWindowProps {
   onResetCustomColors?: () => void;
   onChangeHotkey: (shortcut: string) => void;
   onChangeRecordHotkey: (shortcut: string) => void;
+  onChangeHistoryHotkey: (shortcut: string) => void;
   onRecordingHotkeyChange?: (recording: boolean) => void;
   onToggleDoubleClickCopy: () => void;
   onToggleToolbarItem: (key: ToolbarToggleKey) => void;
@@ -51,11 +51,6 @@ export interface PreferencesWindowProps {
   onStartQuickRecord: () => void;
   onOpenSaveDir: () => void;
   onOpenPermissionSettings: () => void;
-  onRevealPath: (path: string) => void;
-  onCopyHistoryItem: (item: CaptureHistoryItem) => void | Promise<void>;
-  onPinHistoryItem: (item: CaptureHistoryItem) => void | Promise<void>;
-  onDeleteHistoryItem: (id: string) => void;
-  onClearHistory: () => void;
 }
 
 const MODIFIER_ONLY_KEYS = new Set([
@@ -109,32 +104,6 @@ function normalizeShortcutKey(e: KeyEvent): string {
   return raw;
 }
 
-function previewBoxFor(w: number, h: number, maxW = 264, maxH = 196): { width: number; height: number } {
-  const sw = Math.max(1, w);
-  const sh = Math.max(1, h);
-  const scale = Math.min(maxW / sw, maxH / sh, 1);
-  return {
-    width: Math.max(72, Math.round(sw * scale)),
-    height: Math.max(48, Math.round(sh * scale)),
-  };
-}
-
-function formatRelativeTime(createdAt: number, t: Strings): string {
-  const diffSec = Math.max(0, Math.floor((Date.now() - createdAt) / 1000));
-  if (diffSec < 60) return t.justNow;
-  const mins = Math.floor(diffSec / 60);
-  if (mins < 60) return t.minutesAgo(mins);
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return t.hoursAgo(hrs);
-  return t.daysAgo(Math.floor(hrs / 24));
-}
-
-function kindBadgeLabel(kind: CaptureHistoryItem["kind"], t: Strings): string {
-  if (kind === "scroll") return t.kindScroll;
-  if (kind === "gif") return t.kindGif;
-  return t.kindPng;
-}
-
 function normalizeHexInput(raw: string): string | null {
   const clean = raw.trim().replace(/^#/, "");
   if (/^[0-9a-fA-F]{6}$/.test(clean)) {
@@ -157,10 +126,11 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
   const activeTab = signal<PrefsTabKey>("general");
   const selectedColorSlot = signal<number>(0);
   const hexDraft = signal<string>(customColors()[0] ?? DEFAULT_ANNOTATION_COLORS[0]);
-  const recordingTarget = signal<"capture" | "record" | null>(null);
+  const recordingTarget = signal<"capture" | "record" | "history" | null>(null);
   const recordHint = signal<string | null>(null);
   let captureKeyRef: ViewRef | null = null;
   let recordKeyRef: ViewRef | null = null;
+  let historyKeyRef: ViewRef | null = null;
 
   const selectColorSlot = (idx: number) => {
     selectedColorSlot.set(idx);
@@ -173,12 +143,13 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
     props.onChangeCustomColor?.(idx, hex);
   };
 
-  const setRecording = (next: "capture" | "record" | null) => {
+  const setRecording = (next: "capture" | "record" | "history" | null) => {
     recordingTarget.set(next);
     recordHint.set(null);
     props.onRecordingHotkeyChange?.(next !== null);
     if (next !== null) {
-      const targetRef = next === "capture" ? captureKeyRef : recordKeyRef;
+      const targetRef =
+        next === "capture" ? captureKeyRef : next === "record" ? recordKeyRef : historyKeyRef;
       try {
         targetRef?.focus();
       } catch {
@@ -194,7 +165,7 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
     }
   };
 
-  const toggleRecording = (target: "capture" | "record") => {
+  const toggleRecording = (target: "capture" | "record" | "history") => {
     setRecording(recordingTarget() === target ? null : target);
   };
 
@@ -227,16 +198,22 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
     parts.push(key);
     const combo = parts.join("+");
 
-    const other = target === "capture" ? cfg().recordHotkey : cfg().hotkey;
-    if (combo === other) {
+    const others = [
+      target !== "capture" ? cfg().hotkey : "",
+      target !== "record" ? cfg().recordHotkey : "",
+      target !== "history" ? cfg().historyHotkey : "",
+    ];
+    if (others.includes(combo)) {
       recordHint.set(t().recordConflict);
       return;
     }
 
     if (target === "capture") {
       props.onChangeHotkey(combo);
-    } else {
+    } else if (target === "record") {
       props.onChangeRecordHotkey(combo);
+    } else {
+      props.onChangeHistoryHotkey(combo);
     }
     setRecording(null);
   };
@@ -285,7 +262,6 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
     { key: "general", label: () => t().tabGeneral },
     { key: "appearance", label: () => t().tabAppearance },
     { key: "toolbar", label: () => t().tabToolbar },
-    { key: "history", label: () => t().tabHistory },
   ];
 
   const langOptions: { value: LanguageMode; label: () => string }[] = [
@@ -429,19 +405,6 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                 >
                   {tab.label()}
                 </Text>
-                <If when={tab.key === "history" && props.historyItems().length > 0}>
-                  <Text
-                    style={{
-                      fontFamily: FONT_MONO,
-                      fontSize: 10,
-                      fontWeight: "600",
-                      color: active() ? pal().accent : pal().inkMuted,
-                      fontVariant: ["tabular-nums"],
-                    }}
-                  >
-                    {String(props.historyItems().length)}
-                  </Text>
-                </If>
               </View>
             );
           })}
@@ -665,6 +628,72 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                         {recordingTarget() === "record"
                           ? t().recordingPrompt
                           : formatHotkeyLabel(cfg().recordHotkey)}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={{ height: 1, backgroundColor: pal().borderHairline }} />
+
+                  {/* History drawer hotkey */}
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      paddingHorizontal: 14,
+                      paddingVertical: 10,
+                    }}
+                  >
+                    <View style={{ gap: 2 }}>
+                      <Text style={{ fontSize: 12.5, fontWeight: "500", color: pal().inkPrimary }}>
+                        {props.historyHotkeyRegistered()
+                          ? t().labelHistoryHotkey
+                          : t().labelHistoryHotkeyConflict}
+                      </Text>
+                      <If when={recordingTarget() === "history" && recordHint() !== null}>
+                        <Text style={{ fontSize: 10.5, color: "#ff453a" }}>
+                          {recordHint() ?? ""}
+                        </Text>
+                      </If>
+                    </View>
+                    <View
+                      ref={(node) => {
+                        historyKeyRef = node;
+                      }}
+                      role="button"
+                      focusable={true}
+                      captureKeys={recordingTarget() === "history" ? "all" : "none"}
+                      testID="history-hotkey-cycle-btn"
+                      accessibilityLabel={t().labelHistoryHotkey}
+                      onPress={() => toggleRecording("history")}
+                      hoverStyle={{ borderColor: pal().accent }}
+                      activeStyle={{ scale: 0.96 }}
+                      style={{
+                        minWidth: 102,
+                        paddingHorizontal: 11,
+                        paddingVertical: 4,
+                        borderRadius: 6,
+                        backgroundColor:
+                          recordingTarget() === "history" ? pal().accentSoft : pal().kbdBg,
+                        borderWidth: 1,
+                        borderColor:
+                          recordingTarget() === "history" ? pal().accent : pal().kbdBorder,
+                        alignItems: "center",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontFamily: FONT_MONO,
+                          fontSize: 11.5,
+                          fontWeight: "600",
+                          color: recordingTarget() === "history" ? pal().accent : pal().kbdInk,
+                          fontVariant: ["tabular-nums"],
+                        }}
+                      >
+                        {recordingTarget() === "history"
+                          ? t().recordingPrompt
+                          : formatHotkeyLabel(cfg().historyHotkey)}
                       </Text>
                     </View>
                   </View>
@@ -1381,299 +1410,6 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                     );
                   })}
                 </View>
-              </View>
-            </View>
-          </If>
-
-          {/* TAB 4: HISTORY (Spacious Scrollable Local History + Hover Preview) */}
-          <If when={activeTab() === "history"}>
-            <View testID="embedded-history-section" style={{ gap: 6 }}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                }}
-              >
-                <Text style={{ fontSize: 11.5, fontWeight: "600", color: pal().inkSecondary }}>
-                  {`${t().sectionHistory} (${props.historyItems().length}/20)`}
-                </Text>
-                <If when={props.historyItems().length > 0}>
-                  <View
-                    role="button"
-                    testID="history-clear-all"
-                    accessibilityLabel={t().btnClear}
-                    onPress={() => props.onClearHistory()}
-                    style={{ cursor: "pointer" }}
-                  >
-                    <Text style={{ fontSize: 11, fontWeight: "500", color: pal().inkMuted }}>
-                      {t().btnClear}
-                    </Text>
-                  </View>
-                </If>
-              </View>
-
-              <View
-                style={{
-                  backgroundColor: pal().surfaceSubtle,
-                  borderWidth: 1,
-                  borderColor: pal().borderHairline,
-                  borderRadius: 10,
-                  overflow: "hidden",
-                }}
-              >
-                <If when={props.historyItems().length === 0}>
-                  <View style={{ height: 140, justifyContent: "center", alignItems: "center" }}>
-                    <Text style={{ fontSize: 12, color: pal().inkMuted }}>{t().historyEmpty}</Text>
-                  </View>
-                </If>
-
-                <If when={props.historyItems().length > 0}>
-                  <Scroll style={{ height: 340, padding: 8 }}>
-                    <View style={{ gap: 6 }}>
-                      {props.historyItems().map((item) => (
-                        <View
-                          testID={`history-item-${item.id}`}
-                          style={{
-                            flexDirection: "row",
-                            alignItems: "center",
-                            gap: 10,
-                            padding: 7,
-                            borderRadius: 8,
-                            backgroundColor: pal().surfaceWindow,
-                            borderWidth: 1,
-                            borderColor: pal().borderHairline,
-                          }}
-                        >
-                          <HoverCard
-                            openDelay={160}
-                            closeDelay={100}
-                            placement="top"
-                            align="start"
-                            offset={8}
-                            popupStyle={{
-                              padding: 8,
-                              borderRadius: 10,
-                              backgroundColor: pal().surfaceDock,
-                              borderWidth: 1,
-                              borderColor: pal().borderStrong,
-                              boxShadow: "0 12px 30px rgba(0, 0, 0, 0.36)",
-                              gap: 6,
-                            }}
-                            trigger={
-                              <View
-                                testID={`history-preview-trigger-${item.id}`}
-                                style={{
-                                  flex: 1,
-                                  flexDirection: "row",
-                                  alignItems: "center",
-                                  gap: 10,
-                                }}
-                              >
-                                <View
-                                  style={{
-                                    width: 62,
-                                    height: 42,
-                                    borderRadius: 5,
-                                    overflow: "hidden",
-                                    backgroundColor: pal().surfaceSubtle,
-                                    borderWidth: 1,
-                                    borderColor: pal().borderHairline,
-                                  }}
-                                >
-                                  <Image
-                                    src={item.fileUrl}
-                                    fadeDuration={0}
-                                    style={{ width: 62, height: 42, objectFit: "cover" }}
-                                  />
-                                </View>
-
-                                <View style={{ flex: 1, gap: 2 }}>
-                                  <View
-                                    style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
-                                  >
-                                    <View
-                                      style={{
-                                        paddingHorizontal: 5,
-                                        paddingVertical: 1,
-                                        borderRadius: 4,
-                                        backgroundColor: pal().accentSoft,
-                                      }}
-                                    >
-                                      <Text
-                                        style={{
-                                          fontSize: 9.5,
-                                          fontWeight: "700",
-                                          color: pal().accent,
-                                        }}
-                                      >
-                                        {kindBadgeLabel(item.kind, t())}
-                                      </Text>
-                                    </View>
-                                    <Text
-                                      style={{
-                                        fontSize: 12,
-                                        fontWeight: "600",
-                                        color: pal().inkPrimary,
-                                      }}
-                                    >
-                                      {item.label}
-                                    </Text>
-                                  </View>
-                                  <Text
-                                    style={{
-                                      fontFamily: FONT_MONO,
-                                      fontSize: 10.5,
-                                      color: pal().inkMuted,
-                                      fontVariant: ["tabular-nums"],
-                                    }}
-                                  >
-                                    {`${item.width}×${item.height} · ${formatRelativeTime(item.createdAt, t())}`}
-                                  </Text>
-                                </View>
-                              </View>
-                            }
-                          >
-                            {(() => {
-                              const box = previewBoxFor(item.width, item.height);
-                              return (
-                                <View testID={`history-preview-${item.id}`} style={{ gap: 6 }}>
-                                  <View
-                                    style={{
-                                      width: box.width,
-                                      height: box.height,
-                                      borderRadius: 6,
-                                      overflow: "hidden",
-                                      backgroundColor: pal().surfaceSubtle,
-                                      borderWidth: 1,
-                                      borderColor: pal().borderHairline,
-                                      alignItems: "center",
-                                      justifyContent: "center",
-                                    }}
-                                  >
-                                    <Image
-                                      src={item.fileUrl}
-                                      fadeDuration={0}
-                                      style={{
-                                        width: box.width,
-                                        height: box.height,
-                                        objectFit: "contain",
-                                      }}
-                                    />
-                                  </View>
-                                  <View
-                                    style={{
-                                      flexDirection: "row",
-                                      alignItems: "center",
-                                      justifyContent: "space-between",
-                                      gap: 8,
-                                    }}
-                                  >
-                                    <Text
-                                      style={{
-                                        fontSize: 11,
-                                        fontWeight: "600",
-                                        color: pal().inkPrimary,
-                                      }}
-                                    >
-                                      {item.label}
-                                    </Text>
-                                    <Text
-                                      style={{
-                                        fontFamily: FONT_MONO,
-                                        fontSize: 10.5,
-                                        color: pal().inkSecondary,
-                                        fontVariant: ["tabular-nums"],
-                                      }}
-                                    >
-                                      {`${item.width} × ${item.height}`}
-                                    </Text>
-                                  </View>
-                                </View>
-                              );
-                            })()}
-                          </HoverCard>
-
-                          <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
-                            <View
-                              role="button"
-                              testID={`history-copy-${item.id}`}
-                              accessibilityLabel={t().toolbarTips.copy}
-                              onPress={() => void props.onCopyHistoryItem(item)}
-                              hoverStyle={{ backgroundColor: pal().surfaceHover }}
-                              style={{
-                                width: 26,
-                                height: 26,
-                                borderRadius: 6,
-                                justifyContent: "center",
-                                alignItems: "center",
-                                cursor: "pointer",
-                              }}
-                            >
-                              <AppIcon name="copy" size={13} color={pal().inkPrimary} />
-                            </View>
-
-                            <If when={item.kind !== "gif"}>
-                              <View
-                                role="button"
-                                testID={`history-pin-${item.id}`}
-                                accessibilityLabel={t().toolbarLabels.pin}
-                                onPress={() => void props.onPinHistoryItem(item)}
-                                hoverStyle={{ backgroundColor: pal().surfaceHover }}
-                                style={{
-                                  width: 26,
-                                  height: 26,
-                                  borderRadius: 6,
-                                  justifyContent: "center",
-                                  alignItems: "center",
-                                  cursor: "pointer",
-                                }}
-                              >
-                                <AppIcon name="pin" size={13} color={pal().inkPrimary} />
-                              </View>
-                            </If>
-
-                            <View
-                              role="button"
-                              testID={`history-reveal-${item.id}`}
-                              accessibilityLabel={t().btnOpen}
-                              onPress={() => props.onRevealPath(item.filePath)}
-                              hoverStyle={{ backgroundColor: pal().surfaceHover }}
-                              style={{
-                                width: 26,
-                                height: 26,
-                                borderRadius: 6,
-                                justifyContent: "center",
-                                alignItems: "center",
-                                cursor: "pointer",
-                              }}
-                            >
-                              <AppIcon name="folder" size={13} color={pal().inkSecondary} />
-                            </View>
-
-                            <View
-                              role="button"
-                              testID={`history-delete-${item.id}`}
-                              accessibilityLabel="Delete"
-                              onPress={() => props.onDeleteHistoryItem(item.id)}
-                              hoverStyle={{ backgroundColor: pal().surfaceHover }}
-                              style={{
-                                width: 26,
-                                height: 26,
-                                borderRadius: 6,
-                                justifyContent: "center",
-                                alignItems: "center",
-                                cursor: "pointer",
-                              }}
-                            >
-                              <AppIcon name="trash" size={13} color={pal().inkMuted} />
-                            </View>
-                          </View>
-                        </View>
-                      ))}
-                    </View>
-                  </Scroll>
-                </If>
               </View>
             </View>
           </If>

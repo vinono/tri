@@ -4,12 +4,12 @@ test("renders TRI tabbed preferences, switches zh/en language, orthogonal colorM
   const app = await open("./App.tsx");
   expect(app.texts()).toContain("TRI");
 
-  // Switch explicitly to Chinese and verify tabs
+  // Switch explicitly to Chinese and verify 3 clean tabs (History moved out to ⌘⇧H floating drawer)
   await app.press("id:lang-opt-zh");
   expect(app.texts()).toContain("通用");
   expect(app.texts()).toContain("外观");
   expect(app.texts()).toContain("工具栏");
-  expect(app.texts()).toContain("历史");
+  expect(app.shows("id:prefs-tab-history")).toBe(false);
 
   // Open Appearance tab -> orthogonal ColorMode (system/light/dark) × ThemeStyle (Classic default + 5 themes)
   await app.press("id:prefs-tab-appearance");
@@ -56,7 +56,6 @@ test("renders TRI tabbed preferences, switches zh/en language, orthogonal colorM
   expect(app.texts()).toContain("General");
   expect(app.texts()).toContain("Appearance");
   expect(app.texts()).toContain("Toolbar");
-  expect(app.texts()).toContain("History");
 });
 
 test("records custom capture and quick-record hotkeys on click with platform-aware labels and cancels with Escape", async () => {
@@ -84,9 +83,15 @@ test("records custom capture and quick-record hotkeys on click with platform-awa
   await app.press("id:record-hotkey-cycle-btn");
   await app.keyboard.press("alt+shift+g");
   expect(app.texts()).toContain("Alt+Shift+G");
+
+  // Default history drawer hotkey Ctrl+Shift+H -> record Alt+Shift+H
+  expect(app.texts()).toContain("Ctrl+Shift+H");
+  await app.press("id:history-hotkey-cycle-btn");
+  await app.keyboard.press("alt+shift+h");
+  expect(app.texts()).toContain("Alt+Shift+H");
 });
 
-test("customizes capture toolbar buttons with live preview and switches to history tab", async () => {
+test("customizes capture toolbar buttons with live preview", async () => {
   const app = await open("./App.tsx");
 
   await app.press("id:prefs-tab-toolbar");
@@ -103,8 +108,4 @@ test("customizes capture toolbar buttons with live preview and switches to histo
   // Restore all restores arrow in live preview
   await app.press("id:toolbar-select-all");
   expect(app.shows("id:preview-btn-arrow")).toBe(true);
-
-  // History tab renders embedded history section cleanly
-  await app.press("id:prefs-tab-history");
-  expect(app.shows("id:embedded-history-section")).toBe(true);
 });

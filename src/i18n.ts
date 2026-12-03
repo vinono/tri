@@ -36,6 +36,8 @@ export interface Strings {
   labelCaptureHotkeyConflict: string;
   labelRecordHotkey: string;
   labelRecordHotkeyConflict: string;
+  labelHistoryHotkey: string;
+  labelHistoryHotkeyConflict: string;
   recordingPrompt: string;
   recordNeedModifier: string;
   recordConflict: string;
@@ -45,12 +47,15 @@ export interface Strings {
   sectionToolbar: string;
   toolbarPreviewEmpty: string;
   sectionHistory: string;
+  historyTitle: string;
   historyEmpty: string;
+  historyEmptyHint: string;
   kindPng: string;
   kindScroll: string;
   kindGif: string;
   trayCapture: string;
   trayQuickRecord: string;
+  trayHistory: string;
   trayPrefs: string;
   trayThemes: string;
   trayAbout: string;
@@ -126,6 +131,8 @@ const ZH: Strings = {
   labelCaptureHotkeyConflict: "截图快捷键（被占用，点击重录）",
   labelRecordHotkey: "录屏快捷键",
   labelRecordHotkeyConflict: "录屏快捷键（被占用，点击重录）",
+  labelHistoryHotkey: "历史快捷键",
+  labelHistoryHotkeyConflict: "历史快捷键（被占用，点击重录）",
   recordingPrompt: "请按下快捷键…",
   recordNeedModifier: "请搭配修饰键组合（Esc 取消）",
   recordConflict: "与另一快捷键冲突，请换一个组合",
@@ -135,12 +142,15 @@ const ZH: Strings = {
   sectionToolbar: "截图工具栏",
   toolbarPreviewEmpty: "仅保留撤销与复制",
   sectionHistory: "最近记录",
-  historyEmpty: "暂无记录",
+  historyTitle: "本地最近截图",
+  historyEmpty: "暂无本地截图历史",
+  historyEmptyHint: "复制、保存、贴图、长截图或录 GIF 后自动暂存最近 20 条（纯本地）",
   kindPng: "PNG",
   kindScroll: "长图",
   kindGif: "GIF",
   trayCapture: "截图",
   trayQuickRecord: "录 GIF",
+  trayHistory: "最近历史",
   trayPrefs: "设置…",
   trayThemes: "主题",
   trayAbout: "关于 TRI",
@@ -242,6 +252,8 @@ const EN: Strings = {
   labelCaptureHotkeyConflict: "Capture Shortcut (conflict, click to record)",
   labelRecordHotkey: "Record GIF Shortcut",
   labelRecordHotkeyConflict: "Record GIF Shortcut (conflict, click to record)",
+  labelHistoryHotkey: "History Shortcut",
+  labelHistoryHotkeyConflict: "History Shortcut (conflict, click to record)",
   recordingPrompt: "Press shortcut…",
   recordNeedModifier: "Use a modifier key combo (Esc to cancel)",
   recordConflict: "Conflicts with the other shortcut",
@@ -251,12 +263,15 @@ const EN: Strings = {
   sectionToolbar: "Capture Toolbar",
   toolbarPreviewEmpty: "Undo & Copy only",
   sectionHistory: "Recent Captures",
-  historyEmpty: "No captures yet",
+  historyTitle: "Recent Captures",
+  historyEmpty: "No local captures yet",
+  historyEmptyHint: "Up to 20 recent screenshots, scrolls & GIFs are cached locally",
   kindPng: "PNG",
   kindScroll: "Scroll",
   kindGif: "GIF",
   trayCapture: "Capture",
   trayQuickRecord: "Record GIF",
+  trayHistory: "Recent History",
   trayPrefs: "Settings…",
   trayThemes: "Theme",
   trayAbout: "About TRI",

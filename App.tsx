@@ -30,6 +30,11 @@ import {
   type GifRecordState,
   GifRecordWindow,
 } from "./src/GifRecordWindow";
+import {
+  HISTORY_WIN_HEIGHT,
+  HISTORY_WIN_WIDTH,
+  HistoryWindow,
+} from "./src/HistoryWindow";
 import { getStrings, resolveLanguage } from "./src/i18n";
 import { OCR_WIN_HEIGHT, OCR_WIN_WIDTH, OcrResultWindow } from "./src/OcrResultWindow";
 import { PIN_BAR_HEIGHT, PIN_MIN_WIDTH, PinWindow } from "./src/PinWindow";
@@ -252,6 +257,7 @@ function App() {
     language: "system",
     hotkey: "mod+shift+a",
     recordHotkey: "mod+shift+r",
+    historyHotkey: "mod+shift+h",
     saveDir: getInitialSaveDir(),
     doubleClickCopy: true,
     toolbarItems: [...ALL_TOOLBAR_KEYS],
@@ -265,10 +271,12 @@ function App() {
   const hasPermission = signal<boolean>(true);
   const hotkeyRegistered = signal<boolean>(true);
   const recordHotkeyRegistered = signal<boolean>(true);
+  const historyHotkeyRegistered = signal<boolean>(true);
   const recordingHotkey = signal<boolean>(false);
   const lastAction = signal<LastActionInfo | null>(null);
 
   let captureWinRef: WindowRef | null = null;
+  let historyWinRef: WindowRef | null = null;
   let aboutWinRef: WindowRef | null = null;
   let ocrWinRef: WindowRef | null = null;
   let scrollFrameWin: WindowRef | null = null;
@@ -360,6 +368,10 @@ function App() {
           typeof parsed.recordHotkey === "string" && parsed.recordHotkey.length > 0
             ? parsed.recordHotkey
             : cur.recordHotkey,
+        historyHotkey:
+          typeof parsed.historyHotkey === "string" && parsed.historyHotkey.length > 0
+            ? parsed.historyHotkey
+            : cur.historyHotkey,
         saveDir: typeof parsed.saveDir === "string" && parsed.saveDir.length > 0 ? parsed.saveDir : cur.saveDir,
         doubleClickCopy: typeof parsed.doubleClickCopy === "boolean" ? parsed.doubleClickCopy : cur.doubleClickCopy,
         toolbarItems: parsed.toolbarItems ? sanitizeToolbarItems(parsed.toolbarItems) : cur.toolbarItems,
@@ -432,6 +444,10 @@ function App() {
 
   const setRecordHotkey = (recordHotkey: string) => {
     saveSettings({ ...settings(), recordHotkey });
+  };
+
+  const setHistoryHotkey = (historyHotkey: string) => {
+    saveSettings({ ...settings(), historyHotkey });
   };
 
   const toggleDoubleClickCopy = () => {
@@ -523,7 +539,7 @@ function App() {
         frame: "default",
         level: "floating",
         focusable: true,
-        activate: true,
+        activate: false,
         resizable: false,
         movable: true,
         closeOnEscape: true,
@@ -730,7 +746,7 @@ function App() {
         frame: "none",
         level: "floating",
         focusable: true,
-        activate: true,
+        activate: false,
         resizable: false,
         movable: true,
         closeOnEscape: true,
@@ -1105,7 +1121,7 @@ function App() {
 
     // Start recording immediately after the frozen capture overlay clears
     setTimeout(() => {
-      const startRaw = ScreenCapture.startGifRecording(sx, sy, sw, sh, 15);
+      const startRaw = ScreenCapture.startGifRecording(sx, sy, sw, sh, 12);
       const startRes = JSON.parse(startRaw) as NativeGifStartPayload;
       if (!startRes.ok) {
         lastAction.set({ kind: "error", message: startRes.error || "启动 GIF 录制失败" });
@@ -1247,7 +1263,7 @@ function App() {
           frame: "none",
           level: "floating",
           focusable: true,
-          activate: true,
+          activate: false,
           transparent: true,
           shadow: false,
           resizable: false,
@@ -1331,7 +1347,7 @@ function App() {
               frame: "none",
               level: "floating",
               focusable: true,
-              activate: true,
+              activate: false,
               transparent: true,
               shadow: true,
               resizable: false,
@@ -1428,6 +1444,84 @@ function App() {
       if (res.ok) historyItems.set(res.items ?? []);
     } catch {
       // ignore
+    }
+  };
+
+  const closeHistoryWindow = () => {
+    const win = historyWinRef;
+    historyWinRef = null;
+    if (win) {
+      try {
+        win.close();
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  const openHistoryWindow = () => {
+    refreshHistory();
+    if (historyWinRef) {
+      try {
+        historyWinRef.focus();
+        return;
+      } catch {
+        historyWinRef = null;
+      }
+    }
+    const win = Window.open(
+      () => (
+        <HistoryWindow
+          items={historyItems}
+          palette={palette}
+          strings={strings}
+          onCopyItem={async (item) => {
+            await handleHistoryCopy(item);
+            closeHistoryWindow();
+          }}
+          onPinItem={async (item) => {
+            await handleHistoryPin(item);
+            closeHistoryWindow();
+          }}
+          onRevealItem={(item) => {
+            ScreenCapture.revealInFinder(item.filePath);
+            closeHistoryWindow();
+          }}
+          onDeleteItem={handleHistoryDelete}
+          onClearAll={handleHistoryClearAll}
+          onClose={closeHistoryWindow}
+        />
+      ),
+      {
+        id: "history",
+        kind: "panel",
+        frame: "none",
+        level: "floating",
+        focusable: true,
+        activate: false,
+        transparent: true,
+        shadow: false,
+        resizable: false,
+        movable: true,
+        closeOnEscape: true,
+        closeOnBlur: true,
+        workspaces: "all",
+        defaultPosition: "center",
+        defaultSize: { width: HISTORY_WIN_WIDTH, height: HISTORY_WIN_HEIGHT },
+      },
+    );
+    historyWinRef = win;
+    win.on("close", () => {
+      if (historyWinRef === win) historyWinRef = null;
+    });
+    win.focus();
+  };
+
+  const toggleHistoryWindow = () => {
+    if (historyWinRef) {
+      closeHistoryWindow();
+    } else {
+      openHistoryWindow();
     }
   };
 
@@ -1534,7 +1628,7 @@ function App() {
             frame: "none",
             level: "aboveDock",
             focusable: true,
-            activate: true,
+            activate: false,
             pointerEvents: "auto",
             transparent: true,
             shadow: false,
@@ -1575,6 +1669,7 @@ function App() {
       const t = strings();
       const hkLabel = formatHotkeyLabel(cfg.hotkey);
       const recHkLabel = formatHotkeyLabel(cfg.recordHotkey);
+      const histHkLabel = formatHotkeyLabel(cfg.historyHotkey);
       Tray.set({
         icon: trayIcon,
         tooltip: `TRI (${hkLabel} / ${recHkLabel})`,
@@ -1588,9 +1683,12 @@ function App() {
             onSelect: () => startCapture("gif", false),
           },
           {
+            label: `${t.trayHistory} (${histHkLabel})`,
+            onSelect: () => openHistoryWindow(),
+          },
+          {
             label: t.trayPrefs,
             onSelect: () => {
-              refreshHistory();
               prefsOpen.set(true);
             },
           },
@@ -1648,6 +1746,24 @@ function App() {
         GlobalShortcut.unregister(recHk);
       };
     });
+
+    effect(() => {
+      if (recordingHotkey()) return;
+      const histHk = settings().historyHotkey;
+      if (!histHk || histHk === settings().hotkey || histHk === settings().recordHotkey) return;
+      let cancelled = false;
+      void GlobalShortcut.register(histHk, () => {
+        console.log("[TRI] history shortcut pressed:", histHk);
+        toggleHistoryWindow();
+      }).then((ok) => {
+        console.log("[TRI] history shortcut register:", histHk, ok);
+        if (!cancelled) historyHotkeyRegistered.set(ok);
+      });
+      return () => {
+        cancelled = true;
+        GlobalShortcut.unregister(histHk);
+      };
+    });
   }
 
   return (
@@ -1671,7 +1787,7 @@ function App() {
         hasScreenPermission={hasPermission}
         hotkeyRegistered={hotkeyRegistered}
         recordHotkeyRegistered={recordHotkeyRegistered}
-        historyItems={historyItems}
+        historyHotkeyRegistered={historyHotkeyRegistered}
         onChangeColorMode={setColorMode}
         onChangeThemeStyle={setThemeStyle}
         onChangeLanguage={setLanguage}
@@ -1679,6 +1795,7 @@ function App() {
         onResetCustomColors={resetCustomColors}
         onChangeHotkey={setHotkey}
         onChangeRecordHotkey={setRecordHotkey}
+        onChangeHistoryHotkey={setHistoryHotkey}
         onRecordingHotkeyChange={(rec) => recordingHotkey.set(rec)}
         onToggleDoubleClickCopy={toggleDoubleClickCopy}
         onToggleToolbarItem={toggleToolbarItem}
@@ -1691,13 +1808,6 @@ function App() {
         onOpenPermissionSettings={() => {
           ScreenCapture.openScreenPermissionSettings();
         }}
-        onRevealPath={(p) => {
-          ScreenCapture.revealInFinder(p);
-        }}
-        onCopyHistoryItem={handleHistoryCopy}
-        onPinHistoryItem={handleHistoryPin}
-        onDeleteHistoryItem={handleHistoryDelete}
-        onClearHistory={handleHistoryClearAll}
       />
     </Window>
   );

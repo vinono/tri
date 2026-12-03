@@ -144,8 +144,12 @@ pub fn find_ffmpeg() -> Option<PathBuf> {
 pub fn build_palette_filter(fps: u32, max_width: u32) -> String {
     let safe_fps = fps.clamp(5, 24);
     let safe_w = max_width.clamp(240, 1440);
+    // Competitor-optimal UI GIF pipeline:
+    // - 128-color diff palette keeps UI/text crisp while slashing LZW entropy
+    // - bayer_scale=5 avoids noisy grid dithering on flat backgrounds
+    // - diff_mode=rectangle writes only changed bounding rects between frames
     format!(
-        "fps={safe_fps},scale='min({safe_w},iw)':-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=192:stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3"
+        "fps={safe_fps},scale='min({safe_w},iw)':-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128:stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle"
     )
 }
 
@@ -475,8 +479,8 @@ fn finish_gif_session(mut s: GifSession, save_dir: &str) -> GifFinishResult {
     }
 
     let out_gif = dir.join(format!("tri-{}.gif", unix_millis()));
-    // Keep logical-1x-to-1.5x crisp width capped at 960px so GIF stays sharp & lightweight
-    let target_w = ((s.width as u32) * 2).min(960).max(240);
+    // Competitor-standard 1x logical width capped at 800px avoids 4x Retina pixel bloat
+    let target_w = (s.width as u32).clamp(240, 800);
     let vf = build_palette_filter(s.fps, target_w);
 
     let output = Command::new(&ffmpeg_bin)
@@ -612,11 +616,12 @@ mod tests {
 
     #[test]
     fn builds_clamped_palette_filter_for_gif_encoding() {
-        let vf = build_palette_filter(15, 800);
-        assert!(vf.contains("fps=15"));
+        let vf = build_palette_filter(12, 800);
+        assert!(vf.contains("fps=12"));
         assert!(vf.contains("min(800,iw)"));
-        assert!(vf.contains("palettegen"));
-        assert!(vf.contains("paletteuse"));
+        assert!(vf.contains("max_colors=128"));
+        assert!(vf.contains("bayer_scale=5"));
+        assert!(vf.contains("diff_mode=rectangle"));
 
         let clamped = build_palette_filter(100, 9999);
         assert!(clamped.contains("fps=24"));

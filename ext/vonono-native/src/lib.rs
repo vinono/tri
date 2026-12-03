@@ -7,10 +7,9 @@ mod ocr;
 mod scroll;
 
 use base64::Engine as _;
-use image::ImageFormat;
+use image::ImageEncoder;
 use nsh_core::prelude::*;
 use serde::Serialize;
-use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -1227,11 +1226,16 @@ fn crop_region_png(
     let sx = img.width() as f64 / screen_width;
     let sy = img.height() as f64 / screen_height;
     apply_mosaics(&mut cropped, mosaics_json, sx, sy);
-    let mut out = Cursor::new(Vec::new());
-    image::DynamicImage::ImageRgba8(cropped)
-        .write_to(&mut out, ImageFormat::Png)
+    let rgb = image::DynamicImage::ImageRgba8(cropped).to_rgb8();
+    let mut out = Vec::with_capacity((cw as usize * ch as usize) / 2);
+    let enc = image::codecs::png::PngEncoder::new_with_quality(
+        &mut out,
+        image::codecs::png::CompressionType::Default,
+        image::codecs::png::FilterType::Adaptive,
+    );
+    enc.write_image(rgb.as_raw(), cw, ch, image::ColorType::Rgb8.into())
         .map_err(|e| format!("编码 PNG 失败: {e}"))?;
-    Ok((out.into_inner(), cw, ch))
+    Ok((out, cw, ch))
 }
 
 #[cfg(target_os = "macos")]
