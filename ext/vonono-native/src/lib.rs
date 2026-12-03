@@ -1310,17 +1310,17 @@ fn list_xcap_windows(mon_x: i32, mon_y: i32, scale: f64) -> Vec<WindowBound> {
         if ww < 24 || wh < 24 {
             continue;
         }
-        let id = win.id().unwrap_or(0) as u64;
+        let id = win.id().unwrap_or(0) as i64;
         let owner = win.app_name().unwrap_or_default();
         let title = win.title().unwrap_or_default();
         out.push(WindowBound {
             id,
             owner,
             title,
-            x: (wx - mon_x) as f64 / safe_scale,
-            y: (wy - mon_y) as f64 / safe_scale,
-            width: ww as f64 / safe_scale,
-            height: wh as f64 / safe_scale,
+            x: ((wx - mon_x) as f64 / safe_scale).round() as i32,
+            y: ((wy - mon_y) as f64 / safe_scale).round() as i32,
+            width: (ww as f64 / safe_scale).round() as i32,
+            height: (wh as f64 / safe_scale).round() as i32,
         });
     }
     out
