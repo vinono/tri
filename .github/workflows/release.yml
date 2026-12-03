@@ -1,0 +1,173 @@
+name: Release TRI (macOS / Windows / Linux)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version label (e.g. 1.0.1)"
+        required: false
+        default: "dev"
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    name: Build macOS (arm64)
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install NSH CLI
+        run: |
+          curl -fsSL https://nsh.dev/install.sh | sh
+          echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Check & Test
+        run: nsh check && nsh test
+
+      - name: Package TRI.app + DMG + ZIP
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            VER="${{ github.event.inputs.version }}"
+          fi
+          mkdir -p dist
+          nsh package --target macos --arch arm64 --icon assets/app-icon.png --out .nsh/out
+          STAGE="$(mktemp -d)"
+          ditto .nsh/out/TRI.app "$STAGE/TRI.app"
+          ln -s /Applications "$STAGE/Applications"
+          hdiutil create -volname "TRI $VER" -srcfolder "$STAGE" -ov -format UDZO "dist/TRI-${VER}-macos-arm64.dmg"
+          rm -rf "$STAGE"
+          ditto -c -k --sequesterRsrc --keepParent .nsh/out/TRI.app "dist/TRI-${VER}-macos-arm64.app.zip"
+          ls -lh dist/
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: tri-macos-arm64
+          path: dist/*
+
+  build-windows:
+    name: Build Windows (x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install NSH CLI
+        shell: pwsh
+        run: |
+          irm https://nsh.dev/install.ps1 | iex
+          "$env:USERPROFILE\.nsh\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "$env:LOCALAPPDATA\nsh\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Check project
+        shell: pwsh
+        run: nsh check
+
+      - name: Package Windows bundle
+        shell: pwsh
+        run: |
+          $ver = if ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch") { "${{ github.event.inputs.version }}" } else { $env:GITHUB_REF_NAME -replace '^v','' }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          nsh package --target windows --icon assets/app-icon.png --out .nsh/out
+          $zipFiles = Get-ChildItem -Path .nsh/out -Filter "*.zip"
+          if ($zipFiles.Count -gt 0) {
+            Copy-Item $zipFiles[0].FullName "dist/TRI-$ver-windows-x64.zip"
+          } else {
+            Compress-Archive -Path .nsh/out/* -DestinationPath "dist/TRI-$ver-windows-x64.zip" -Force
+          }
+          Get-ChildItem dist
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: tri-windows-x64
+          path: dist/*
+
+  build-linux:
+    name: Build Linux (x64)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install GTK4 & screen-capture system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            pkg-config libclang-dev build-essential \
+            libgtk-4-dev libpango1.0-dev libcairo2-dev \
+            libxcb1-dev libxcb-randr0-dev libxcb-shm0-dev libxcb-xfixes0-dev \
+            libdbus-1-dev libpipewire-0.3-dev
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install NSH CLI
+        run: |
+          curl -fsSL https://nsh.dev/install.sh | sh
+          echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Check project
+        run: nsh check
+
+      - name: Package Linux (.deb & .tar.gz)
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            VER="${{ github.event.inputs.version }}"
+          fi
+          mkdir -p dist
+          nsh package --target linux --format deb --icon assets/app-icon.png --out .nsh/out
+          for f in .nsh/out/*.deb; do
+            [ -e "$f" ] && cp "$f" "dist/TRI-${VER}-linux-x64.deb"
+          done
+          for f in .nsh/out/*.tar.gz; do
+            [ -e "$f" ] && cp "$f" "dist/TRI-${VER}-linux-x64.tar.gz"
+          done
+          ls -lh dist/
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: tri-linux-x64
+          path: dist/*
+
+  publish-release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-macos, build-windows, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "TRI $TAG" \
+              --generate-notes
+          fi

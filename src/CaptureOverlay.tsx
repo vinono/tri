@@ -208,6 +208,11 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
   const selectedRect = signal<Rect | null>(null);
   const selectionLabel = signal<string>(t().freeSelection);
   const busy = signal<boolean>(false);
+  // Zero-flicker reveal: keep transparent until frozen desktop PNG finishes decoding its first frame
+  const imageReady = signal<boolean>(!props.session().imageUrl.startsWith("file://"));
+  if (!imageReady()) {
+    setTimeout(() => imageReady.set(true), 180);
+  }
 
   // Annotation & export state (hydrated from persisted CapturePreferences)
   const annotations = signal<Annotation[]>([]);
@@ -1679,9 +1684,9 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
   const dockLayout = computed(() => {
     const s = props.session();
     const sel = selectedRect();
-    if (!sel) return { top: 0, left: 0, width: 0, height: 36 };
+    if (!sel) return { top: 0, left: 0, width: 0, height: 38 };
     const dw = Math.max(dockWidth(), activeTool() ? 380 : dockWidth());
-    const dockHeight = activeTool() ? 76 : 36;
+    const dockHeight = activeTool() ? 78 : 38;
     const margin = 12;
 
     let top = sel.y + sel.height + 10;
@@ -1710,7 +1715,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
     const menuW = 98;
     const menuH = NUMBER_MENU_HEIGHT;
     const margin = 8;
-    const subBarTop = dl.top + 42;
+    const subBarTop = dl.top + 44;
     const belowTop = subBarTop + 34 + 4;
     const top =
       belowTop + menuH <= s.screenHeight - margin
@@ -1731,7 +1736,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
     const menuW = EMOJI_PICKER_WIDTH;
     const menuH = EMOJI_PICKER_HEIGHT;
     const margin = 8;
-    const subBarTop = dl.top + 42;
+    const subBarTop = dl.top + 44;
     const belowTop = subBarTop + 34 + 6;
     const top =
       belowTop + menuH <= s.screenHeight - margin
@@ -1814,15 +1819,19 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
         width: props.session().screenWidth,
         height: props.session().screenHeight,
         overflow: "hidden",
-        backgroundColor: "#090b10",
+        backgroundColor: "transparent",
+        opacity: imageReady() ? 1 : 0,
       }}
     >
       {/* Layer 1: Frozen desktop image */}
       <Image
         src={props.session().imageUrl}
         fadeDuration={0}
+        onLoad={() => imageReady.set(true)}
+        onLoadEnd={() => imageReady.set(true)}
         onError={(e) => {
-          console.error("[Vonono] Capture image failed to load:", e.message, e.code);
+          imageReady.set(true);
+          console.error("[TRI] Capture image failed to load:", e.message, e.code);
         }}
         style={{
           position: "absolute",
@@ -2394,10 +2403,10 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
             pointerEvents: "box-none",
           }}
         >
-          {/* Primary single-row pure-icon toolbar (V2 Studio Optics + compact I2 Soft Duotone icons) */}
+          {/* Primary single-row pure-icon toolbar (V2 Studio Optics + fuller 15px I2 Soft Duotone icons) */}
           <View
             style={{
-              height: 36,
+              height: 38,
               flexDirection: "row",
               alignItems: "center",
               gap: 2,
@@ -2445,8 +2454,8 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
                       hoverStyle={{ backgroundColor: props.palette().surfaceHover }}
                       activeStyle={{ scale: 0.92 }}
                       style={{
-                        width: 26,
-                        height: 26,
+                        width: 28,
+                        height: 28,
                         borderRadius: 6,
                         justifyContent: "center",
                         alignItems: "center",
@@ -2458,7 +2467,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
                     >
                       <AppIcon
                         name={displayIcon()}
-                        size={13.5}
+                        size={15}
                         active={isActive()}
                         color={isActive() ? props.palette().accent : props.palette().inkPrimary}
                       />
@@ -2472,7 +2481,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
               <View
                 style={{
                   width: 1,
-                  height: 15,
+                  height: 16,
                   backgroundColor: props.palette().borderHairline,
                   marginHorizontal: 3,
                 }}
@@ -2493,8 +2502,8 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
               hoverStyle={{ backgroundColor: props.palette().surfaceHover }}
               activeStyle={{ scale: 0.92 }}
               style={{
-                width: 26,
-                height: 26,
+                width: 28,
+                height: 28,
                 borderRadius: 6,
                 justifyContent: "center",
                 alignItems: "center",
@@ -2502,7 +2511,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
                 opacity: annotations().length > 0 || undoStack().length > 0 || draft() !== null ? 1 : 0.38,
               }}
             >
-              <AppIcon name="undo" size={13.5} color={props.palette().inkPrimary} />
+              <AppIcon name="undo" size={15} color={props.palette().inkPrimary} />
             </View>
 
             {/* Optional Capture / Utility Actions: Scroll, GIF, OCR, QR */}
@@ -2510,7 +2519,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
               <View
                 style={{
                   width: 1,
-                  height: 15,
+                  height: 16,
                   backgroundColor: props.palette().borderHairline,
                   marginHorizontal: 3,
                 }}
@@ -2531,8 +2540,8 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
                 hoverStyle={{ backgroundColor: props.palette().surfaceHover }}
                 activeStyle={{ scale: 0.92 }}
                 style={{
-                  width: 26,
-                  height: 26,
+                  width: 28,
+                  height: 28,
                   borderRadius: 6,
                   justifyContent: "center",
                   alignItems: "center",
@@ -2540,7 +2549,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
                   opacity: busy() ? 0.5 : 1,
                 }}
               >
-                <AppIcon name="scroll" size={13.5} color={props.palette().inkPrimary} />
+                <AppIcon name="scroll" size={15} color={props.palette().inkPrimary} />
               </View>
             </If>
 
@@ -2558,8 +2567,8 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
                 hoverStyle={{ backgroundColor: props.palette().surfaceHover }}
                 activeStyle={{ scale: 0.92 }}
                 style={{
-                  width: 26,
-                  height: 26,
+                  width: 28,
+                  height: 28,
                   borderRadius: 6,
                   justifyContent: "center",
                   alignItems: "center",
@@ -2567,7 +2576,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
                   opacity: busy() ? 0.5 : 1,
                 }}
               >
-                <AppIcon name="gif" size={13.5} color={props.palette().inkPrimary} />
+                <AppIcon name="gif" size={15} color={props.palette().inkPrimary} />
               </View>
             </If>
 
@@ -2585,8 +2594,8 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
                 hoverStyle={{ backgroundColor: props.palette().surfaceHover }}
                 activeStyle={{ scale: 0.92 }}
                 style={{
-                  width: 26,
-                  height: 26,
+                  width: 28,
+                  height: 28,
                   borderRadius: 6,
                   justifyContent: "center",
                   alignItems: "center",
@@ -2594,7 +2603,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
                   opacity: busy() ? 0.5 : 1,
                 }}
               >
-                <AppIcon name="ocr" size={13.5} color={props.palette().inkPrimary} />
+                <AppIcon name="ocr" size={15} color={props.palette().inkPrimary} />
               </View>
             </If>
 
@@ -2612,8 +2621,8 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
                 hoverStyle={{ backgroundColor: props.palette().surfaceHover }}
                 activeStyle={{ scale: 0.92 }}
                 style={{
-                  width: 26,
-                  height: 26,
+                  width: 28,
+                  height: 28,
                   borderRadius: 6,
                   justifyContent: "center",
                   alignItems: "center",
@@ -2624,7 +2633,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
               >
                 <AppIcon
                   name="qr"
-                  size={13.5}
+                  size={15}
                   active={qrCodes().length > 0}
                   color={qrCodes().length > 0 ? props.palette().accent : props.palette().inkPrimary}
                 />
@@ -2645,15 +2654,15 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
                 hoverStyle={{ backgroundColor: props.palette().surfaceHover }}
                 activeStyle={{ scale: 0.92 }}
                 style={{
-                  width: 26,
-                  height: 26,
+                  width: 28,
+                  height: 28,
                   borderRadius: 6,
                   justifyContent: "center",
                   alignItems: "center",
                   cursor: "pointer",
                 }}
               >
-                <AppIcon name="pin" size={13.5} color={props.palette().inkPrimary} />
+                <AppIcon name="pin" size={15} color={props.palette().inkPrimary} />
               </View>
             </If>
 
@@ -2671,8 +2680,8 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
                 hoverStyle={{ backgroundColor: props.palette().surfaceHover }}
                 activeStyle={{ scale: 0.92 }}
                 style={{
-                  width: 26,
-                  height: 26,
+                  width: 28,
+                  height: 28,
                   borderRadius: 6,
                   justifyContent: "center",
                   alignItems: "center",
@@ -2680,7 +2689,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
                   opacity: busy() ? 0.5 : 1,
                 }}
               >
-                <AppIcon name="save" size={13.5} color={props.palette().inkPrimary} />
+                <AppIcon name="save" size={15} color={props.palette().inkPrimary} />
               </View>
             </If>
 
@@ -2698,8 +2707,8 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
               hoverStyle={{ backgroundColor: props.palette().ctaBgHover }}
               activeStyle={{ scale: 0.92 }}
               style={{
-                width: 30,
-                height: 26,
+                width: 32,
+                height: 28,
                 marginLeft: 2,
                 borderRadius: 6,
                 backgroundColor: props.palette().ctaBg,
@@ -2709,7 +2718,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
                 opacity: busy() ? 0.6 : 1,
               }}
             >
-              <AppIcon name="copy" size={13.5} color={props.palette().ctaInk} />
+              <AppIcon name="copy" size={15} color={props.palette().ctaInk} />
             </View>
           </View>
 

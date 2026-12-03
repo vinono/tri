@@ -116,8 +116,25 @@ fn capture_region_image(x: i32, y: i32, width: i32, height: i32) -> Result<RgbaI
     }
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = (x, y, width, height);
-        Err("长截图原生区域抓取当前优先支持 macOS".to_owned())
+        let monitors = xcap::Monitor::all().map_err(|e| format!("获取显示器失败: {e}"))?;
+        let mon = xcap::Monitor::from_point(x + width / 2, y + height / 2)
+            .ok()
+            .or_else(|| monitors.into_iter().find(|m| m.is_primary().unwrap_or(false)))
+            .ok_or_else(|| "未找到可用显示器".to_owned())?;
+        let mx = mon.x().unwrap_or(0);
+        let my = mon.y().unwrap_or(0);
+        let scale = mon.scale_factor().unwrap_or(1.0) as f64;
+        let lx = (((x - mx) as f64) * scale).round().max(0.0) as u32;
+        let ly = (((y - my) as f64) * scale).round().max(0.0) as u32;
+        let lw = ((width as f64) * scale).round().max(1.0) as u32;
+        let lh = ((height as f64) * scale).round().max(1.0) as u32;
+        let cap = mon
+            .capture_region(lx, ly, lw, lh)
+            .map_err(|e| format!("区域抓屏失败: {e}"))?;
+        let cw = cap.width();
+        let ch = cap.height();
+        RgbaImage::from_raw(cw, ch, cap.into_raw())
+            .ok_or_else(|| "转换区域截图缓冲失败".to_owned())
     }
 }
 

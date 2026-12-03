@@ -53,7 +53,10 @@ export interface Strings {
   trayQuickRecord: string;
   trayPrefs: string;
   trayThemes: string;
+  trayAbout: string;
   trayQuit: string;
+  aboutTagline: string;
+  aboutClose: string;
   followSystemPrefix: string;
   currentAppearancePrefix: string;
   themeLightLabel: string;
@@ -136,11 +139,14 @@ const ZH: Strings = {
   kindPng: "PNG",
   kindScroll: "长图",
   kindGif: "GIF",
-  trayCapture: "立即截图",
-  trayQuickRecord: "快速录屏",
-  trayPrefs: "偏好设置…",
-  trayThemes: "外观与配色",
-  trayQuit: "退出 TRI",
+  trayCapture: "截图",
+  trayQuickRecord: "录 GIF",
+  trayPrefs: "设置…",
+  trayThemes: "主题",
+  trayAbout: "关于 TRI",
+  trayQuit: "退出",
+  aboutTagline: "原生跨平台截图、长截图、GIF 与贴图工作室",
+  aboutClose: "关闭",
   followSystemPrefix: "跟随系统",
   currentAppearancePrefix: "当前外观",
   themeLightLabel: "浅色（系统）",
@@ -249,11 +255,14 @@ const EN: Strings = {
   kindPng: "PNG",
   kindScroll: "Scroll",
   kindGif: "GIF",
-  trayCapture: "Capture Screen",
-  trayQuickRecord: "Quick Record GIF",
-  trayPrefs: "Preferences…",
-  trayThemes: "Appearance",
-  trayQuit: "Quit TRI",
+  trayCapture: "Capture",
+  trayQuickRecord: "Record GIF",
+  trayPrefs: "Settings…",
+  trayThemes: "Theme",
+  trayAbout: "About TRI",
+  trayQuit: "Quit",
+  aboutTagline: "Native Screenshot, Scroll, GIF & Pin Studio",
+  aboutClose: "Close",
   followSystemPrefix: "System",
   currentAppearancePrefix: "Theme",
   themeLightLabel: "Light (System)",

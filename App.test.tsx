@@ -1,44 +1,47 @@
 import { expect, open, test } from "nsh/test";
 
-test("renders TRI tabbed preferences, switches zh/en language, themes (untranslated Dracula), and customizes 5 annotation colors", async () => {
+test("renders TRI tabbed preferences, switches zh/en language, orthogonal colorMode x themeStyle (Classic + Dracula), and customizes 5 annotation colors", async () => {
   const app = await open("./App.tsx");
   expect(app.texts()).toContain("TRI");
 
-  // Switch explicitly to Chinese and verify labels
+  // Switch explicitly to Chinese and verify tabs
   await app.press("id:lang-opt-zh");
   expect(app.texts()).toContain("通用");
   expect(app.texts()).toContain("外观");
   expect(app.texts()).toContain("工具栏");
   expect(app.texts()).toContain("历史");
 
-  // Open Appearance tab -> developer themes MUST stay in English (never "吸血鬼")
+  // Open Appearance tab -> orthogonal ColorMode (system/light/dark) × ThemeStyle (Classic default + 5 themes)
   await app.press("id:prefs-tab-appearance");
+  expect(app.texts()).toContain("Classic");
   expect(app.texts()).toContain("Dracula");
   expect(app.texts().some((t) => t.includes("吸血鬼"))).toBe(false);
 
-  await app.press("id:appearance-dracula");
-  expect(app.texts()).toContain("当前外观: Dracula");
+  // Switch ThemeStyle to Dracula + ColorMode to Light -> both remain orthogonal!
+  await app.press("id:themestyle-dracula");
+  await app.press("id:colormode-light");
+  expect(app.texts()).toContain("Dracula · 浅色");
 
-  await app.press("id:appearance-tokyo-night");
-  expect(app.texts()).toContain("当前外观: Tokyo Night");
+  // Switch ColorMode to Dark while keeping Dracula
+  await app.press("id:colormode-dark");
+  expect(app.texts()).toContain("Dracula · 深色");
 
-  await app.press("id:appearance-catppuccin");
-  expect(app.texts()).toContain("当前外观: Catppuccin Mocha");
+  // Switch ThemeStyle across Tokyo Night / Catppuccin / Nord / One Dark / Classic
+  await app.press("id:themestyle-tokyo-night");
+  expect(app.texts()).toContain("Tokyo Night · 深色");
 
-  await app.press("id:appearance-nord");
-  expect(app.texts()).toContain("当前外观: Nord");
+  await app.press("id:themestyle-catppuccin");
+  expect(app.texts()).toContain("Catppuccin · 深色");
 
-  await app.press("id:appearance-one-dark");
-  expect(app.texts()).toContain("当前外观: One Dark");
+  await app.press("id:themestyle-nord");
+  expect(app.texts()).toContain("Nord · 深色");
 
-  await app.press("id:appearance-light");
-  expect(app.texts()).toContain("当前外观: 浅色（系统）");
+  await app.press("id:themestyle-one-dark");
+  expect(app.texts()).toContain("One Dark · 深色");
 
-  await app.press("id:appearance-dark");
-  expect(app.texts()).toContain("当前外观: 深色（系统）");
-
-  await app.press("id:appearance-system");
-  expect(app.texts().some((t) => t.startsWith("跟随系统:"))).toBe(true);
+  await app.press("id:themestyle-classic");
+  await app.press("id:colormode-system");
+  expect(app.texts().some((t) => t.startsWith("Classic · 跟随系统"))).toBe(true);
 
   // Customize 1st annotation color slot from curated preset swatches and reset
   await app.press("id:custom-color-slot-0");
@@ -47,7 +50,7 @@ test("renders TRI tabbed preferences, switches zh/en language, themes (untransla
   await app.press("id:custom-colors-reset");
   expect(app.texts()).toContain("#FF5555");
 
-  // Switch to English -> UI labels localize while Dracula stays Dracula
+  // Switch to English -> UI labels localize while theme names stay English
   await app.press("id:prefs-tab-general");
   await app.press("id:lang-opt-en");
   expect(app.texts()).toContain("General");

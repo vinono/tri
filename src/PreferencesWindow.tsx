@@ -4,22 +4,23 @@ import appIcon from "../assets/app-icon.svg";
 import { getStrings, type Strings } from "./i18n";
 import { AppIcon } from "./icons";
 import {
-  APPEARANCE_OPTIONS,
+  COLOR_MODE_OPTIONS,
   DEFAULT_ANNOTATION_COLORS,
   FONT_MONO,
   formatHotkeyLabel,
   PRESET_COLOR_SWATCHES,
+  THEME_STYLE_OPTIONS,
   type ThemePalette,
 } from "./theme";
 import { TOOLBAR_BUTTON_META } from "./toolbarConfig";
 import {
   ALL_TOOLBAR_KEYS,
-  type AppearanceMode,
   type AppSettings,
   type CaptureHistoryItem,
+  type ColorMode,
   type LanguageMode,
-  type LastActionInfo,
   type ResolvedLanguage,
+  type ThemeStyle,
   type ToolbarToggleKey,
 } from "./types";
 
@@ -34,9 +35,9 @@ export interface PreferencesWindowProps {
   hasScreenPermission: () => boolean;
   hotkeyRegistered: () => boolean;
   recordHotkeyRegistered: () => boolean;
-  lastAction: () => LastActionInfo | null;
   historyItems: () => CaptureHistoryItem[];
-  onChangeAppearance: (mode: AppearanceMode) => void;
+  onChangeColorMode: (mode: ColorMode) => void;
+  onChangeThemeStyle: (style: ThemeStyle) => void;
   onChangeLanguage?: (mode: LanguageMode) => void;
   onChangeCustomColor?: (index: number, hex: string) => void;
   onResetCustomColors?: () => void;
@@ -56,9 +57,6 @@ export interface PreferencesWindowProps {
   onDeleteHistoryItem: (id: string) => void;
   onClearHistory: () => void;
 }
-
-const BASE_APPEARANCE_OPTIONS = APPEARANCE_OPTIONS.filter((o) => o.group === "base");
-const DEVELOPER_APPEARANCE_OPTIONS = APPEARANCE_OPTIONS.filter((o) => o.group === "developer");
 
 const MODIFIER_ONLY_KEYS = new Set([
   "meta",
@@ -243,35 +241,37 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
     setRecording(null);
   };
 
+  const effectiveIsLight = () =>
+    cfg().colorMode === "system" ? props.systemScheme() === "light" : cfg().colorMode === "light";
+
   const segmentTrackBg = () =>
-    pal().name === "light"
-      ? "#e5e5ea"
+    pal().isLight || pal().name === "light"
+      ? "rgba(0, 0, 0, 0.06)"
       : pal().name === "dark"
         ? "#2c2c2e"
         : pal().surfaceWindow;
 
   const activeSegmentBg = () =>
-    pal().name === "light"
+    pal().isLight || pal().name === "light"
       ? "#ffffff"
       : pal().name === "dark"
         ? "#48484a"
         : pal().surfaceHover;
 
-  const baseAppearanceLabel = (val: AppearanceMode): string => {
+  const colorModeLabel = (val: ColorMode): string => {
     if (val === "system") return t().appearanceSystem;
     if (val === "light") return t().appearanceLight;
     return t().appearanceDark;
   };
 
   const currentAppearanceSummary = (): string => {
-    const mode = cfg().appearance;
-    if (mode === "system") {
-      const sysLabel = props.systemScheme() === "dark" ? t().themeDarkLabel : t().themeLightLabel;
-      return `${t().followSystemPrefix}: ${sysLabel}`;
-    }
-    if (mode === "light") return `${t().currentAppearancePrefix}: ${t().themeLightLabel}`;
-    if (mode === "dark") return `${t().currentAppearancePrefix}: ${t().themeDarkLabel}`;
-    return `${t().currentAppearancePrefix}: ${pal().label}`;
+    const themeMeta =
+      THEME_STYLE_OPTIONS.find((o) => o.value === cfg().themeStyle) ?? THEME_STYLE_OPTIONS[0];
+    const modeText =
+      cfg().colorMode === "system"
+        ? `${t().followSystemPrefix} (${effectiveIsLight() ? t().appearanceLight : t().appearanceDark})`
+        : colorModeLabel(cfg().colorMode);
+    return `${themeMeta.label} · ${modeText}`;
   };
 
   const annotEnabled = () =>
@@ -320,7 +320,7 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
           }}
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <Image src={appIcon} fadeDuration={0} style={{ width: 32, height: 32, borderRadius: 7 }} />
+            <Image src={appIcon} fadeDuration={0} style={{ width: 34, height: 34, borderRadius: 8 }} />
             <Text style={{ fontSize: 16, fontWeight: "700", color: pal().inkPrimary }}>
               {t().appName}
             </Text>
@@ -446,52 +446,6 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
             );
           })}
         </View>
-
-        {/* Transient last action status strip */}
-        <If when={props.lastAction()}>
-          {(act) => (
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 8,
-                paddingHorizontal: 12,
-                paddingVertical: 6,
-                borderRadius: 8,
-                backgroundColor: pal().surfaceSubtle,
-                borderWidth: 1,
-                borderColor: pal().borderHairline,
-              }}
-            >
-              <View
-                style={{
-                  width: 7,
-                  height: 7,
-                  borderRadius: 99,
-                  backgroundColor: act().kind === "error" ? "#ff453a" : pal().success,
-                }}
-              />
-              <Text style={{ fontSize: 11.5, fontWeight: "500", color: pal().inkPrimary, flex: 1 }}>
-                {act().message}
-              </Text>
-              <If when={act().path}>
-                {(p) => (
-                  <View
-                    role="button"
-                    onPress={() => props.onRevealPath(p())}
-                    activeStyle={{ scale: 0.96 }}
-                    style={{ paddingHorizontal: 8, paddingVertical: 2, cursor: "pointer" }}
-                  >
-                    <Text style={{ fontSize: 11.5, fontWeight: "600", color: pal().accent }}>
-                      {t().btnOpen}
-                    </Text>
-                  </View>
-                )}
-              </If>
-            </View>
-          )}
-        </If>
       </View>
 
       {/* Scrollable Active Tab Content */}
@@ -848,10 +802,10 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
             </View>
           </If>
 
-          {/* TAB 2: APPEARANCE (System / Developer Themes + Custom 5 Annotation Colors) */}
+          {/* TAB 2: APPEARANCE (Orthogonal Layer 1: ColorMode × Layer 2: ThemeStyle + Custom 5 Colors) */}
           <If when={activeTab() === "appearance"}>
             <View style={{ gap: 14 }}>
-              {/* Themes card */}
+              {/* Orthogonal Color Mode + Theme Style card */}
               <View style={{ gap: 6 }}>
                 <Text style={{ fontSize: 11.5, fontWeight: "600", color: pal().inkSecondary }}>
                   {t().sectionAppearance}
@@ -866,141 +820,156 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                     gap: 12,
                   }}
                 >
-                  <View role="radiogroup" accessibilityLabel={t().sectionAppearance} style={{ gap: 12 }}>
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                      <Text
-                        style={{ fontSize: 12.5, fontWeight: "600", color: pal().inkPrimary, width: 56 }}
-                      >
-                        {t().labelSystem}
-                      </Text>
-                      <View
-                        style={{
-                          flexDirection: "row",
-                          alignItems: "center",
-                          padding: 2,
-                          borderRadius: 8,
-                          backgroundColor: segmentTrackBg(),
-                          borderWidth: 1,
-                          borderColor: pal().borderHairline,
-                          gap: 2,
-                        }}
-                      >
-                        {BASE_APPEARANCE_OPTIONS.map((opt) => {
-                          const checked = () => cfg().appearance === opt.value;
-                          return (
-                            <View
-                              role="radio"
-                              testID={`appearance-${opt.value}`}
-                              accessibilityState={{ checked: checked() }}
-                              onPress={() => props.onChangeAppearance(opt.value)}
-                              activeStyle={{ scale: 0.97 }}
+                  {/* Layer 1: Orthogonal Color Mode (Follow System / Light / Dark) */}
+                  <View
+                    role="radiogroup"
+                    accessibilityLabel={t().labelSystem}
+                    style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+                  >
+                    <Text
+                      style={{ fontSize: 12.5, fontWeight: "600", color: pal().inkPrimary, width: 56 }}
+                    >
+                      {t().labelSystem}
+                    </Text>
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        padding: 2,
+                        borderRadius: 8,
+                        backgroundColor: segmentTrackBg(),
+                        borderWidth: 1,
+                        borderColor: pal().borderHairline,
+                        gap: 2,
+                      }}
+                    >
+                      {COLOR_MODE_OPTIONS.map((opt) => {
+                        const checked = () => cfg().colorMode === opt.value;
+                        return (
+                          <View
+                            role="radio"
+                            testID={`colormode-${opt.value}`}
+                            accessibilityState={{ checked: checked() }}
+                            onPress={() => props.onChangeColorMode(opt.value)}
+                            activeStyle={{ scale: 0.97 }}
+                            style={{
+                              paddingVertical: 4,
+                              paddingHorizontal: 14,
+                              borderRadius: 6,
+                              backgroundColor: checked() ? activeSegmentBg() : "transparent",
+                              boxShadow: checked()
+                                ? pal().isLight || pal().name === "light"
+                                  ? "0 1px 2px rgba(0, 0, 0, 0.12)"
+                                  : "0 1px 2px rgba(0, 0, 0, 0.32)"
+                                : undefined,
+                              cursor: "pointer",
+                            }}
+                          >
+                            <Text
                               style={{
-                                paddingVertical: 4,
-                                paddingHorizontal: 14,
-                                borderRadius: 6,
-                                backgroundColor: checked() ? activeSegmentBg() : "transparent",
-                                boxShadow: checked()
-                                  ? pal().name === "light"
-                                    ? "0 1px 2px rgba(0, 0, 0, 0.12)"
-                                    : "0 1px 2px rgba(0, 0, 0, 0.32)"
-                                  : undefined,
-                                cursor: "pointer",
+                                fontSize: 12,
+                                fontWeight: checked() ? "600" : "500",
+                                color: checked() ? pal().inkPrimary : pal().inkSecondary,
                               }}
                             >
-                              <Text
-                                style={{
-                                  fontSize: 12,
-                                  fontWeight: checked() ? "600" : "500",
-                                  color: checked() ? pal().inkPrimary : pal().inkSecondary,
-                                }}
-                              >
-                                {baseAppearanceLabel(opt.value)}
-                              </Text>
-                            </View>
-                          );
-                        })}
-                      </View>
+                              {colorModeLabel(opt.value)}
+                            </Text>
+                          </View>
+                        );
+                      })}
                     </View>
+                  </View>
 
-                    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
-                      <Text
-                        style={{
-                          fontSize: 12.5,
-                          fontWeight: "600",
-                          color: pal().inkPrimary,
-                          width: 56,
-                          paddingTop: 5,
-                        }}
-                      >
-                        {t().labelThemes}
-                      </Text>
-                      <View
-                        style={{
-                          flexDirection: "row",
-                          alignItems: "center",
-                          gap: 6,
-                          flexWrap: "wrap",
-                          flex: 1,
-                        }}
-                      >
-                        {DEVELOPER_APPEARANCE_OPTIONS.map((opt) => {
-                          const checked = () => cfg().appearance === opt.value;
-                          return (
+                  <View style={{ height: 1, backgroundColor: pal().borderHairline }} />
+
+                  {/* Layer 2: Orthogonal Theme Style (Classic default + 5 developer themes) */}
+                  <View
+                    role="radiogroup"
+                    accessibilityLabel={t().labelThemes}
+                    style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 12.5,
+                        fontWeight: "600",
+                        color: pal().inkPrimary,
+                        width: 56,
+                        paddingTop: 5,
+                      }}
+                    >
+                      {t().labelThemes}
+                    </Text>
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 6,
+                        flexWrap: "wrap",
+                        flex: 1,
+                      }}
+                    >
+                      {THEME_STYLE_OPTIONS.map((opt) => {
+                        const checked = () => cfg().themeStyle === opt.value;
+                        const swatchBg = () =>
+                          effectiveIsLight() ? opt.swatchLightBg : opt.swatchDarkBg;
+                        return (
+                          <View
+                            role="radio"
+                            testID={`themestyle-${opt.value}`}
+                            accessibilityState={{ checked: checked() }}
+                            onPress={() => props.onChangeThemeStyle(opt.value)}
+                            hoverStyle={{ backgroundColor: pal().surfaceHover }}
+                            activeStyle={{ scale: 0.96 }}
+                            style={{
+                              flexDirection: "row",
+                              alignItems: "center",
+                              gap: 5,
+                              paddingVertical: 5,
+                              paddingHorizontal: 9,
+                              borderRadius: 7,
+                              backgroundColor: checked() ? pal().accentSoft : pal().surfaceWindow,
+                              borderWidth: 1,
+                              borderColor: checked() ? pal().accentBorder : pal().borderHairline,
+                              cursor: "pointer",
+                            }}
+                          >
                             <View
-                              role="radio"
-                              testID={`appearance-${opt.value}`}
-                              accessibilityState={{ checked: checked() }}
-                              onPress={() => props.onChangeAppearance(opt.value)}
-                              hoverStyle={{ backgroundColor: pal().surfaceHover }}
-                              activeStyle={{ scale: 0.96 }}
                               style={{
-                                flexDirection: "row",
+                                width: 12,
+                                height: 12,
+                                borderRadius: 99,
+                                backgroundColor: swatchBg(),
+                                borderWidth: 1.5,
+                                borderColor: opt.swatchAccent,
+                                justifyContent: "center",
                                 alignItems: "center",
-                                gap: 5,
-                                paddingVertical: 5,
-                                paddingHorizontal: 9,
-                                borderRadius: 7,
-                                backgroundColor: checked() ? pal().accentSoft : pal().surfaceWindow,
-                                borderWidth: 1,
-                                borderColor: checked() ? pal().accentBorder : pal().borderHairline,
-                                cursor: "pointer",
                               }}
                             >
                               <View
                                 style={{
-                                  width: 12,
-                                  height: 12,
+                                  width: 4.5,
+                                  height: 4.5,
                                   borderRadius: 99,
-                                  backgroundColor: opt.swatchBg ?? pal().surfaceWindow,
-                                  borderWidth: 1.5,
-                                  borderColor: opt.swatchAccent ?? pal().accent,
-                                  justifyContent: "center",
-                                  alignItems: "center",
+                                  backgroundColor: opt.swatchAccent,
                                 }}
-                              >
-                                <View
-                                  style={{
-                                    width: 4.5,
-                                    height: 4.5,
-                                    borderRadius: 99,
-                                    backgroundColor: opt.swatchAccent ?? pal().accent,
-                                  }}
-                                />
-                              </View>
-                              {/* Developer theme names always stay untranslated in English */}
-                              <Text
-                                style={{ fontSize: 12, fontWeight: "500", color: pal().inkPrimary }}
-                              >
-                                {opt.label}
-                              </Text>
+                              />
                             </View>
-                          );
-                        })}
-                      </View>
+                            {/* Theme names always stay untranslated in English */}
+                            <Text
+                              style={{ fontSize: 12, fontWeight: "500", color: pal().inkPrimary }}
+                            >
+                              {opt.label}
+                            </Text>
+                          </View>
+                        );
+                      })}
                     </View>
                   </View>
 
-                  <Text style={{ fontSize: 11, color: pal().inkMuted }}>
+                  <Text
+                    testID="appearance-summary"
+                    style={{ fontSize: 11, color: pal().inkMuted }}
+                  >
                     {currentAppearanceSummary()}
                   </Text>
                 </View>
@@ -1243,7 +1212,7 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                   <View
                     testID="toolbar-live-preview"
                     style={{
-                      height: 36,
+                      height: 38,
                       flexDirection: "row",
                       alignItems: "center",
                       gap: 2,
@@ -1258,14 +1227,14 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                       <View
                         testID={`preview-btn-${m.key}`}
                         style={{
-                          width: 25,
-                          height: 25,
+                          width: 27,
+                          height: 27,
                           borderRadius: 6,
                           justifyContent: "center",
                           alignItems: "center",
                         }}
                       >
-                        <AppIcon name={m.icon} size={13.5} color={pal().inkPrimary} />
+                        <AppIcon name={m.icon} size={15} color={pal().inkPrimary} />
                       </View>
                     ))}
 
@@ -1273,7 +1242,7 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                       <View
                         style={{
                           width: 1,
-                          height: 14,
+                          height: 15,
                           backgroundColor: pal().borderHairline,
                           marginHorizontal: 2,
                         }}
@@ -1283,21 +1252,21 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                     <View
                       testID="preview-btn-undo"
                       style={{
-                        width: 25,
-                        height: 25,
+                        width: 27,
+                        height: 27,
                         borderRadius: 6,
                         justifyContent: "center",
                         alignItems: "center",
                       }}
                     >
-                      <AppIcon name="undo" size={13.5} color={pal().inkPrimary} />
+                      <AppIcon name="undo" size={15} color={pal().inkPrimary} />
                     </View>
 
                     <If when={captureEnabled().length > 0}>
                       <View
                         style={{
                           width: 1,
-                          height: 14,
+                          height: 15,
                           backgroundColor: pal().borderHairline,
                           marginHorizontal: 2,
                         }}
@@ -1308,14 +1277,14 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                       <View
                         testID={`preview-btn-${m.key}`}
                         style={{
-                          width: 25,
-                          height: 25,
+                          width: 27,
+                          height: 27,
                           borderRadius: 6,
                           justifyContent: "center",
                           alignItems: "center",
                         }}
                       >
-                        <AppIcon name={m.icon} size={13.5} color={pal().inkPrimary} />
+                        <AppIcon name={m.icon} size={15} color={pal().inkPrimary} />
                       </View>
                     ))}
 
@@ -1323,22 +1292,22 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                       <View
                         testID={`preview-btn-${m.key}`}
                         style={{
-                          width: 25,
-                          height: 25,
+                          width: 27,
+                          height: 27,
                           borderRadius: 6,
                           justifyContent: "center",
                           alignItems: "center",
                         }}
                       >
-                        <AppIcon name={m.icon} size={13.5} color={pal().inkPrimary} />
+                        <AppIcon name={m.icon} size={15} color={pal().inkPrimary} />
                       </View>
                     ))}
 
                     <View
                       testID="preview-btn-copy"
                       style={{
-                        width: 28,
-                        height: 25,
+                        width: 30,
+                        height: 27,
                         marginLeft: 2,
                         borderRadius: 6,
                         backgroundColor: pal().ctaBg,
@@ -1346,7 +1315,7 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                         alignItems: "center",
                       }}
                     >
-                      <AppIcon name="copy" size={13.5} color={pal().ctaInk} />
+                      <AppIcon name="copy" size={15} color={pal().ctaInk} />
                     </View>
                   </View>
                 </View>

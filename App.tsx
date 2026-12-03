@@ -20,6 +20,7 @@ import {
 } from "nsh/desktop";
 import { ScreenCapture } from "vonono-native";
 import trayIcon from "./assets/tray-icon.svg";
+import { ABOUT_WIN_HEIGHT, ABOUT_WIN_WIDTH, AboutWindow } from "./src/AboutWindow";
 import { defaultCapturePrefs, mosaicBlockForWidth } from "./src/annotate";
 import { CaptureOverlay } from "./src/CaptureOverlay";
 import { composeAnnotated } from "./src/compose";
@@ -44,30 +45,31 @@ import {
   ScrollPreviewWindow,
 } from "./src/ScrollCaptureWindow";
 import {
-  APPEARANCE_OPTIONS,
-  applySystemAccent,
   DEFAULT_ANNOTATION_COLORS,
   formatHotkeyLabel,
-  isValidAppearanceMode,
-  resolveAppearance,
+  isValidColorMode,
+  isValidThemeStyle,
+  migrateLegacyAppearance,
+  resolveThemePalette,
   type SystemAccentColors,
-  THEME_PALETTES,
+  THEME_STYLE_OPTIONS,
 } from "./src/theme";
 import { sanitizeToolbarItems } from "./src/toolbarConfig";
 import {
   ALL_TOOLBAR_KEYS,
   type Annotation,
-  type AppearanceMode,
   type AppSettings,
   type CaptureHistoryItem,
   type CapturePreferences,
   type CaptureSession,
+  type ColorMode,
   type ExportStyle,
   type LanguageMode,
   type LastActionInfo,
   type MosaicRegion,
   type OcrResultPayload,
   type Rect,
+  type ThemeStyle,
   type ToolbarToggleKey,
   type WindowBound,
 } from "./src/types";
@@ -245,7 +247,8 @@ function sanitizeCapturePrefs(raw: unknown): CapturePreferences {
 
 function App() {
   const settings = signal<AppSettings>({
-    appearance: "system",
+    colorMode: "system",
+    themeStyle: "classic",
     language: "system",
     hotkey: "mod+shift+a",
     recordHotkey: "mod+shift+r",
@@ -266,6 +269,7 @@ function App() {
   const lastAction = signal<LastActionInfo | null>(null);
 
   let captureWinRef: WindowRef | null = null;
+  let aboutWinRef: WindowRef | null = null;
   let ocrWinRef: WindowRef | null = null;
   let scrollFrameWin: WindowRef | null = null;
   let scrollHudWin: WindowRef | null = null;
@@ -279,6 +283,7 @@ function App() {
   let captureOrigin = { x: 0, y: 0 };
   let captureScreenSize = { width: 1440, height: 900 };
   let capturePending = false;
+  let restorePrefsAfterCapture = false;
   let nextPinId = 1;
   const pinWins = new Map<string, WindowRef>();
 
@@ -337,9 +342,18 @@ function App() {
     try {
       const raw = await Storage.getItem(SETTINGS_KEY);
       if (!raw) return;
-      const parsed = JSON.parse(raw) as Partial<AppSettings>;
+      const parsed = JSON.parse(raw) as Partial<AppSettings> & { appearance?: unknown };
+      const migrated =
+        !parsed.colorMode && !parsed.themeStyle && parsed.appearance !== undefined
+          ? migrateLegacyAppearance(parsed.appearance)
+          : null;
       settings.update((cur) => ({
-        appearance: isValidAppearanceMode(parsed.appearance) ? parsed.appearance : cur.appearance,
+        colorMode: isValidColorMode(parsed.colorMode)
+          ? parsed.colorMode
+          : (migrated?.colorMode ?? cur.colorMode),
+        themeStyle: isValidThemeStyle(parsed.themeStyle)
+          ? parsed.themeStyle
+          : (migrated?.themeStyle ?? cur.themeStyle),
         language: isValidLanguageMode(parsed.language) ? parsed.language : cur.language,
         hotkey: typeof parsed.hotkey === "string" && parsed.hotkey.length > 0 ? parsed.hotkey : cur.hotkey,
         recordHotkey:
@@ -362,8 +376,12 @@ function App() {
     void Storage.setItem(SETTINGS_KEY, JSON.stringify(next)).catch(() => {});
   };
 
-  const setAppearance = (mode: AppearanceMode) => {
-    saveSettings({ ...settings(), appearance: mode });
+  const setColorMode = (colorMode: ColorMode) => {
+    saveSettings({ ...settings(), colorMode });
+  };
+
+  const setThemeStyle = (themeStyle: ThemeStyle) => {
+    saveSettings({ ...settings(), themeStyle });
   };
 
   const setLanguage = (language: LanguageMode) => {
@@ -447,16 +465,9 @@ function App() {
   };
   refreshSystemAccent();
 
-  // Sync NSH platform color scheme with user appearance choice
+  // Sync NSH platform color scheme directly with orthogonal ColorMode
   effect(() => {
-    const mode = settings().appearance;
-    if (mode === "system") {
-      setColorScheme("system");
-    } else if (mode === "light") {
-      setColorScheme("light");
-    } else {
-      setColorScheme("dark");
-    }
+    setColorScheme(settings().colorMode);
   });
 
   // Re-read macOS NSColor.controlAccentColor whenever Preferences opens or OS scheme flips
@@ -468,13 +479,65 @@ function App() {
     }
   });
 
-  const palette = computed(() => {
-    const resolved = resolveAppearance(settings().appearance, colorScheme());
-    return applySystemAccent(THEME_PALETTES[resolved], systemAccent());
-  });
+  const palette = computed(() =>
+    resolveThemePalette(
+      settings().colorMode,
+      settings().themeStyle,
+      colorScheme(),
+      systemAccent(),
+    ),
+  );
 
-  // Esc / cancel / copy / save just close the capture layer; the app stays in
-  // the tray and Preferences reopens only from the tray menu or Dock icon.
+  const restorePrefsIfNeeded = () => {
+    if (restorePrefsAfterCapture) {
+      restorePrefsAfterCapture = false;
+      prefsOpen.set(true);
+    }
+  };
+
+  const openAboutWindow = () => {
+    if (aboutWinRef) {
+      try {
+        aboutWinRef.focus();
+        return;
+      } catch {
+        aboutWinRef = null;
+      }
+    }
+    aboutWinRef = Window.open(
+      () => (
+        <AboutWindow
+          version="1.0.0"
+          palette={palette}
+          strings={strings}
+          onClose={() => {
+            aboutWinRef?.close();
+            aboutWinRef = null;
+          }}
+        />
+      ),
+      {
+        id: "about",
+        title: strings().trayAbout,
+        kind: "panel",
+        frame: "default",
+        level: "floating",
+        focusable: true,
+        activate: true,
+        resizable: false,
+        movable: true,
+        closeOnEscape: true,
+        defaultPosition: "center",
+        defaultSize: { width: ABOUT_WIN_WIDTH, height: ABOUT_WIN_HEIGHT },
+      },
+    );
+    aboutWinRef.on("close", () => {
+      aboutWinRef = null;
+    });
+  };
+
+  // Esc / cancel / copy / save close the capture layer; if triggered from inside
+  // Preferences (Scheme 2B), restore Preferences automatically once capture ends.
   const cleanupSessionState = () => {
     const cur = captureSession();
     if (cur) {
@@ -484,7 +547,7 @@ function App() {
     captureWinRef = null;
   };
 
-  const closeCapture = () => {
+  const closeCapture = (shouldRestorePrefs = true) => {
     const win = captureWinRef;
     captureWinRef = null;
     if (win) {
@@ -495,6 +558,9 @@ function App() {
       }
     }
     cleanupSessionState();
+    if (shouldRestorePrefs) {
+      restorePrefsIfNeeded();
+    }
   };
 
   const mosaicsJsonOf = (annotations: Annotation[]): string => {
@@ -770,7 +836,7 @@ function App() {
     const sw = Math.round(rect.width);
     const sh = Math.round(rect.height);
 
-    closeCapture();
+    closeCapture(false);
     closeScrollWindows();
 
     setTimeout(() => {
@@ -799,6 +865,7 @@ function App() {
         activeScrollId = null;
         closeScrollWindows();
         if (id) ScreenCapture.cancelScrollCapture(id);
+        restorePrefsIfNeeded();
       };
 
       const finishScroll = async (mode: "copy" | "save" | "pin") => {
@@ -817,6 +884,7 @@ function App() {
           );
           const finishRes = JSON.parse(finishRaw) as NativeScrollFinishPayload;
           closeScrollWindows();
+          restorePrefsIfNeeded();
           if (!finishRes.ok || !finishRes.dataUrl) {
             lastAction.set({ kind: "error", message: finishRes.error || "生成长截图失败" });
             return;
@@ -1032,7 +1100,7 @@ function App() {
     const sw = Math.round(rect.width);
     const sh = Math.round(rect.height);
 
-    closeCapture();
+    closeCapture(false);
     closeGifWindows();
 
     // Start recording immediately after the frozen capture overlay clears
@@ -1052,6 +1120,7 @@ function App() {
       const cancelGif = () => {
         closeGifWindows();
         ScreenCapture.cancelGifRecording();
+        restorePrefsIfNeeded();
       };
 
       const stopGif = () => {
@@ -1083,6 +1152,7 @@ function App() {
             const poll = JSON.parse(raw) as NativeGifPollPayload;
             if (!poll.done) return;
             closeGifWindows();
+            restorePrefsIfNeeded();
             const res = poll.result;
             if (!res || !res.ok || !res.savedPath) {
               lastAction.set({ kind: "error", message: res?.error || "GIF 导出失败" });
@@ -1375,34 +1445,36 @@ function App() {
     }
   };
 
-  const startCapture = (initialAction: "capture" | "gif" = "capture") => {
+  const startCapture = (initialAction: "capture" | "gif" = "capture", hidePrefs = false) => {
     if (capturePending) return;
     if (captureWinRef || captureSession()) {
-      closeCapture();
+      closeCapture(false);
     }
     capturePending = true;
 
-    const wasPrefsOpen = prefsOpen();
-    if (wasPrefsOpen) {
+    // Scheme 2B: global shortcuts NEVER hide Preferences (so you can capture TRI itself);
+    // only clicking the in-window Capture/Record buttons hides Preferences temporarily and restores it after.
+    const shouldHidePrefs = hidePrefs && prefsOpen();
+    if (shouldHidePrefs) {
+      restorePrefsAfterCapture = true;
       prefsOpen.set(false);
     }
 
-    // Give macOS a brief moment to hide Vonono's Preferences window before grabbing pixels
-    const delayMs = wasPrefsOpen ? 160 : 20;
+    const delayMs = shouldHidePrefs ? 150 : 12;
     setTimeout(() => {
       try {
-        console.log("[Vonono] startCapture invoking native captureScreen");
+        console.log("[TRI] startCapture invoking native captureScreen");
         const raw = ScreenCapture.captureScreen();
         const res = JSON.parse(raw) as NativeCapturePayload;
         hasPermission.set(ScreenCapture.hasScreenPermission());
 
         if (!res.ok || !res.imageUrl || !res.imagePath) {
-          console.error("[Vonono] captureScreen failed:", res.error);
+          console.error("[TRI] captureScreen failed:", res.error);
           lastAction.set({
             kind: "error",
             message: res.error || "抓屏失败，请检查屏幕录制权限",
           });
-          if (wasPrefsOpen) prefsOpen.set(true);
+          restorePrefsIfNeeded();
           return;
         }
 
@@ -1464,7 +1536,7 @@ function App() {
             focusable: true,
             activate: true,
             pointerEvents: "auto",
-            transparent: false,
+            transparent: true,
             shadow: false,
             resizable: false,
             movable: false,
@@ -1486,7 +1558,7 @@ function App() {
           kind: "error",
           message: `打开截图选区失败: ${String(err)}`,
         });
-        if (wasPrefsOpen) prefsOpen.set(true);
+        restorePrefsIfNeeded();
       } finally {
         capturePending = false;
       }
@@ -1503,23 +1575,17 @@ function App() {
       const t = strings();
       const hkLabel = formatHotkeyLabel(cfg.hotkey);
       const recHkLabel = formatHotkeyLabel(cfg.recordHotkey);
-      const trayAppearanceLabel = (opt: (typeof APPEARANCE_OPTIONS)[number]) => {
-        if (opt.value === "system") return t.appearanceSystem;
-        if (opt.value === "light") return t.appearanceLight;
-        if (opt.value === "dark") return t.appearanceDark;
-        return opt.trayLabel;
-      };
       Tray.set({
         icon: trayIcon,
         tooltip: `TRI (${hkLabel} / ${recHkLabel})`,
         menu: [
           {
             label: `${t.trayCapture} (${hkLabel})`,
-            onSelect: () => startCapture("capture"),
+            onSelect: () => startCapture("capture", false),
           },
           {
             label: `${t.trayQuickRecord} (${recHkLabel})`,
-            onSelect: () => startCapture("gif"),
+            onSelect: () => startCapture("gif", false),
           },
           {
             label: t.trayPrefs,
@@ -1528,16 +1594,18 @@ function App() {
               prefsOpen.set(true);
             },
           },
-          { type: "separator" },
           {
             label: t.trayThemes,
-            submenu: APPEARANCE_OPTIONS.map((opt) => ({
-              label: trayAppearanceLabel(opt),
-              checked: cfg.appearance === opt.value,
-              onSelect: () => setAppearance(opt.value),
+            submenu: THEME_STYLE_OPTIONS.map((opt) => ({
+              label: opt.label,
+              checked: cfg.themeStyle === opt.value,
+              onSelect: () => setThemeStyle(opt.value),
             })),
           },
-          { type: "separator" },
+          {
+            label: t.trayAbout,
+            onSelect: () => openAboutWindow(),
+          },
           {
             label: t.trayQuit,
             role: "quit",
@@ -1603,9 +1671,9 @@ function App() {
         hasScreenPermission={hasPermission}
         hotkeyRegistered={hotkeyRegistered}
         recordHotkeyRegistered={recordHotkeyRegistered}
-        lastAction={lastAction}
         historyItems={historyItems}
-        onChangeAppearance={setAppearance}
+        onChangeColorMode={setColorMode}
+        onChangeThemeStyle={setThemeStyle}
         onChangeLanguage={setLanguage}
         onChangeCustomColor={setCustomColor}
         onResetCustomColors={resetCustomColors}
@@ -1615,8 +1683,8 @@ function App() {
         onToggleDoubleClickCopy={toggleDoubleClickCopy}
         onToggleToolbarItem={toggleToolbarItem}
         onSelectAllToolbarItems={selectAllToolbarItems}
-        onStartCapture={() => startCapture("capture")}
-        onStartQuickRecord={() => startCapture("gif")}
+        onStartCapture={() => startCapture("capture", true)}
+        onStartQuickRecord={() => startCapture("gif", true)}
         onOpenSaveDir={() => {
           ScreenCapture.openDirectory(settings().saveDir);
         }}

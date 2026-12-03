@@ -981,6 +981,25 @@ fn blur_region_rounded(
     }
 }
 
+fn put_cached_capture(image_path: &str, img: Arc<image::RgbaImage>) {
+    let lock = CAPTURED_IMAGE_CACHE.get_or_init(|| Mutex::new(None));
+    if let Ok(mut guard) = lock.lock() {
+        *guard = Some((image_path.to_owned(), img));
+    }
+}
+
+fn write_fast_png(img: &image::RgbaImage, out_path: &Path) -> Result<(), String> {
+    use image::codecs::png::{CompressionType, FilterType as PngFilterType, PngEncoder};
+    use image::{ColorType, ImageEncoder};
+
+    let file = std::fs::File::create(out_path)
+        .map_err(|e| format!("创建临时截图文件失败: {e}"))?;
+    let mut writer = std::io::BufWriter::new(file);
+    let enc = PngEncoder::new_with_quality(&mut writer, CompressionType::Fast, PngFilterType::NoFilter);
+    enc.write_image(img.as_raw(), img.width(), img.height(), ColorType::Rgba8.into())
+        .map_err(|e| format!("写入 PNG 失败: {e}"))
+}
+
 fn get_cached_capture(image_path: &str) -> Result<Arc<image::RgbaImage>, String> {
     let lock = CAPTURED_IMAGE_CACHE.get_or_init(|| Mutex::new(None));
     if let Ok(guard) = lock.lock() {
@@ -1232,6 +1251,77 @@ fn platform_has_screen_permission() -> bool {
     }
 }
 
+#[cfg(target_os = "macos")]
+fn capture_macos_display_rgba() -> Option<image::RgbaImage> {
+    use core_graphics::display::CGDisplay;
+
+    let cg = CGDisplay::main().image()?;
+    let w = cg.width();
+    let h = cg.height();
+    let bpp = cg.bits_per_pixel();
+    let bpr = cg.bytes_per_row();
+    if w == 0 || h == 0 || bpp != 32 || bpr < w * 4 {
+        return None;
+    }
+    let data = cg.data();
+    let src = data.bytes();
+    if src.len() < bpr * h {
+        return None;
+    }
+    let mut rgba = vec![0u8; w * h * 4];
+    for y in 0..h {
+        let row_src = &src[y * bpr..y * bpr + w * 4];
+        let row_dst = &mut rgba[y * w * 4..(y + 1) * w * 4];
+        for x in 0..w {
+            let i = x * 4;
+            // CoreGraphics display pixels are BGRA (little-endian 32-bit); swap B <-> R
+            row_dst[i] = row_src[i + 2];
+            row_dst[i + 1] = row_src[i + 1];
+            row_dst[i + 2] = row_src[i];
+            row_dst[i + 3] = 255;
+        }
+    }
+    image::RgbaImage::from_raw(w as u32, h as u32, rgba)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn list_xcap_windows(mon_x: i32, mon_y: i32, scale: f64) -> Vec<WindowBound> {
+    let my_pid = std::process::id();
+    let safe_scale = if scale > 0.1 { scale } else { 1.0 };
+    let Ok(windows) = xcap::Window::all() else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for win in windows {
+        if win.pid().ok() == Some(my_pid) {
+            continue;
+        }
+        if win.is_minimized().unwrap_or(false) {
+            continue;
+        }
+        let Ok(wx) = win.x() else { continue };
+        let Ok(wy) = win.y() else { continue };
+        let Ok(ww) = win.width() else { continue };
+        let Ok(wh) = win.height() else { continue };
+        if ww < 24 || wh < 24 {
+            continue;
+        }
+        let id = win.id().unwrap_or(0) as u64;
+        let owner = win.app_name().unwrap_or_default();
+        let title = win.title().unwrap_or_default();
+        out.push(WindowBound {
+            id,
+            owner,
+            title,
+            x: (wx - mon_x) as f64 / safe_scale,
+            y: (wy - mon_y) as f64 / safe_scale,
+            width: ww as f64 / safe_scale,
+            height: wh as f64 / safe_scale,
+        });
+    }
+    out
+}
+
 fn capture_screen_impl() -> CaptureResult {
     let ts = unix_millis();
     let out_path = std::env::temp_dir().join(format!("vonono-capture-{ts}.png"));
@@ -1239,6 +1329,26 @@ fn capture_screen_impl() -> CaptureResult {
     #[cfg(target_os = "macos")]
     {
         let windows = list_macos_windows();
+        // Fast path: direct CoreGraphics in-memory display grab (no subprocess spawn + instant cache prime)
+        if let Some(rgba) = capture_macos_display_rgba() {
+            let pw = rgba.width();
+            let ph = rgba.height();
+            if write_fast_png(&rgba, &out_path).is_ok() {
+                let path_str = out_path.to_string_lossy().to_string();
+                put_cached_capture(&path_str, Arc::new(rgba));
+                return CaptureResult {
+                    ok: true,
+                    image_path: Some(path_str),
+                    image_url: Some(path_to_file_url(&out_path)),
+                    pixel_width: Some(pw),
+                    pixel_height: Some(ph),
+                    windows,
+                    error: None,
+                };
+            }
+        }
+
+        // Fallback path: system screencapture CLI
         let status = Command::new("/usr/sbin/screencapture")
             .args(["-x", "-m", "-t", "png"])
             .arg(&out_path)
@@ -1299,15 +1409,87 @@ fn capture_screen_impl() -> CaptureResult {
 
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = out_path;
-        CaptureResult {
-            ok: false,
-            image_path: None,
-            image_url: None,
-            pixel_width: None,
-            pixel_height: None,
-            windows: Vec::new(),
-            error: Some("v0.1 原生抓屏优先支持 macOS，Windows / Linux 适配将在下一阶段补齐".to_owned()),
+        let monitors = match xcap::Monitor::all() {
+            Ok(m) if !m.is_empty() => m,
+            Ok(_) => {
+                return CaptureResult {
+                    ok: false,
+                    image_path: None,
+                    image_url: None,
+                    pixel_width: None,
+                    pixel_height: None,
+                    windows: Vec::new(),
+                    error: Some("未检测到可用显示器".to_owned()),
+                };
+            }
+            Err(e) => {
+                return CaptureResult {
+                    ok: false,
+                    image_path: None,
+                    image_url: None,
+                    pixel_width: None,
+                    pixel_height: None,
+                    windows: Vec::new(),
+                    error: Some(format!("获取显示器失败: {e}")),
+                };
+            }
+        };
+        let primary = monitors
+            .iter()
+            .find(|m| m.is_primary().unwrap_or(false))
+            .unwrap_or(&monitors[0]);
+        let mon_x = primary.x().unwrap_or(0);
+        let mon_y = primary.y().unwrap_or(0);
+        let scale = primary.scale_factor().unwrap_or(1.0) as f64;
+        let windows = list_xcap_windows(mon_x, mon_y, scale);
+
+        match primary.capture_image() {
+            Ok(cap) => {
+                let pw = cap.width();
+                let ph = cap.height();
+                let Some(rgba) = image::RgbaImage::from_raw(pw, ph, cap.into_raw()) else {
+                    return CaptureResult {
+                        ok: false,
+                        image_path: None,
+                        image_url: None,
+                        pixel_width: None,
+                        pixel_height: None,
+                        windows: Vec::new(),
+                        error: Some("转换屏幕图像缓冲失败".to_owned()),
+                    };
+                };
+                if let Err(err) = write_fast_png(&rgba, &out_path) {
+                    return CaptureResult {
+                        ok: false,
+                        image_path: None,
+                        image_url: None,
+                        pixel_width: None,
+                        pixel_height: None,
+                        windows: Vec::new(),
+                        error: Some(err),
+                    };
+                }
+                let path_str = out_path.to_string_lossy().to_string();
+                put_cached_capture(&path_str, Arc::new(rgba));
+                CaptureResult {
+                    ok: true,
+                    image_path: Some(path_str),
+                    image_url: Some(path_to_file_url(&out_path)),
+                    pixel_width: Some(pw),
+                    pixel_height: Some(ph),
+                    windows,
+                    error: None,
+                }
+            }
+            Err(e) => CaptureResult {
+                ok: false,
+                image_path: None,
+                image_url: None,
+                pixel_width: None,
+                pixel_height: None,
+                windows: Vec::new(),
+                error: Some(format!("抓取屏幕失败: {e}")),
+            },
         }
     }
 }

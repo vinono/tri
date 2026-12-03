@@ -94,25 +94,51 @@ fn path_to_file_url(path: &Path) -> String {
 }
 
 pub fn find_ffmpeg() -> Option<PathBuf> {
-    for candidate in [
-        "/opt/homebrew/bin/ffmpeg",
-        "/usr/local/bin/ffmpeg",
-        "/usr/bin/ffmpeg",
-    ] {
-        let p = PathBuf::from(candidate);
-        if p.exists() {
-            return Some(p);
-        }
-    }
-    if let Ok(out) = Command::new("/usr/bin/which").arg("ffmpeg").output() {
-        if out.status.success() {
-            let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
-            if !s.is_empty() {
-                return Some(PathBuf::from(s));
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(out) = Command::new("where").arg("ffmpeg").output() {
+            if out.status.success() {
+                if let Some(first) = String::from_utf8_lossy(&out.stdout).lines().next() {
+                    let trimmed = first.trim();
+                    if !trimmed.is_empty() {
+                        return Some(PathBuf::from(trimmed));
+                    }
+                }
             }
         }
+        for candidate in [
+            r"C:\Program Files\ffmpeg\bin\ffmpeg.exe",
+            r"C:\ffmpeg\bin\ffmpeg.exe",
+        ] {
+            let p = PathBuf::from(candidate);
+            if p.exists() {
+                return Some(p);
+            }
+        }
+        None
     }
-    None
+    #[cfg(not(target_os = "windows"))]
+    {
+        for candidate in [
+            "/opt/homebrew/bin/ffmpeg",
+            "/usr/local/bin/ffmpeg",
+            "/usr/bin/ffmpeg",
+        ] {
+            let p = PathBuf::from(candidate);
+            if p.exists() {
+                return Some(p);
+            }
+        }
+        if let Ok(out) = Command::new("/usr/bin/which").arg("ffmpeg").output() {
+            if out.status.success() {
+                let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                if !s.is_empty() {
+                    return Some(PathBuf::from(s));
+                }
+            }
+        }
+        None
+    }
 }
 
 pub fn build_palette_filter(fps: u32, max_width: u32) -> String {
@@ -124,13 +150,23 @@ pub fn build_palette_filter(fps: u32, max_width: u32) -> String {
 }
 
 fn stop_child_gracefully(child: &mut Child) {
+    use std::io::Write;
     let pid = child.id();
-    #[cfg(target_os = "macos")]
+    // If stdin was piped (Windows/Linux ffmpeg capture), send `q` to flush the video container cleanly
+    if let Some(ref mut stdin) = child.stdin {
+        let _ = stdin.write_all(b"q\n");
+        let _ = stdin.flush();
+    }
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     {
-        // Send SIGINT so macOS screencapture flushes the QuickTime .mov moov atom cleanly
+        // Send SIGINT so macOS screencapture / Linux ffmpeg flushes the container cleanly
         let _ = Command::new("/bin/kill")
             .args(["-INT", &pid.to_string()])
             .status();
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    {
+        let _ = pid;
     }
     let deadline = Instant::now() + Duration::from_secs(4);
     while Instant::now() < deadline {
@@ -176,7 +212,51 @@ pub fn copy_file_to_clipboard(path: &Path) -> bool {
             .map(|s| s.success())
             .unwrap_or(false)
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    {
+        let escaped = path.to_string_lossy().replace('\'', "''");
+        let ps = format!("Set-Clipboard -Path '{escaped}'");
+        Command::new("powershell")
+            .args(["-NoProfile", "-Command", &ps])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use std::io::Write;
+        let uri = format!("{}\n", path_to_file_url(path));
+        if let Ok(mut child) = Command::new("wl-copy")
+            .args(["--type", "text/uri-list"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+        {
+            if let Some(ref mut sin) = child.stdin {
+                let _ = sin.write_all(uri.as_bytes());
+            }
+            if child.wait().map(|s| s.success()).unwrap_or(false) {
+                return true;
+            }
+        }
+        if let Ok(mut child) = Command::new("xclip")
+            .args(["-selection", "clipboard", "-t", "text/uri-list"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+        {
+            if let Some(ref mut sin) = child.stdin {
+                let _ = sin.write_all(uri.as_bytes());
+            }
+            return child.wait().map(|s| s.success()).unwrap_or(false);
+        }
+        false
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     {
         let _ = path;
         false
@@ -252,12 +332,89 @@ pub fn start_gif_recording(x: f64, y: f64, width: f64, height: f64, fps: i32) ->
 
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = (rx, ry, rw, rh);
-        GifStartResult {
-            ok: false,
-            fps: safe_fps,
-            max_seconds: MAX_RECORD_SECONDS,
-            error: Some("区域 GIF 录制当前优先支持 macOS".to_owned()),
+        let Some(ffmpeg) = find_ffmpeg() else {
+            return GifStartResult {
+                ok: false,
+                fps: safe_fps,
+                max_seconds: MAX_RECORD_SECONDS,
+                error: Some("未检测到 ffmpeg，无法录制 GIF".to_owned()),
+            };
+        };
+
+        let mov_path = std::env::temp_dir().join(format!(
+            "tri-gif-{}-{}.mkv",
+            unix_millis(),
+            std::process::id()
+        ));
+        let even_w = if rw % 2 == 0 { rw } else { rw + 1 };
+        let even_h = if rh % 2 == 0 { rh } else { rh + 1 };
+        let size_arg = format!("{even_w}x{even_h}");
+
+        let mut cmd = Command::new(&ffmpeg);
+        cmd.arg("-y");
+        #[cfg(target_os = "windows")]
+        {
+            cmd.args([
+                "-f",
+                "gdigrab",
+                "-framerate",
+                &safe_fps.to_string(),
+                "-offset_x",
+                &rx.to_string(),
+                "-offset_y",
+                &ry.to_string(),
+                "-video_size",
+                &size_arg,
+                "-i",
+                "desktop",
+            ]);
+        }
+        #[cfg(target_os = "linux")]
+        {
+            let disp = std::env::var("DISPLAY").unwrap_or_else(|_| ":0.0".to_owned());
+            let input = format!("{disp}+{rx},{ry}");
+            cmd.args([
+                "-f",
+                "x11grab",
+                "-framerate",
+                &safe_fps.to_string(),
+                "-video_size",
+                &size_arg,
+                "-i",
+                &input,
+            ]);
+        }
+        cmd.args(["-c:v", "libx264", "-preset", "ultrafast", "-crf", "18"])
+            .arg(&mov_path)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+
+        match cmd.spawn() {
+            Ok(child) => {
+                if let Ok(mut guard) = session_slot().lock() {
+                    *guard = Some(GifSession {
+                        child,
+                        mov_path,
+                        fps: safe_fps,
+                        width: even_w,
+                        height: even_h,
+                        started_at: Instant::now(),
+                    });
+                }
+                GifStartResult {
+                    ok: true,
+                    fps: safe_fps,
+                    max_seconds: MAX_RECORD_SECONDS,
+                    error: None,
+                }
+            }
+            Err(e) => GifStartResult {
+                ok: false,
+                fps: safe_fps,
+                max_seconds: MAX_RECORD_SECONDS,
+                error: Some(format!("启动区域录屏失败: {e}")),
+            },
         }
     }
 }

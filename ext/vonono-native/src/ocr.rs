@@ -137,14 +137,118 @@ pub fn recognize_rgba_image(img: &RgbaImage) -> OcrResult {
 
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = img;
-        OcrResult {
-            ok: false,
-            text: String::new(),
-            line_count: 0,
-            elapsed_ms: started.elapsed().as_millis() as u64,
-            error: Some("离线 OCR 当前基于 macOS Vision 实现".to_owned()),
+        use std::process::Command;
+
+        let tmp = std::env::temp_dir().join(format!(
+            "tri-ocr-{}.png",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_millis())
+                .unwrap_or(0)
+        ));
+        if let Err(e) = img.save(&tmp) {
+            return OcrResult {
+                ok: false,
+                text: String::new(),
+                line_count: 0,
+                elapsed_ms: started.elapsed().as_millis() as u64,
+                error: Some(format!("保存 OCR 临时图失败: {e}")),
+            };
         }
+        let run_tess = |lang: &str| {
+            Command::new("tesseract")
+                .arg(&tmp)
+                .arg("stdout")
+                .args(["-l", lang])
+                .output()
+        };
+        let out = run_tess("chi_sim+eng").or_else(|_| run_tess("eng"));
+        let _ = std::fs::remove_file(&tmp);
+        let elapsed_ms = started.elapsed().as_millis() as u64;
+        match out {
+            Ok(o) if o.status.success() => {
+                let text = String::from_utf8_lossy(&o.stdout).trim().to_owned();
+                let line_count = text.lines().filter(|l| !l.trim().is_empty()).count();
+                OcrResult {
+                    ok: true,
+                    text,
+                    line_count,
+                    elapsed_ms,
+                    error: None,
+                }
+            }
+            Ok(o) => OcrResult {
+                ok: false,
+                text: String::new(),
+                line_count: 0,
+                elapsed_ms,
+                error: Some(format!(
+                    "Tesseract OCR 失败: {}",
+                    String::from_utf8_lossy(&o.stderr).trim()
+                )),
+            },
+            Err(_) => OcrResult {
+                ok: false,
+                text: String::new(),
+                line_count: 0,
+                elapsed_ms,
+                error: Some("未检测到 tesseract，安装后即可开启离线 OCR".to_owned()),
+            },
+        }
+    }
+}
+
+/// Pure-Rust cross-platform multi-QR code scanner powered by `rqrr`.
+pub fn scan_qr_with_rqrr(img: &RgbaImage, region_w_pt: f64, region_h_pt: f64) -> QrScanResult {
+    let started = Instant::now();
+    let iw = img.width() as usize;
+    let ih = img.height() as usize;
+    if iw == 0 || ih == 0 {
+        return QrScanResult {
+            ok: true,
+            codes: Vec::new(),
+            elapsed_ms: 0,
+            error: None,
+        };
+    }
+
+    let mut prepared = rqrr::PreparedImage::prepare_from_greyscale(iw, ih, |x, y| {
+        let p = img.get_pixel(x as u32, y as u32).0;
+        ((0.299 * p[0] as f32) + (0.587 * p[1] as f32) + (0.114 * p[2] as f32))
+            .round()
+            .clamp(0.0, 255.0) as u8
+    });
+
+    let grids = prepared.detect_grids();
+    let sx = region_w_pt / (iw as f64);
+    let sy = region_h_pt / (ih as f64);
+    let mut codes = Vec::new();
+    for grid in grids {
+        if let Ok((_meta, content)) = grid.decode() {
+            let trimmed = content.trim().to_owned();
+            if trimmed.is_empty() {
+                continue;
+            }
+            let min_x = grid.bounds.iter().map(|p| p.x).min().unwrap_or(0).max(0) as f64;
+            let max_x = grid.bounds.iter().map(|p| p.x).max().unwrap_or(0).max(0) as f64;
+            let min_y = grid.bounds.iter().map(|p| p.y).min().unwrap_or(0).max(0) as f64;
+            let max_y = grid.bounds.iter().map(|p| p.y).max().unwrap_or(0).max(0) as f64;
+            codes.push(DetectedQrCode {
+                index: codes.len() + 1,
+                payload: trimmed,
+                x: (min_x * sx).max(0.0),
+                y: (min_y * sy).max(0.0),
+                width: ((max_x - min_x) * sx).max(16.0),
+                height: ((max_y - min_y) * sy).max(16.0),
+            });
+        }
+    }
+
+    QrScanResult {
+        ok: true,
+        codes,
+        elapsed_ms: started.elapsed().as_millis() as u64,
+        error: None,
     }
 }
 
@@ -212,13 +316,8 @@ pub fn scan_qr_rgba_image(img: &RgbaImage, region_w_pt: f64, region_h_pt: f64) -
 
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = (img, region_w_pt, region_h_pt);
-        QrScanResult {
-            ok: false,
-            codes: Vec::new(),
-            elapsed_ms: started.elapsed().as_millis() as u64,
-            error: Some("离线二维码识别当前基于 macOS Vision 实现".to_owned()),
-        }
+        let _ = started;
+        scan_qr_with_rqrr(img, region_w_pt, region_h_pt)
     }
 }
 
@@ -229,12 +328,19 @@ mod tests {
     #[test]
     fn handles_blank_rgba_for_ocr_and_qr_fast() {
         let img = RgbaImage::from_pixel(160, 64, image::Rgba([255, 255, 255, 255]));
-        let ocr_res = recognize_rgba_image(&img);
-        assert!(ocr_res.ok, "expected Vision OCR ok, got: {:?}", ocr_res.error);
-        assert_eq!(ocr_res.line_count, 0);
+        #[cfg(target_os = "macos")]
+        {
+            let ocr_res = recognize_rgba_image(&img);
+            assert!(ocr_res.ok, "expected Vision OCR ok, got: {:?}", ocr_res.error);
+            assert_eq!(ocr_res.line_count, 0);
+        }
 
         let qr_res = scan_qr_rgba_image(&img, 160.0, 64.0);
-        assert!(qr_res.ok, "expected Vision QR ok, got: {:?}", qr_res.error);
+        assert!(qr_res.ok, "expected QR scan ok, got: {:?}", qr_res.error);
         assert!(qr_res.codes.is_empty());
+
+        let rqrr_res = scan_qr_with_rqrr(&img, 160.0, 64.0);
+        assert!(rqrr_res.ok);
+        assert!(rqrr_res.codes.is_empty());
     }
 }

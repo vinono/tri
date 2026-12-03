@@ -43,14 +43,14 @@ export function computeDockWidth(enabled: ToolbarToggleKey[]): number {
   const captureCount = TOOLBAR_BUTTON_META.filter((m) => m.group === "capture" && set.has(m.key)).length;
   const exportCount = TOOLBAR_BUTTON_META.filter((m) => m.group === "export" && set.has(m.key)).length;
 
-  // Mandatory buttons: Undo (26px) + Copy (30px + 2px margin)
+  // Mandatory buttons: Undo (28px) + Copy (32px + 2px margin)
   const buttonCount = annotateCount + captureCount + exportCount + 2;
   let dividerCount = 0;
   if (annotateCount > 0) dividerCount += 1; // divider between annotate & undo/capture
   if (captureCount > 0) dividerCount += 1; // divider between capture & export/copy
 
   const children = buttonCount + dividerCount;
-  const buttonsW = (buttonCount - 1) * 26 + 32; // last CTA copy is 30 + 2 marginLeft
+  const buttonsW = (buttonCount - 1) * 28 + 34; // last CTA copy is 32 + 2 marginLeft
   const dividersW = dividerCount * 7; // 1px line + 6px horizontal margin
   const gapsW = Math.max(0, children - 1) * 2;
   return 12 + buttonsW + dividersW + gapsW;

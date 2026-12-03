@@ -1,3 +1,13 @@
+export type ColorMode = "system" | "light" | "dark";
+
+export type ThemeStyle =
+  | "classic"
+  | "dracula"
+  | "tokyo-night"
+  | "catppuccin"
+  | "nord"
+  | "one-dark";
+
 export type ResolvedTheme =
   | "light"
   | "dark"
@@ -86,7 +96,10 @@ export interface CapturePreferences {
 }
 
 export interface AppSettings {
-  appearance: AppearanceMode;
+  /** Layer 1 (orthogonal): Follow System / Light / Dark */
+  colorMode: ColorMode;
+  /** Layer 2 (orthogonal): Classic (native OS) or curated developer palette */
+  themeStyle: ThemeStyle;
   language: LanguageMode;
   hotkey: string;
   recordHotkey: string;
