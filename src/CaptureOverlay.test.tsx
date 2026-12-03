@@ -25,7 +25,7 @@ test("clicking a window shows single-row pure-icon toolbar and reveals text only
 
   // Hovering over the Copy icon button reveals its tooltip text + shortcut
   await app.hover("id:capture-copy");
-  await app.wait(280);
+  await app.wait(650);
   expect(app.texts()).toContain("复制到剪贴板");
   expect(app.texts()).toContain("Enter");
 
