@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="bgV2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2a2d3e"/>
+      <stop offset="100%" stop-color="#141620"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#bgV2)" stroke="rgba(189,147,249,0.36)" stroke-width="1.6"/>
+  <!-- 4-corner viewfinder frame -->
+  <path d="M20 38 V28 Q20 20 28 20 H38 M82 20 H92 Q100 20 100 28 V38 M100 82 V92 Q100 100 92 100 H82 M38 100 H28 Q20 100 20 92 V82" fill="none" stroke="#bd93f9" stroke-width="4.2" stroke-linecap="round"/>
+  <!-- Set 01 triangular gamepad keycap wells -->
+  <circle cx="60" cy="43" r="14" fill="rgba(80,250,123,0.12)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+  <circle cx="43" cy="74" r="14" fill="rgba(255,121,198,0.12)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+  <circle cx="77" cy="74" r="14" fill="rgba(139,233,253,0.12)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+  <!-- Set 01 neon △ □ ○ with I2 soft duotone fill -->
+  <path d="M60 35.2 L68.2 49.4 H51.8 Z" fill="rgba(80,250,123,0.18)" stroke="#50fa7b" stroke-width="3.6" stroke-linejoin="round"/>
+  <rect x="36.6" y="67.6" width="12.8" height="12.8" rx="2.6" fill="rgba(255,121,198,0.18)" stroke="#ff79c6" stroke-width="3.6"/>
+  <circle cx="77" cy="74" r="6.8" fill="rgba(139,233,253,0.18)" stroke="#8be9fd" stroke-width="3.6"/>
+</svg>

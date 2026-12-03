@@ -1,0 +1,9 @@
+.nsh/
+target/
+ext/*/target/
+.DS_Store
+*.dmg
+*.app
+*.log
+.env
+.env.*

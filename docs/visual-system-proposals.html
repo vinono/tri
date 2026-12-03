@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vonono 视觉系统、Icon 与字体排版设计方案（基于 S2 基因）</title>
+<style>
+  :root {
+    --bg: #0c0d12;
+    --surface: #14161e;
+    --surface-2: #1b1e28;
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --ink: #f4f5f8;
+    --ink-2: #a0a6b8;
+    --ink-3: #6c7286;
+    --tri: #50fa7b;
+    --sq: #bd93f9;
+    --cir: #ff6b78;
+    --blue: #0a84ff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(900px 460px at 14% -8%, rgba(189, 147, 249, 0.11), transparent 60%),
+      radial-gradient(760px 420px at 88% 4%, rgba(80, 250, 123, 0.08), transparent 55%),
+      radial-gradient(640px 360px at 50% 100%, rgba(255, 107, 120, 0.06), transparent 60%),
+      var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    line-height: 1.55;
+    padding: 36px 24px 72px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 36px;
+  }
+  .brand-row { display: flex; align-items: center; gap: 16px; }
+  .s2-hero {
+    width: 56px; height: 56px; border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.14);
+    flex-shrink: 0;
+  }
+  header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  header p { font-size: 13px; color: var(--ink-2); margin-top: 3px; }
+  .mode-switch {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+  }
+  .mode-btn {
+    border: 0; background: transparent; color: var(--ink-2);
+    font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 7px;
+    cursor: pointer; transition: all 0.16s ease;
+  }
+  .mode-btn.active { background: rgba(255,255,255,0.12); color: #fff; }
+
+  /* Section header */
+  .section { margin-bottom: 48px; }
+  .sec-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 18px;
+  }
+  .sec-title { display: flex; align-items: center; gap: 10px; }
+  .sec-num {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    color: var(--sq); background: rgba(189,147,249,0.12);
+    border: 1px solid rgba(189,147,249,0.28);
+    padding: 2px 8px; border-radius: 99px;
+  }
+  .sec-title h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.015em; }
+  .sec-sub { font-size: 12.5px; color: var(--ink-2); }
+
+  /* Grid helpers */
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  @media (max-width: 980px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    display: flex; flex-direction: column; gap: 14px;
+    transition: border-color 0.18s ease, transform 0.18s ease;
+  }
+  .card:hover { border-color: var(--border-strong); }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .badge {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px; font-weight: 700;
+    padding: 3px 9px; border-radius: 99px;
+    background: rgba(255,255,255,0.07); color: var(--ink);
+    border: 1px solid var(--border);
+  }
+  .badge.rec {
+    background: rgba(189,147,249,0.16); color: #d8c2ff;
+    border-color: rgba(189,147,249,0.36);
+  }
+  .card h3 { font-size: 15px; font-weight: 700; }
+  .card .desc { font-size: 12.5px; color: var(--ink-2); line-height: 1.55; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    font-size: 11px; color: var(--ink-2);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    padding: 2px 8px; border-radius: 6px;
+  }
+
+  /* Preview stage (supports Dark / Light macOS wallpaper toggle) */
+  .stage {
+    position: relative;
+    border-radius: 12px;
+    padding: 18px 14px;
+    overflow: hidden;
+    display: flex; flex-direction: column; gap: 12px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background:
+      radial-gradient(280px 140px at 20% 20%, rgba(110, 140, 255, 0.22), transparent 65%),
+      radial-gradient(240px 160px at 85% 80%, rgba(189, 147, 249, 0.2), transparent 65%),
+      linear-gradient(145deg, #161822 0%, #0f1118 100%);
+    transition: background 0.25s ease;
+  }
+  body.light-stage .stage {
+    background:
+      radial-gradient(300px 150px at 18% 20%, rgba(120, 178, 255, 0.34), transparent 65%),
+      radial-gradient(260px 160px at 84% 80%, rgba(212, 178, 255, 0.32), transparent 65%),
+      linear-gradient(145deg, #eef2f8 0%, #dde4ef 100%);
+    border-color: rgba(0, 0, 0, 0.08);
+  }
+
+  /* Mock HUDs inside V1 / V2 / V3 */
+  .hud-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .hud-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 5px 8px; border-radius: 10px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  .hud-btn {
+    width: 28px; height: 28px; border-radius: 7px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 13px;
+  }
+  .hud-sep { width: 1px; height: 15px; margin: 0 2px; }
+  .hud-cta {
+    height: 28px; padding: 0 9px; border-radius: 7px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    font-size: 11.5px; font-weight: 600;
+  }
+  .hud-mini {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 5px 10px; border-radius: 99px;
+    font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 99px; display: inline-block; }
+
+  /* V1: Apple Liquid Precision */
+  .v1 .hud-pill, .v1 .hud-mini {
+    background: rgba(34, 34, 38, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 10px 26px rgba(0,0,0,0.36), inset 0 0.5px 0 rgba(255,255,255,0.16);
+    color: #f5f5f7;
+  }
+  body.light-stage .v1 .hud-pill, body.light-stage .v1 .hud-mini {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    box-shadow: 0 10px 24px rgba(0,0,0,0.12), inset 0 0.5px 0 rgba(255,255,255,0.9);
+    color: #1d1d1f;
+  }
+  .v1 .hud-btn.on { background: rgba(10, 132, 255, 0.22); color: #409cff; }
+  body.light-stage .v1 .hud-btn.on { background: rgba(0, 122, 255, 0.14); color: #007aff; }
+  .v1 .hud-sep { background: rgba(255,255,255,0.12); }
+  body.light-stage .v1 .hud-sep { background: rgba(0,0,0,0.1); }
+  .v1 .hud-cta { background: #0a84ff; color: #fff; }
+  body.light-stage .v1 .hud-cta { background: #007aff; color: #fff; }
+
+  /* V2: Studio Optics (Viewfinder HUD) */
+  .v2 .hud-pill, .v2 .hud-mini {
+    background: rgba(22, 24, 31, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    box-shadow: 0 14px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.09);
+    color: #eceff7;
+    border-radius: 11px;
+  }
+  body.light-stage .v2 .hud-pill, body.light-stage .v2 .hud-mini {
+    background: rgba(248, 249, 252, 0.94);
+    border: 1px solid rgba(22, 24, 31, 0.14);
+    box-shadow: 0 12px 28px rgba(15,20,35,0.14), inset 0 1px 0 #fff;
+    color: #171923;
+  }
+  .v2 .hud-mini { border-radius: 8px; }
+  .v2 .hud-btn.on {
+    background: rgba(189, 147, 249, 0.18);
+    border: 1px solid rgba(189, 147, 249, 0.45);
+    color: #d4b8ff;
+  }
+  body.light-stage .v2 .hud-btn.on {
+    background: rgba(124, 58, 237, 0.12);
+    border: 1px solid rgba(124, 58, 237, 0.35);
+    color: #6d28d9;
+  }
+  .v2 .hud-sep { background: rgba(255,255,255,0.11); }
+  body.light-stage .v2 .hud-sep { background: rgba(0,0,0,0.1); }
+  .v2 .hud-cta {
+    background: linear-gradient(180deg, #f7f8fc 0%, #e4e7f2 100%);
+    color: #14161e;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.24);
+  }
+  body.light-stage .v2 .hud-cta {
+    background: linear-gradient(180deg, #242733 0%, #151720 100%);
+    color: #fff;
+  }
+  .v2 .optics-readout {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px; letter-spacing: 0.03em;
+  }
+
+  /* V3: Playful Prism (S2 Triad Semantic Accents) */
+  .v3 .hud-pill, .v3 .hud-mini {
+    background: rgba(26, 27, 36, 0.9);
+    border: 1px solid rgba(189, 147, 249, 0.24);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.1);
+    color: #f4f5fb;
+    border-radius: 13px;
+  }
+  body.light-stage .v3 .hud-pill, body.light-stage .v3 .hud-mini {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(139, 92, 246, 0.22);
+    box-shadow: 0 12px 26px rgba(88, 60, 160, 0.12);
+    color: #1c1d26;
+  }
+  .v3 .hud-btn.on { background: rgba(189, 147, 249, 0.22); color: #bd93f9; }
+  body.light-stage .v3 .hud-btn.on { background: rgba(139, 92, 246, 0.14); color: #7c3aed; }
+  .v3 .hud-btn.rec-dot { color: #ff6b78; }
+  .v3 .hud-btn.scr-dot { color: #50fa7b; }
+  body.light-stage .v3 .hud-btn.scr-dot { color: #16a34a; }
+  .v3 .hud-sep { background: rgba(255,255,255,0.12); }
+  body.light-stage .v3 .hud-sep { background: rgba(0,0,0,0.09); }
+  .v3 .hud-cta {
+    background: linear-gradient(135deg, #50fa7b 0%, #34d399 100%);
+    color: #0b1c12;
+  }
+
+  /* Icon matrix cards */
+  .icon-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+  }
+  .icon-cell {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 10px 4px 8px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.035);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  body.light-stage .icon-cell {
+    background: rgba(255,255,255,0.78);
+    border-color: rgba(0,0,0,0.07);
+    color: #1c1d22;
+  }
+  .icon-cell span {
+    font-size: 10px; color: var(--ink-2); white-space: nowrap;
+  }
+  body.light-stage .icon-cell span { color: #5b606e; }
+  .icon-cell svg { width: 20px; height: 20px; display: block; }
+  .icon-cell.active-sample {
+    background: rgba(189,147,249,0.16);
+    border-color: rgba(189,147,249,0.42);
+    color: #d7beff;
+  }
+  body.light-stage .icon-cell.active-sample {
+    background: rgba(124,58,237,0.12);
+    border-color: rgba(124,58,237,0.34);
+    color: #6d28d9;
+  }
+
+  /* Typography specimens */
+  .typo-box {
+    border-radius: 12px;
+    padding: 16px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  body.light-stage .typo-box {
+    background: rgba(255,255,255,0.88);
+    border-color: rgba(0,0,0,0.08);
+    color: #1d1d1f;
+  }
+  .t-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding-bottom: 10px;
+    border-bottom: 1px dashed rgba(255,255,255,0.08);
+  }
+  body.light-stage .t-row { border-bottom-color: rgba(0,0,0,0.08); }
+  .t-row:last-child { padding-bottom: 0; border-bottom: 0; }
+  .t-label { font-size: 10.5px; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.06em; }
+  .kbd {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 7px; border-radius: 6px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.16);
+    font-size: 11px; font-weight: 600;
+  }
+  body.light-stage .kbd {
+    background: rgba(0,0,0,0.05);
+    border-color: rgba(0,0,0,0.14);
+    color: #1d1d1f;
+  }
+
+  .font-t1-ui { font-family: -apple-system, "SF Pro Text", "PingFang SC", sans-serif; }
+  .font-t1-num { font-family: "SF Mono", ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+  .font-t2-ui { font-family: "Inter", -apple-system, "PingFang SC", sans-serif; letter-spacing: -0.015em; }
+  .font-t2-num { font-family: "JetBrains Mono", "SF Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+
+  .font-t3-ui { font-family: "SF Pro Rounded", ui-rounded, -apple-system, "PingFang SC", sans-serif; }
+  .font-t3-num { font-family: "SF Pro Rounded", ui-rounded, "SF Mono", monospace; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+
+  /* Curated combos */
+  .combo-bar {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+  }
+  @media (max-width: 900px) { .combo-bar { grid-template-columns: 1fr; } }
+  .combo {
+    padding: 16px; border-radius: 14px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.02));
+    border: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .combo.highlight {
+    border-color: rgba(189, 147, 249, 0.42);
+    background: linear-gradient(180deg, rgba(189, 147, 249, 0.11), rgba(255,255,255,0.02));
+  }
+  .combo-code {
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 13px; font-weight: 700; color: #fff;
+  }
+  .combo p { font-size: 12.5px; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand-row">
+      <!-- S2 Hero Icon -->
+      <svg class="s2-hero" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bg" x1="64" y1="36" x2="448" y2="484" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#2A2D3E"/>
+            <stop offset="100%" stop-color="#141620"/>
+          </linearGradient>
+        </defs>
+        <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+        <rect x="20" y="20" width="472" height="472" rx="108" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="4"/>
+        <path d="M104 188V136C104 118 118 104 136 104H188" stroke="#F4F5FA" stroke-width="20" stroke-linecap="round"/>
+        <path d="M324 104H376C394 104 408 118 408 136V188" stroke="#F4F5FA" stroke-width="20" stroke-linecap="round"/>
+        <path d="M104 324V376C104 394 118 408 136 408H188" stroke="#F4F5FA" stroke-width="20" stroke-linecap="round"/>
+        <path d="M324 408H376C394 408 408 394 408 376V324" stroke="#F4F5FA" stroke-width="20" stroke-linecap="round"/>
+        <path d="M168 220L202 288H134L168 220Z" stroke="#50FA7B" stroke-width="18" stroke-linejoin="round" fill="#50FA7B" fill-opacity="0.18"/>
+        <rect x="224" y="224" width="64" height="64" rx="12" stroke="#BD93F9" stroke-width="18" fill="#BD93F9" fill-opacity="0.18"/>
+        <circle cx="348" cy="256" r="33" stroke="#FF6B78" stroke-width="18" fill="#FF6B78" fill-opacity="0.18"/>
+      </svg>
+      <div>
+        <h1>Vonono 整体视觉 × Icon × 字体排版设计提案</h1>
+        <p>以已选定的 <strong>S2（取景框 + △ □ ○）</strong> 与 <strong>L2 极简长截图胶囊</strong> 为基因，提供可自由组合的 3 个设计维度。</p>
+      </div>
+    </div>
+    <div class="mode-switch" role="group" aria-label="预览背景切换">
+      <button class="mode-btn active" id="btn-dark" onclick="setStage('dark')">深色桌面预览</button>
+      <button class="mode-btn" id="btn-light" onclick="setStage('light')">浅色桌面预览</button>
+    </div>
+  </header>
+
+  <!-- PILLAR 1: OVERALL HUD VISUAL LANGUAGE -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="sec-num">01 / VISUAL SYSTEM</span>
+        <h2>整体视觉与悬浮框气质（选 1 套）</h2>
+      </div>
+      <span class="sec-sub">覆盖主工具栏、二级滑块栏、L2 长截图胶囊、GIF 小红点、选区尺寸条</span>
+    </div>
+
+    <div class="grid-3">
+      <!-- V1 -->
+      <article class="card v1">
+        <div class="card-top">
+          <span class="badge">方案 V1</span>
+          <span style="font-size:11px;color:var(--ink-3)">Apple Native</span>
+        </div>
+        <h3>Apple 精密磨砂（Liquid Precision）</h3>
+        <div class="stage">
+          <div class="hud-row">
+            <div class="hud-mini" style="font-size:11px;padding:4px 9px;border-radius:7px;">
+              <span>Safari</span>
+              <span style="opacity:.45">·</span>
+              <span style="font-family:'SF Mono',monospace">640 × 480</span>
+              <span style="opacity:.45">·</span>
+              <span style="color:#409cff">R16</span>
+            </div>
+          </div>
+          <div class="hud-row">
+            <div class="hud-pill">
+              <div class="hud-btn on">△</div>
+              <div class="hud-btn">↗</div>
+              <div class="hud-btn">▦</div>
+              <div class="hud-btn">T</div>
+              <div class="hud-sep"></div>
+              <div class="hud-btn">↕</div>
+              <div class="hud-btn">●</div>
+              <div class="hud-btn">文</div>
+              <div class="hud-sep"></div>
+              <div class="hud-cta">✓ 复制</div>
+            </div>
+          </div>
+          <div class="hud-row">
+            <div class="hud-mini">
+              <span class="dot" style="background:#30d158"></span>
+              <span style="font-family:'SF Mono',monospace">640 × 1820</span>
+              <span style="opacity:.3">|</span>
+              <span style="font-size:12px">⧉</span>
+              <span style="font-size:12px">↓</span>
+              <span style="font-size:12px">×</span>
+            </div>
+            <div class="hud-mini">
+              <span class="dot" style="background:#ff453a;box-shadow:0 0 8px #ff453a"></span>
+              <span style="font-family:'SF Mono',monospace">00:08</span>
+            </div>
+          </div>
+        </div>
+        <p class="desc">完全贴近 macOS Sequoia 系统级悬浮窗语言：高透磨砂、1px 高光内描边、纯系统蓝激活态。几乎隐形，不抢画面内容。</p>
+        <div class="tags">
+          <span class="tag">最贴近 macOS 原生</span>
+          <span class="tag">零干扰克制</span>
+          <span class="tag">浅/深色自动通吃</span>
+        </div>
+      </article>
+
+      <!-- V2 -->
+      <article class="card v2">
+        <div class="card-top">
+          <span class="badge rec">方案 V2 · 推荐</span>
+          <span style="font-size:11px;color:#d4b8ff">S2 同源</span>
+        </div>
+        <h3>光学取景器（Studio Optics）</h3>
+        <div class="stage">
+          <div class="hud-row">
+            <div class="hud-mini optics-readout" style="padding:4px 9px;">
+              <span style="color:#50fa7b">⌜</span>
+              <span>640 × 480</span>
+              <span style="opacity:.4">|</span>
+              <span style="color:#bd93f9">R16</span>
+              <span style="color:#50fa7b">⌟</span>
+            </div>
+          </div>
+          <div class="hud-row">
+            <div class="hud-pill">
+              <div class="hud-btn on">△</div>
+              <div class="hud-btn">↗</div>
+              <div class="hud-btn">▦</div>
+              <div class="hud-btn">T</div>
+              <div class="hud-sep"></div>
+              <div class="hud-btn">↕</div>
+              <div class="hud-btn">●</div>
+              <div class="hud-btn">文</div>
+              <div class="hud-sep"></div>
+              <div class="hud-cta">✓</div>
+            </div>
+          </div>
+          <div class="hud-row">
+            <div class="hud-mini optics-readout">
+              <span class="dot" style="background:#50fa7b"></span>
+              <span>640 × 1820</span>
+              <span style="opacity:.3">|</span>
+              <span>⧉</span>
+              <span>↓</span>
+              <span>×</span>
+            </div>
+            <div class="hud-mini optics-readout">
+              <span class="dot" style="background:#ff6b78;box-shadow:0 0 8px #ff6b78"></span>
+              <span>REC 00:08</span>
+            </div>
+          </div>
+        </div>
+        <p class="desc">把 S2 图标的「相机取景器」概念贯通到所有悬浮窗：微深石墨棱面 + 锐利 8–11px 圆角 + 反白主按钮（极高对比度）+ 等宽光学读数。</p>
+        <div class="tags">
+          <span class="tag">品牌辨识度最高</span>
+          <span class="tag">Raycast / 徕卡仪器感</span>
+          <span class="tag">反白 CTA 一眼锁定</span>
+        </div>
+      </article>
+
+      <!-- V3 -->
+      <article class="card v3">
+        <div class="card-top">
+          <span class="badge">方案 V3</span>
+          <span style="font-size:11px;color:var(--ink-3)">Triad Color</span>
+        </div>
+        <h3>三原色语义点亮（Playful Prism）</h3>
+        <div class="stage">
+          <div class="hud-row">
+            <div class="hud-mini" style="font-size:11px;padding:4px 10px;">
+              <span class="dot" style="background:#bd93f9"></span>
+              <span>Safari · 640 × 480</span>
+              <span style="color:#50fa7b;font-weight:700">· R16</span>
+            </div>
+          </div>
+          <div class="hud-row">
+            <div class="hud-pill">
+              <div class="hud-btn on">△</div>
+              <div class="hud-btn">↗</div>
+              <div class="hud-btn">▦</div>
+              <div class="hud-btn">T</div>
+              <div class="hud-sep"></div>
+              <div class="hud-btn scr-dot">↕</div>
+              <div class="hud-btn rec-dot">●</div>
+              <div class="hud-btn">文</div>
+              <div class="hud-sep"></div>
+              <div class="hud-cta">✓ 复制</div>
+            </div>
+          </div>
+          <div class="hud-row">
+            <div class="hud-mini">
+              <span class="dot" style="background:#50fa7b;box-shadow:0 0 8px #50fa7b"></span>
+              <span>640 × 1820</span>
+              <span style="opacity:.3">|</span>
+              <span style="color:#50fa7b">⧉</span>
+              <span>↓</span>
+              <span>×</span>
+            </div>
+            <div class="hud-mini">
+              <span class="dot" style="background:#ff6b78;box-shadow:0 0 8px #ff6b78"></span>
+              <span>00:08</span>
+            </div>
+          </div>
+        </div>
+        <p class="desc">直接映射 S2 的三枚颜色：<strong>粉紫 □</strong> = 标注选中态、<strong>薄荷绿 △</strong> = 长截图与复制完成、<strong>珊瑚红 ○</strong> = 录屏与停止。语义分区一眼即懂。</p>
+        <div class="tags">
+          <span class="tag">与 S2 三色完全呼应</span>
+          <span class="tag">色彩即功能语义</span>
+          <span class="tag">年轻有活力</span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- PILLAR 2: ICON DESIGN LANGUAGE -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="sec-num">02 / ICONOGRAPHY</span>
+        <h2>悬浮框 14 枚功能 Icon 风格方案（选 1 套）</h2>
+      </div>
+      <span class="sec-sub">统一 18×18 光学网格（安全区 14×14），与状态栏 S2 图标保持一致的几何语言</span>
+    </div>
+
+    <div class="grid-2">
+      <!-- I1 -->
+      <article class="card">
+        <div class="card-top">
+          <span class="badge">方案 I1</span>
+          <span style="font-size:11px;color:var(--ink-3)">Stroke 1.6px · Round Cap</span>
+        </div>
+        <h3>几何单线（Geometric Precision）</h3>
+        <div class="stage" style="padding:14px;">
+          <div class="icon-grid" id="grid-i1"></div>
+        </div>
+        <p class="desc">与 S2 状态栏模板图标完全一致的 1.6px 等宽单线、圆端点 + 微倒角转折（r=1.5）。在 Retina 屏上最锐利，浅色/深色主题下零视觉脏感。</p>
+      </article>
+
+      <!-- I2 -->
+      <article class="card">
+        <div class="card-top">
+          <span class="badge rec">方案 I2 · 推荐</span>
+          <span style="font-size:11px;color:#d4b8ff">1.6px 轮廓 + 18% 微填充</span>
+        </div>
+        <h3>微双色景深（Soft Duotone）</h3>
+        <div class="stage" style="padding:14px;">
+          <div class="icon-grid" id="grid-i2"></div>
+        </div>
+        <p class="desc">与 S2 彩色 App Icon 同源的「轮廓 + 18% 低透明内填」画法！在 14 枚密集工具按钮里辨识速度最快，激活态再提亮填充透明度至 30%，质感非常高级。</p>
+      </article>
+
+      <!-- I3 -->
+      <article class="card">
+        <div class="card-top">
+          <span class="badge">方案 I3</span>
+          <span style="font-size:11px;color:var(--ink-3)">SF Filled Style</span>
+        </div>
+        <h3>润角实心面（Rounded Soft-Solid）</h3>
+        <div class="stage" style="padding:14px;">
+          <div class="icon-grid" id="grid-i3"></div>
+        </div>
+        <p class="desc">参考 macOS SF Symbols 实心变体：大面积圆润剪影 + 内部镂空负形。即使放在复杂花哨的截图背景上方，对比度和可读性依然最强。</p>
+      </article>
+
+      <!-- I4 -->
+      <article class="card">
+        <div class="card-top">
+          <span class="badge">方案 I4</span>
+          <span style="font-size:11px;color:var(--ink-3)">Stroke 1.35px + Focal Dot</span>
+        </div>
+        <h3>光学细线 + 焦心点（Optical Hairline）</h3>
+        <div class="stage" style="padding:14px;">
+          <div class="icon-grid" id="grid-i4"></div>
+        </div>
+        <p class="desc">1.35px 极细精密线条配合一颗 2.5px 实心光学焦心点（录屏心、聚光灯焦心、贴图针心、二维码锚点）。极致轻盈，很有工业设计工具的克制感。</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- PILLAR 3: TYPOGRAPHY SYSTEM -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="sec-num">03 / TYPOGRAPHY</span>
+        <h2>字体与数字排版体系（选 1 套）</h2>
+      </div>
+      <span class="sec-sub">解决中英混排、实时宽高/计时器防抖动、快捷键徽章对齐与 OCR 阅读舒适度</span>
+    </div>
+
+    <div class="grid-3">
+      <!-- T1 -->
+      <article class="card">
+        <div class="card-top">
+          <span class="badge rec">方案 T1 · 推荐</span>
+          <span style="font-size:11px;color:#d4b8ff">零体积 · 原生最锐</span>
+        </div>
+        <h3>macOS 原生双轨（SF Pro + SF Mono）</h3>
+        <div class="typo-box">
+          <div class="t-row">
+            <span class="t-label">选区条</span>
+            <span class="font-t1-ui" style="font-size:12px;font-weight:500;">Safari · <span class="font-t1-num" style="font-weight:600">1280 × 720</span> · 圆角 <span class="font-t1-num">16</span></span>
+          </div>
+          <div class="t-row">
+            <span class="t-label">L2 / GIF</span>
+            <span class="font-t1-num" style="font-size:12.5px;font-weight:600;">640 × 1820 &nbsp;|&nbsp; 00:14</span>
+          </div>
+          <div class="t-row">
+            <span class="t-label">快捷键</span>
+            <span class="kbd font-t1-num">⌘ ⇧ A</span>
+            <span class="kbd font-t1-num">⌘ ⇧ R</span>
+          </div>
+          <div class="t-row">
+            <span class="t-label">OCR / 设置</span>
+            <span class="font-t1-ui" style="font-size:13px;font-weight:500;">离线识别 12 行 · 94ms</span>
+          </div>
+        </div>
+        <p class="desc"><strong>正文/中文</strong>用系统 <code>SF Pro + PingFang SC</code>，<strong>所有动态数字</strong>（像素尺寸、圆角、计时、HEX 色值）强制 <code>SF Mono + tabular-nums</code>。滚动拼接与录屏读秒绝不左右跳动。</p>
+      </article>
+
+      <!-- T2 -->
+      <article class="card">
+        <div class="card-top">
+          <span class="badge">方案 T2</span>
+          <span style="font-size:11px;color:var(--ink-3)">Linear / Developer</span>
+        </div>
+        <h3>极客精密派（Inter + JetBrains Mono）</h3>
+        <div class="typo-box">
+          <div class="t-row">
+            <span class="t-label">选区条</span>
+            <span class="font-t2-ui" style="font-size:12px;font-weight:500;">Safari · <span class="font-t2-num" style="font-weight:600">1280 × 720</span> · R<span class="font-t2-num">16</span></span>
+          </div>
+          <div class="t-row">
+            <span class="t-label">L2 / GIF</span>
+            <span class="font-t2-num" style="font-size:12px;font-weight:600;">640 × 1820 &nbsp;|&nbsp; 00:14</span>
+          </div>
+          <div class="t-row">
+            <span class="t-label">快捷键</span>
+            <span class="kbd font-t2-num">⌘⇧A</span>
+            <span class="kbd font-t2-num">⌘⇧R</span>
+          </div>
+          <div class="t-row">
+            <span class="t-label">OCR / 设置</span>
+            <span class="font-t2-ui" style="font-size:13px;font-weight:500;">离线识别 12 行 · 94ms</span>
+          </div>
+        </div>
+        <p class="desc">英文更紧凑、数字 <code>0</code> 带斜杠辨识度极高（写代码截图取色 `#BD93F9` 特别清晰）。适合偏极客/效率工具气质（跨 Windows/Linux 也可内嵌保持三端字体一致）。</p>
+      </article>
+
+      <!-- T3 -->
+      <article class="card">
+        <div class="card-top">
+          <span class="badge">方案 T3</span>
+          <span style="font-size:11px;color:var(--ink-3)">Geometric Friendly</span>
+        </div>
+        <h3>几何微圆润派（SF Pro Rounded）</h3>
+        <div class="typo-box">
+          <div class="t-row">
+            <span class="t-label">选区条</span>
+            <span class="font-t3-ui" style="font-size:12.5px;font-weight:600;">Safari · <span class="font-t3-num">1280 × 720</span> · 圆角 16</span>
+          </div>
+          <div class="t-row">
+            <span class="t-label">L2 / GIF</span>
+            <span class="font-t3-num" style="font-size:13px;font-weight:700;">640 × 1820 &nbsp;|&nbsp; 00:14</span>
+          </div>
+          <div class="t-row">
+            <span class="t-label">快捷键</span>
+            <span class="kbd font-t3-num">⌘ ⇧ A</span>
+            <span class="kbd font-t3-num">⌘ ⇧ R</span>
+          </div>
+          <div class="t-row">
+            <span class="t-label">OCR / 设置</span>
+            <span class="font-t3-ui" style="font-size:13px;font-weight:500;">离线识别 12 行 · 94ms</span>
+          </div>
+        </div>
+        <p class="desc">利用 macOS 原生 <code>SF Pro Rounded</code> 柔和收笔，与 S2 图标的圆角三角形/圆角矩形/圆形形成几何闭环；工具气质更友好轻快，少一分冷硬感。</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- CURATED COMBOS -->
+  <section class="section" style="margin-bottom:0">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="sec-num">04 / RECOMMENDED COMBOS</span>
+        <h2>3 套开箱即用的黄金组合（也可自由混搭，例如 V1 + I2 + T3）</h2>
+      </div>
+    </div>
+    <div class="combo-bar">
+      <div class="combo highlight">
+        <span class="badge rec" style="width:fit-content">主推 · 品牌统一感最强</span>
+        <div class="combo-code">V2 光学取景器 + I2 微双色景深 + T1 原生双轨</div>
+        <p>把 S2 图标里的「取景框 + 微填充 △□○」语言完整延伸到悬浮框和 14 枚工具 Icon，数字读数用 SF Mono 等宽防抖，兼具专业感与识别度。</p>
+      </div>
+      <div class="combo">
+        <span class="badge" style="width:fit-content">最克制 · 原生隐形派</span>
+        <div class="combo-code">V1 Apple 精密磨砂 + I1 几何单线 + T1 原生双轨</div>
+        <p>像 macOS 内置工具一样干净隐形，浅色/深色都完全融入系统界面，日常高频使用零视觉疲劳。</p>
+      </div>
+      <div class="combo">
+        <span class="badge" style="width:fit-content">最灵动 · 三色呼应派</span>
+        <div class="combo-code">V3 三原色语义 + I2 微双色景深 + T3 几何圆润</div>
+        <p>让 S2 的绿/紫/红三色直接变成功能语义，配合微圆润字体与微填充 Icon，轻快现代、个性鲜明。</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const TOOLS = [
+  { id: "shape", label: "图形", active: true },
+  { id: "arrow", label: "箭头" },
+  { id: "highlighter", label: "荧光笔" },
+  { id: "spotlight", label: "聚光灯" },
+  { id: "number", label: "序号" },
+  { id: "mosaic", label: "马赛克" },
+  { id: "text", label: "文字" },
+  { id: "emoji", label: "表情" },
+  { id: "scroll", label: "长截图" },
+  { id: "gif", label: "录 GIF" },
+  { id: "ocr", label: "OCR" },
+  { id: "qr", label: "二维码" },
+  { id: "pin", label: "贴图" },
+  { id: "save", label: "保存" },
+];
+
+function svgFor(style, id) {
+  const sw = style === "i4" ? "1.35" : "1.65";
+  const duotone = style === "i2";
+  const solid = style === "i3";
+  const hairline = style === "i4";
+  const f = duotone ? "currentColor" : "none";
+  const fo = duotone ? "0.18" : "0";
+
+  if (solid) {
+    const map = {
+      shape: `<path d="M9.5 3.2L15.2 13.8a1.1 1.1 0 0 1-.96 1.65H4.76a1.1 1.1 0 0 1-.96-1.65L9.5 3.2Z" fill="currentColor"/><circle cx="15" cy="14.2" r="2.6" fill="currentColor" opacity="0.5"/>`,
+      arrow: `<path d="M4.2 13.8L13.5 4.5M8.5 4.5h5v5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+      highlighter: `<path d="M11.6 3.2l4.2 4.2-6.8 6.8H4.8v-4.2l6.8-6.8Z" fill="currentColor"/><rect x="3.5" y="15.4" width="12" height="1.8" rx="0.9" fill="currentColor" opacity="0.5"/>`,
+      spotlight: `<rect x="2.5" y="3.5" width="14" height="12" rx="3" fill="currentColor" opacity="0.35"/><circle cx="9.5" cy="9.5" r="3.2" fill="currentColor"/>`,
+      number: `<circle cx="9.5" cy="9.5" r="7" fill="currentColor"/><path d="M8.5 7.4L9.9 6.3v6.4" stroke="#14161e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`,
+      mosaic: `<rect x="3" y="3" width="4" height="4" rx="1" fill="currentColor"/><rect x="11" y="3" width="4" height="4" rx="1" fill="currentColor"/><rect x="7" y="7" width="4" height="4" rx="1" fill="currentColor"/><rect x="3" y="11" width="4" height="4" rx="1" fill="currentColor"/><rect x="11" y="11" width="4" height="4" rx="1" fill="currentColor"/>`,
+      text: `<path d="M4 4.5h11M9.5 4.5v10.5M7 15h5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>`,
+      emoji: `<circle cx="9.5" cy="9.5" r="7" fill="currentColor"/><circle cx="7.2" cy="8.2" r="1.1" fill="#14161e"/><circle cx="11.8" cy="8.2" r="1.1" fill="#14161e"/><path d="M6.8 11.4c.7 1.2 1.6 1.7 2.7 1.7s2-.5 2.7-1.7" stroke="#14161e" stroke-width="1.6" stroke-linecap="round"/>`,
+      scroll: `<rect x="5" y="2.8" width="9" height="13.4" rx="2.4" fill="currentColor" opacity="0.32"/><path d="M9.5 5.2v8.6M7 7.6L9.5 5 12 7.6M7 11.4L9.5 14 12 11.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+      gif: `<rect x="2.5" y="4.2" width="14" height="10.6" rx="3" fill="currentColor" opacity="0.3"/><circle cx="9.5" cy="9.5" r="3.4" fill="currentColor"/>`,
+      ocr: `<path d="M3.2 6.5V4.5a1.5 1.5 0 0 1 1.5-1.5h2M12.3 3h2a1.5 1.5 0 0 1 1.5 1.5v2M3.2 12.5v2a1.5 1.5 0 0 0 1.5 1.5h2M12.3 16h2a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="6" y="7" width="7" height="1.8" rx="0.9" fill="currentColor"/><rect x="6" y="10.2" width="5" height="1.8" rx="0.9" fill="currentColor"/>`,
+      qr: `<rect x="3" y="3" width="5.2" height="5.2" rx="1.2" fill="currentColor"/><rect x="10.8" y="3" width="5.2" height="5.2" rx="1.2" fill="currentColor"/><rect x="3" y="10.8" width="5.2" height="5.2" rx="1.2" fill="currentColor"/><rect x="11" y="11" width="2.2" height="2.2" rx="0.5" fill="currentColor"/><rect x="13.8" y="13.8" width="2.2" height="2.2" rx="0.5" fill="currentColor"/>`,
+      pin: `<path d="M11.8 3.2l4 4-1.8 1.8-1-.3-2.7 2.7.5 2.4-1.3 1.3-2.6-2.6L4 15.4 3.6 15l2.9-2.9-2.6-2.6 1.3-1.3 2.4.5 2.7-2.7-.3-1 1.8-1.8Z" fill="currentColor"/>`,
+      save: `<path d="M9.5 3.5v8M6.5 8.8l3 3 3-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.8 13.5v1.3a1.2 1.2 0 0 0 1.2 1.2h9a1.2 1.2 0 0 0 1.2-1.2v-1.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
+    };
+    return `<svg viewBox="0 0 19 19" fill="none">${map[id]}</svg>`;
+  }
+
+  const dot = (cx, cy) => hairline ? `<circle cx="${cx}" cy="${cy}" r="1.4" fill="currentColor"/>` : "";
+  const map = {
+    shape: `<path d="M8.8 3.8L13.8 12.6H3.8L8.8 3.8Z" stroke="currentColor" stroke-width="${sw}" stroke-linejoin="round" fill="${f}" fill-opacity="${fo}"/><circle cx="13.8" cy="13.2" r="2.6" stroke="currentColor" stroke-width="${sw}" fill="${f}" fill-opacity="${fo}"/>`,
+    arrow: `<path d="M4.5 14.5L14.2 4.8M8.8 4.8h5.4v5.4" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>${dot(4.5,14.5)}`,
+    highlighter: `<path d="M11.6 3.5l3.9 3.9-6.6 6.6H5v-3.9l6.6-6.6Z" stroke="currentColor" stroke-width="${sw}" stroke-linejoin="round" fill="${f}" fill-opacity="${fo}"/><path d="M4 16h11" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round"/>`,
+    spotlight: `<rect x="3" y="4" width="13" height="11" rx="2.5" stroke="currentColor" stroke-width="${sw}" fill="${f}" fill-opacity="${fo}"/><circle cx="9.5" cy="9.5" r="2.8" stroke="currentColor" stroke-width="${sw}"/>${dot(9.5,9.5)}`,
+    number: `<circle cx="9.5" cy="9.5" r="6.5" stroke="currentColor" stroke-width="${sw}" fill="${f}" fill-opacity="${fo}"/><path d="M8.4 7.5L9.8 6.4v6.2" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`,
+    mosaic: `<rect x="3.2" y="3.2" width="3.8" height="3.8" rx="0.9" stroke="currentColor" stroke-width="${sw}" fill="${f}" fill-opacity="${fo}"/><rect x="12" y="3.2" width="3.8" height="3.8" rx="0.9" stroke="currentColor" stroke-width="${sw}"/><rect x="7.6" y="7.6" width="3.8" height="3.8" rx="0.9" stroke="currentColor" stroke-width="${sw}" fill="${f}" fill-opacity="${fo}"/><rect x="3.2" y="12" width="3.8" height="3.8" rx="0.9" stroke="currentColor" stroke-width="${sw}"/><rect x="12" y="12" width="3.8" height="3.8" rx="0.9" stroke="currentColor" stroke-width="${sw}" fill="${f}" fill-opacity="${fo}"/>`,
+    text: `<path d="M4.2 4.6h10.6M9.5 4.6v10M7.2 14.6h4.6" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round"/>`,
+    emoji: `<circle cx="9.5" cy="9.5" r="6.5" stroke="currentColor" stroke-width="${sw}" fill="${f}" fill-opacity="${fo}"/><circle cx="7.4" cy="8.3" r="0.9" fill="currentColor"/><circle cx="11.6" cy="8.3" r="0.9" fill="currentColor"/><path d="M7 11.4c.6 1 1.5 1.5 2.5 1.5s1.9-.5 2.5-1.5" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round"/>`,
+    scroll: `<rect x="5.2" y="3" width="8.6" height="13" rx="2" stroke="currentColor" stroke-width="${sw}" fill="${f}" fill-opacity="${fo}"/><path d="M9.5 5.8v7.4M7.4 7.8L9.5 5.6l2.1 2.2M7.4 11.2L9.5 13.4l2.1-2.2" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`,
+    gif: `<rect x="3" y="4.5" width="13" height="10" rx="2.5" stroke="currentColor" stroke-width="${sw}" fill="${f}" fill-opacity="${fo}"/><circle cx="9.5" cy="9.5" r="2.4" fill="currentColor"/>`,
+    ocr: `<path d="M3.5 6.8V4.8a1.3 1.3 0 0 1 1.3-1.3h2M12.2 3.5h2a1.3 1.3 0 0 1 1.3 1.3v2M3.5 12.2v2a1.3 1.3 0 0 0 1.3 1.3h2M12.2 15.5h2a1.3 1.3 0 0 0 1.3-1.3v-2" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round"/><path d="M6.5 8h6M6.5 11h4.2" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round"/>`,
+    qr: `<rect x="3.2" y="3.2" width="4.8" height="4.8" rx="1" stroke="currentColor" stroke-width="${sw}" fill="${f}" fill-opacity="${fo}"/><rect x="11" y="3.2" width="4.8" height="4.8" rx="1" stroke="currentColor" stroke-width="${sw}" fill="${f}" fill-opacity="${fo}"/><rect x="3.2" y="11" width="4.8" height="4.8" rx="1" stroke="currentColor" stroke-width="${sw}" fill="${f}" fill-opacity="${fo}"/><path d="M11.2 11.2h1.8v1.8h-1.8zM14 14h1.8v1.8H14zM14 11.2h1.8" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round"/>${dot(5.6,5.6)}`,
+    pin: `<path d="M11.5 3.6l3.9 3.9-1.5 1.5-1-.2-2.6 2.6.4 2.1-1.1 1.1-2.5-2.5-2.8 2.8M7.1 11.9L4.6 9.4l1.1-1.1 2.1.4 2.6-2.6-.2-1 1.3-1.5" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" fill="${f}" fill-opacity="${fo}"/>${dot(12.2,6.8)}`,
+    save: `<path d="M9.5 3.6v7.8M6.6 8.8l2.9 2.9 2.9-2.9" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 13.2v1.2a1.2 1.2 0 0 0 1.2 1.2h8.6a1.2 1.2 0 0 0 1.2-1.2v-1.2" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round"/>`,
+  };
+  return `<svg viewBox="0 0 19 19" fill="none">${map[id]}</svg>`;
+}
+
+["i1", "i2", "i3", "i4"].forEach((style) => {
+  const host = document.getElementById("grid-" + style);
+  host.innerHTML = TOOLS.map((t) =>
+    `<div class="icon-cell ${t.active ? "active-sample" : ""}">${svgFor(style, t.id)}<span>${t.label}</span></div>`
+  ).join("");
+});
+
+function setStage(mode) {
+  document.body.classList.toggle("light-stage", mode === "light");
+  document.getElementById("btn-dark").classList.toggle("active", mode === "dark");
+  document.getElementById("btn-light").classList.toggle("active", mode === "light");
+}
+</script>
+</body>
+</html>

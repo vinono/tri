@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vonono 品牌命名 & App Icon 发散方案展示</title>
+<style>
+  :root {
+    --bg: #14151c;
+    --surface: #1e202b;
+    --surface-2: #262938;
+    --border: rgba(189, 147, 249, 0.18);
+    --ink: #f8f8f2;
+    --ink-2: #b4bedf;
+    --ink-muted: #7c86a8;
+    --accent: #bd93f9;
+    --cyan: #8be9fd;
+    --pink: #ff79c6;
+    --green: #50fa7b;
+    --dock-bg: rgba(30, 32, 44, 0.72);
+    --wallpaper: radial-gradient(circle at 20% 20%, #37255c 0%, #1c2238 48%, #11131a 100%);
+  }
+  body.light-preview {
+    --dock-bg: rgba(255, 255, 255, 0.68);
+    --wallpaper: linear-gradient(135deg, #dbeafe 0%, #ede9fe 52%, #fce7f3 100%);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 8px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 32px;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    margin: 8px 0 0;
+    color: var(--ink-2);
+    font-size: 14.5px;
+    max-width: 680px;
+  }
+  .pill-btn {
+    background: var(--surface-2);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .pill-btn:hover {
+    border-color: var(--accent);
+    background: rgba(189, 147, 249, 0.14);
+  }
+  h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 42px 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 .tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 99px;
+    background: rgba(189, 147, 249, 0.16);
+    color: var(--accent);
+    border: 1px solid rgba(189, 147, 249, 0.35);
+  }
+
+  /* Live macOS Dock & Menu Bar Stage */
+  .stage {
+    background: var(--wallpaper);
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow: 0 22px 50px rgba(0,0,0,0.45);
+    transition: background 0.25s ease;
+  }
+  .menubar {
+    height: 30px;
+    padding: 0 16px;
+    background: rgba(15, 16, 22, 0.58);
+    backdrop-filter: blur(14px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #f8f8f2;
+  }
+  body.light-preview .menubar {
+    background: rgba(255, 255, 255, 0.62);
+    color: #111827;
+  }
+  .menubar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .tray-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    background: rgba(189, 147, 249, 0.22);
+    font-weight: 600;
+  }
+  .stage-body {
+    padding: 38px 24px 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+  }
+  .stage-caption {
+    font-size: 13px;
+    color: var(--ink-2);
+    background: rgba(15, 16, 22, 0.52);
+    backdrop-filter: blur(10px);
+    padding: 6px 14px;
+    border-radius: 999px;
+  }
+  body.light-preview .stage-caption {
+    background: rgba(255, 255, 255, 0.75);
+    color: #1f2937;
+  }
+  .dock {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    padding: 12px 18px;
+    border-radius: 22px;
+    background: var(--dock-bg);
+    backdrop-filter: blur(22px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
+  }
+  .dock-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.18s cubic-bezier(.2,.9,.3,1.2);
+  }
+  .dock-item:hover { transform: translateY(-8px) scale(1.08); }
+  .dock-item.active .dock-dot { opacity: 1; }
+  .dock-icon {
+    width: 60px;
+    height: 60px;
+    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35));
+  }
+  .dock-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #f8f8f2;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+  }
+  body.light-preview .dock-label {
+    color: #111827;
+    text-shadow: none;
+  }
+  .dock-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 99px;
+    background: var(--accent);
+    opacity: 0;
+  }
+
+  /* Icon Cards Grid */
+  .icon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 18px;
+  }
+  .icon-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  .icon-card:hover {
+    border-color: rgba(189, 147, 249, 0.45);
+    transform: translateY(-2px);
+  }
+  .icon-card.recommended {
+    border-color: rgba(189, 147, 249, 0.48);
+    background: linear-gradient(180deg, rgba(189,147,249,0.08) 0%, var(--surface) 45%);
+  }
+  .card-top {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+  }
+  .big-icon {
+    width: 96px;
+    height: 96px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 10px 22px rgba(0,0,0,0.45));
+  }
+  .card-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .card-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: rgba(80, 250, 123, 0.14);
+    color: var(--green);
+    border: 1px solid rgba(80, 250, 123, 0.32);
+  }
+  .card-desc {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .scale-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    gap: 12px;
+  }
+  .mini-sizes {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .tray-preview {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    font-size: 11px;
+    color: var(--ink-2);
+  }
+  .pair-note {
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .pair-note strong { color: var(--cyan); }
+
+  /* Naming Grid */
+  .name-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 16px;
+  }
+  .name-group {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+  }
+  .name-group h3 {
+    margin: 0 0 4px;
+    font-size: 14.5px;
+    color: var(--accent);
+  }
+  .name-group .g-sub {
+    font-size: 12px;
+    color: var(--ink-muted);
+    margin: 0 0 14px;
+  }
+  .name-item {
+    padding: 10px 11px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    margin-bottom: 8px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: border-color 0.15s ease;
+  }
+  .name-item:last-child { margin-bottom: 0; }
+  .name-item:hover { border-color: var(--accent); }
+  .name-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 3px;
+  }
+  .name-word {
+    font-size: 15px;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+  }
+  .star {
+    font-size: 11px;
+    color: var(--green);
+    font-weight: 700;
+  }
+  .name-desc {
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+
+  /* Recommended Combos */
+  .combo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+  }
+  .combo-card {
+    background: linear-gradient(135deg, rgba(189,147,249,0.12), rgba(139,233,253,0.06));
+    border: 1px solid rgba(189,147,249,0.35);
+    border-radius: 16px;
+    padding: 18px 20px;
+  }
+  .combo-card h3 { margin: 0 0 6px; font-size: 16px; }
+  .combo-card p { margin: 0; font-size: 13px; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <div class="eyebrow">Brand Identity Exploration · v0.4</div>
+      <h1>品牌命名 & App Icon 发散设计方案</h1>
+      <p class="sub">点击下方 Dock 图标或任意候选名称，可在顶部 macOS 菜单栏实时预览「名称 × 单色托盘图标」的真实搭配效果。</p>
+    </div>
+    <button class="pill-btn" id="toggleWall">切换浅色 / 深色壁纸预览</button>
+  </div>
+
+  <!-- Live macOS Stage -->
+  <div class="stage">
+    <div class="menubar">
+      <div style="display:flex;gap:14px;font-weight:600;">
+        <span></span>
+        <span id="activeAppMenu">Vono</span>
+        <span style="opacity:0.65;font-weight:400;">文件</span>
+        <span style="opacity:0.65;font-weight:400;">编辑</span>
+      </div>
+      <div class="menubar-right">
+        <span class="tray-pill">
+          <span id="trayIconSlot"></span>
+          <span id="trayNameSlot">Vono</span>
+        </span>
+        <span style="opacity:0.75;">⌘⇧A</span>
+        <span>09:30</span>
+      </div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-caption" id="stageHint">当前预览：方案 A · 棱镜取景框 × Vono（点击下方任意图标切换）</div>
+      <div class="dock" id="dockRow"></div>
+    </div>
+  </div>
+
+  <h2>一、6 套 App Icon 矢量概念 <span class="tag">macOS Squircle + 18px 菜单栏单色标</span></h2>
+  <div class="icon-grid" id="iconGrid"></div>
+
+  <h2>二、4 大方向 · 16 个品牌命名候选 <span class="tag">点击任意名称同步预览到上方菜单栏</span></h2>
+  <div class="name-grid" id="nameGrid"></div>
+
+  <h2>三、三组最推荐「名称 × 图标」开箱组合 <span class="tag">起床直接三选一</span></h2>
+  <div class="combo-grid">
+    <div class="combo-card">
+      <h3>1. Vono × 方案 D（V 字折带快门）</h3>
+      <p>从 <strong>Vonono</strong> 精炼到 4 字母，保留个人印记又更具独立精品工具感；立体 V 字双色折带同时暗含取景角标与完成对勾，缩小到菜单栏极锐利。</p>
+    </div>
+    <div class="combo-card">
+      <h3>2. Koma × 方案 B（琉璃折角贴片）</h3>
+      <p><strong>Koma</strong>（胶片一帧/漫画一格）完美囊括「截图、长图、GIF」三大能力；半透明圆角玻璃片 + 右下角圆角控点直接呼应 Vonono 招牌的圆角直调与贴图体验。</p>
+    </div>
+    <div class="combo-card">
+      <h3>3. Vesper × 方案 C（暗夜光瞳）</h3>
+      <p>把你偏爱的 <strong>Dracula 吸血鬼暗色美学</strong> 升格成品牌灵魂；暮光晚星之名克制高级，镜头光圈内暗藏几何夜瞳与十字取色准星，辨识度独一无二。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const ICONS = [
+  {
+    id: "A",
+    title: "方案 A · 棱镜取景框",
+    en: "Prism Crop",
+    rec: true,
+    pair: "Vono / Koma",
+    desc: "深黑曜石底配 Dracula 紫青霓虹取景角标，中心一枚悬浮圆角高光裁片——一眼认出是专业截图工具，暗色极客感极强。",
+    svg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2a2d3d"/><stop offset="100%" stop-color="#171822"/></linearGradient>
+        <linearGradient id="neonA" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8be9fd"/><stop offset="55%" stop-color="#bd93f9"/><stop offset="100%" stop-color="#ff79c6"/></linearGradient>
+        <linearGradient id="cardA" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="rgba(189,147,249,0.34)"/><stop offset="100%" stop-color="rgba(139,233,253,0.12)"/></linearGradient>
+      </defs>
+      <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#bgA)" stroke="rgba(189,147,249,0.28)" stroke-width="1.5"/>
+      <path d="M28 45 V34 Q28 28 34 28 H45 M75 28 H86 Q92 28 92 34 V45 M92 75 V86 Q92 92 86 92 H75 M45 92 H34 Q28 92 28 86 V75" fill="none" stroke="url(#neonA)" stroke-width="6" stroke-linecap="round"/>
+      <rect x="38" y="38" width="44" height="44" rx="12" fill="url(#cardA)" stroke="rgba(248,248,242,0.72)" stroke-width="2"/>
+      <circle cx="71" cy="49" r="4" fill="#8be9fd"/>
+    </svg>`,
+    tray: `<svg viewBox="0 0 18 18" width="15" height="15" xmlns="http://www.w3.org/2000/svg"><path d="M3 6.5V4.2Q3 3 4.2 3H6.5M11.5 3H13.8Q15 3 15 4.2V6.5M15 11.5V13.8Q15 15 13.8 15H11.5M6.5 15H4.2Q3 15 3 13.8V11.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="5.8" y="5.8" width="6.4" height="6.4" rx="2" fill="currentColor"/></svg>`
+  },
+  {
+    id: "B",
+    title: "方案 B · 琉璃折角贴片",
+    en: "Glass Pin",
+    rec: true,
+    pair: "Koma / Frama / Shard",
+    desc: "紫粉极光渐变底托起一枚微倾磨砂玻璃圆角贴片，带真实折角高光与右下角圆角控点，精准呼应「圆角直调 + 美化底壳 + Pin 贴图」。",
+    svg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#472d7a"/><stop offset="55%" stop-color="#7c3e7e"/><stop offset="100%" stop-color="#2c2444"/></linearGradient>
+        <linearGradient id="glassB" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="rgba(255,255,255,0.44)"/><stop offset="100%" stop-color="rgba(255,255,255,0.12)"/></linearGradient>
+      </defs>
+      <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#bgB)"/>
+      <rect x="26" y="28" width="68" height="64" rx="16" transform="rotate(-6 60 60)" fill="rgba(16,14,28,0.34)"/>
+      <rect x="26" y="26" width="68" height="64" rx="16" fill="url(#glassB)" stroke="rgba(255,255,255,0.68)" stroke-width="2"/>
+      <circle cx="77" cy="73" r="6" fill="#f8f8f2" stroke="#bd93f9" stroke-width="3"/>
+      <circle cx="43" cy="43" r="4.5" fill="#8be9fd"/>
+      <line x1="40" y1="59" x2="64" y2="59" stroke="rgba(255,255,255,0.75)" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>`,
+    tray: `<svg viewBox="0 0 18 18" width="15" height="15" xmlns="http://www.w3.org/2000/svg"><rect x="2.8" y="3.6" width="12.4" height="10.8" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="11.8" cy="11.2" r="1.6" fill="currentColor"/></svg>`
+  },
+  {
+    id: "C",
+    title: "方案 C · 暗夜光瞳",
+    en: "Noctis Lens",
+    rec: false,
+    pair: "Vesper / Nyx / Vonono",
+    desc: "极简镜头光圈叠加十字取色准星，中心隐约化作暗夜吸血鬼“夜瞳”几何彩蛋，记忆点在所有竞品里最具辨识度。",
+    svg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bgC" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#222330"/><stop offset="100%" stop-color="#12131b"/></linearGradient>
+        <linearGradient id="ringC" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff79c6"/><stop offset="50%" stop-color="#bd93f9"/><stop offset="100%" stop-color="#8be9fd"/></linearGradient>
+      </defs>
+      <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#bgC)" stroke="rgba(255,121,198,0.28)" stroke-width="1.5"/>
+      <circle cx="60" cy="60" r="34" fill="none" stroke="url(#ringC)" stroke-width="5.5"/>
+      <path d="M34 60 Q60 36 86 60 Q60 84 34 60 Z" fill="rgba(189,147,249,0.2)" stroke="#f8f8f2" stroke-width="2.2"/>
+      <ellipse cx="60" cy="60" rx="6.5" ry="14" fill="#8be9fd"/>
+      <line x1="60" y1="18" x2="60" y2="27" stroke="#bd93f9" stroke-width="3" stroke-linecap="round"/>
+      <line x1="60" y1="93" x2="60" y2="102" stroke="#bd93f9" stroke-width="3" stroke-linecap="round"/>
+      <line x1="18" y1="60" x2="27" y2="60" stroke="#bd93f9" stroke-width="3" stroke-linecap="round"/>
+      <line x1="93" y1="60" x2="102" y2="60" stroke="#bd93f9" stroke-width="3" stroke-linecap="round"/>
+    </svg>`,
+    tray: `<svg viewBox="0 0 18 18" width="15" height="15" xmlns="http://www.w3.org/2000/svg"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="9" cy="9" rx="1.6" ry="3.4" fill="currentColor"/></svg>`
+  },
+  {
+    id: "D",
+    title: "方案 D · V 字折带快门",
+    en: "Vono Ribbon",
+    rec: true,
+    pair: "Vono / Vonono / Vesper",
+    desc: "专为 V 开头品牌打造：两道立体圆角几何色带拼出极具现代感的 V 字（同时形成取景折角与 ✓ 完成意象），极简耐看。",
+    svg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bgD" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#282a36"/><stop offset="100%" stop-color="#191a23"/></linearGradient>
+        <linearGradient id="leg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bd93f9"/><stop offset="100%" stop-color="#7c56d9"/></linearGradient>
+        <linearGradient id="leg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8be9fd"/><stop offset="100%" stop-color="#50fa7b"/></linearGradient>
+      </defs>
+      <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#bgD)" stroke="rgba(139,233,253,0.22)" stroke-width="1.5"/>
+      <path d="M31 35 L55 86 Q59 93 65 86 L52 57 L46 35 Q43 28 35 30 Q29 31 31 35 Z" fill="url(#leg1)"/>
+      <path d="M89 35 L65 86 Q60 94 54 86 L76 35 Q79 28 86 30 Q91 31 89 35 Z" fill="url(#leg2)"/>
+      <circle cx="88" cy="86" r="5" fill="#ff79c6"/>
+    </svg>`,
+    tray: `<svg viewBox="0 0 18 18" width="15" height="15" xmlns="http://www.w3.org/2000/svg"><path d="M3.6 4.2 L9 14.2 L14.4 4.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  },
+  {
+    id: "E",
+    title: "方案 E · 像素取色镜",
+    en: "Pixel Loupe",
+    rec: false,
+    pair: "Glim / Luma / Vono",
+    desc: "直接取材自 Vonono 的 11×11 放大镜取色器：光学圆镜叠加像素格与高亮紫中心像素，精准传达前端/设计师像素级手感。",
+    svg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bgE" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e2436"/><stop offset="100%" stop-color="#141824"/></linearGradient>
+      </defs>
+      <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#bgE)" stroke="rgba(122,162,247,0.28)" stroke-width="1.5"/>
+      <g opacity="0.26" fill="#7aa2f7">
+        <rect x="34" y="34" width="14" height="14" rx="2"/><rect x="52" y="34" width="14" height="14" rx="2"/><rect x="70" y="34" width="14" height="14" rx="2"/>
+        <rect x="34" y="52" width="14" height="14" rx="2"/><rect x="70" y="52" width="14" height="14" rx="2"/>
+        <rect x="34" y="70" width="14" height="14" rx="2"/><rect x="52" y="70" width="14" height="14" rx="2"/><rect x="70" y="70" width="14" height="14" rx="2"/>
+      </g>
+      <rect x="52" y="52" width="14" height="14" rx="3" fill="#bd93f9" stroke="#f8f8f2" stroke-width="2"/>
+      <circle cx="59" cy="59" r="33" fill="none" stroke="#8be9fd" stroke-width="5"/>
+      <line x1="83" y1="83" x2="96" y2="96" stroke="#8be9fd" stroke-width="7" stroke-linecap="round"/>
+    </svg>`,
+    tray: `<svg viewBox="0 0 18 18" width="15" height="15" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="6.7" y="6.7" width="2.6" height="2.6" rx="0.6" fill="currentColor"/><line x1="11.8" y1="11.8" x2="15" y2="15" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: "F",
+    title: "方案 F · 极简金属印章",
+    en: "Mono Frame",
+    rec: false,
+    pair: "Tack / Koma / Obsid",
+    desc: "极致苹果原生克制派：深炭灰磨砂底 + 银白双层圆角框 + 右上角单颗珊瑚红录制点（暗喻截图/长图/GIF 三位一体），十年不过时。",
+    svg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bgF" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#353846"/><stop offset="100%" stop-color="#1d1f27"/></linearGradient>
+      </defs>
+      <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#bgF)" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
+      <rect x="26" y="30" width="68" height="60" rx="15" fill="none" stroke="#f4f4f6" stroke-width="4.5"/>
+      <rect x="40" y="44" width="40" height="32" rx="8" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.42)" stroke-width="1.8"/>
+      <circle cx="82" cy="42" r="5.5" fill="#ff5555"/>
+    </svg>`,
+    tray: `<svg viewBox="0 0 18 18" width="15" height="15" xmlns="http://www.w3.org/2000/svg"><rect x="2.6" y="3.8" width="12.8" height="10.4" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12.4" cy="6.6" r="1.4" fill="currentColor"/></svg>`
+  }
+];
+
+const NAMES = [
+  {
+    group: "方向 1 · Vonono 家族演进",
+    sub: "保留个人辨识度，向精致商业级收口",
+    items: [
+      { word: "Vono", star: true, desc: "Vonono 精炼 4 字母版，极简干练，菜单栏与 CLI 绝配" },
+      { word: "Vonono", star: false, desc: "保留原名，俏皮有记忆点，配暗色图标有独特反差感" },
+      { word: "VonoShot", star: false, desc: "直白点出截图属性，分享给他人一眼就懂" },
+      { word: "Vonix", star: false, desc: "偏 Rust 原生系统引擎味，硬核极客气质" }
+    ]
+  },
+  {
+    group: "方向 2 · 帧瞬与光学美学",
+    sub: "呼应静态截图、滚动长图与 GIF 动帧",
+    items: [
+      { word: "Koma", star: true, desc: "日语「コマ」（一格/一帧），4 字母极具精品独立 App 气质" },
+      { word: "Glim", star: false, desc: "源自 Glimpse，清脆如快门一瞬，轻盈灵动" },
+      { word: "Frama", star: false, desc: "Frame 的优雅变体，强呼应圆角画框与主题底壳" },
+      { word: "Luma", star: false, desc: "光通量/光束，贴合聚光灯高亮与取色放大镜" }
+    ]
+  },
+  {
+    group: "方向 3 · 暗夜 Dracula 基因",
+    sub: "放大暗色开发者主题的独有辨识度",
+    items: [
+      { word: "Vesper", star: true, desc: "暮光/晚星，比直译吸血鬼更克制高级，暗紫气质满分" },
+      { word: "Nyx", star: false, desc: "古希腊夜神，3 字母极客顶配，冷峻锋利" },
+      { word: "Noctis", star: false, desc: "拉丁语「夜」，程序员圈审美共鸣度极高" },
+      { word: "Obsid", star: false, desc: "黑曜石精简版，如镜面切出一片清晰画面" }
+    ]
+  },
+  {
+    group: "方向 4 · 裁片与轻巧手感",
+    sub: "突出 Pin 贴图、圆角与随手即用的效率感",
+    items: [
+      { word: "Tack", star: true, desc: "图钉/钉住，直击 Pin 置顶贴图核心爽点" },
+      { word: "Shard", star: false, desc: "琉璃裁片，把屏幕切下一片圆角玻璃钉在桌面" },
+      { word: "Pebble", star: false, desc: "鹅卵石，温和圆润、轻巧零负担" },
+      { word: "Tuck", star: false, desc: "折角收好，贴合圆角与本地历史抽屉的克制感" }
+    ]
+  }
+];
+
+let selectedIcon = ICONS[0];
+let selectedName = "Vono";
+
+function renderStage() {
+  document.getElementById("activeAppMenu").textContent = selectedName;
+  document.getElementById("trayNameSlot").textContent = selectedName;
+  document.getElementById("trayIconSlot").innerHTML = selectedIcon.tray;
+  document.getElementById("stageHint").textContent =
+    `当前预览：${selectedIcon.title} × ${selectedName}（点击下方任意图标或名称实时切换）`;
+  document.querySelectorAll(".dock-item").forEach((el) => {
+    el.classList.toggle("active", el.dataset.id === selectedIcon.id);
+  });
+}
+
+const dockRow = document.getElementById("dockRow");
+const iconGrid = document.getElementById("iconGrid");
+
+ICONS.forEach((ic) => {
+  // Dock item
+  const d = document.createElement("div");
+  d.className = "dock-item";
+  d.dataset.id = ic.id;
+  d.innerHTML = `<div class="dock-icon">${ic.svg}</div><div class="dock-label">方案 ${ic.id}</div><div class="dock-dot"></div>`;
+  d.onclick = () => { selectedIcon = ic; renderStage(); };
+  dockRow.appendChild(d);
+
+  // Detail card
+  const c = document.createElement("div");
+  c.className = "icon-card" + (ic.rec ? " recommended" : "");
+  c.innerHTML = `
+    <div class="card-top">
+      <div class="big-icon">${ic.svg}</div>
+      <div>
+        <div class="card-title-row">
+          <h3 class="card-title">${ic.title}</h3>
+          ${ic.rec ? '<span class="badge">推荐</span>' : ''}
+        </div>
+        <p class="card-desc">${ic.desc}</p>
+      </div>
+    </div>
+    <div class="scale-row">
+      <div class="mini-sizes">
+        <div style="width:42px;height:42px;">${ic.svg}</div>
+        <div style="width:28px;height:28px;">${ic.svg}</div>
+        <div style="width:18px;height:18px;">${ic.svg}</div>
+      </div>
+      <div class="tray-preview">${ic.tray}<span>菜单栏单色标</span></div>
+    </div>
+    <div class="pair-note">最佳搭配名称：<strong>${ic.pair}</strong></div>
+  `;
+  c.onclick = () => { selectedIcon = ic; renderStage(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  iconGrid.appendChild(c);
+});
+
+const nameGrid = document.getElementById("nameGrid");
+NAMES.forEach((g) => {
+  const box = document.createElement("div");
+  box.className = "name-group";
+  box.innerHTML = `<h3>${g.group}</h3><p class="g-sub">${g.sub}</p>`;
+  g.items.forEach((it) => {
+    const row = document.createElement("div");
+    row.className = "name-item";
+    row.innerHTML = `
+      <div class="name-head">
+        <span class="name-word">${it.word}</span>
+        ${it.star ? '<span class="star">★ 推荐</span>' : ''}
+      </div>
+      <div class="name-desc">${it.desc}</div>
+    `;
+    row.onclick = () => { selectedName = it.word; renderStage(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    box.appendChild(row);
+  });
+  nameGrid.appendChild(box);
+});
+
+document.getElementById("toggleWall").onclick = () => {
+  document.body.classList.toggle("light-preview");
+};
+
+renderStage();
+</script>
+</body>
+</html>

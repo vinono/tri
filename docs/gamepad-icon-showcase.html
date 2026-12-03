@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vonono · 游戏手柄三形（△ □ ○）App Icon 设计方案</title>
+<style>
+  :root {
+    --bg: #13141b;
+    --surface: #1d1f2a;
+    --surface-2: #252837;
+    --border: rgba(189, 147, 249, 0.22);
+    --ink: #f8f8f2;
+    --ink-2: #b4bedf;
+    --ink-muted: #7e88aa;
+    --accent: #bd93f9;
+    --cyan: #8be9fd;
+    --green: #50fa7b;
+    --dock-bg: rgba(28, 30, 42, 0.72);
+    --wallpaper: radial-gradient(circle at 22% 18%, #3a2460 0%, #1c2238 50%, #101219 100%);
+  }
+  body.light-wall {
+    --dock-bg: rgba(255, 255, 255, 0.70);
+    --wallpaper: linear-gradient(135deg, #dbeafe 0%, #ede9fe 52%, #fce7f3 100%);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 36px 24px 72px;
+  }
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 28px;
+  }
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--cyan);
+    margin-bottom: 6px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    margin: 8px 0 0;
+    color: var(--ink-2);
+    font-size: 14px;
+    max-width: 660px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .btn {
+    background: var(--surface-2);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.active {
+    background: rgba(189, 147, 249, 0.22);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  /* macOS Desktop Preview Stage */
+  .stage {
+    background: var(--wallpaper);
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow: 0 22px 48px rgba(0,0,0,0.45);
+    margin-bottom: 34px;
+  }
+  .menubar {
+    height: 30px;
+    padding: 0 16px;
+    background: rgba(15, 16, 22, 0.58);
+    backdrop-filter: blur(14px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #f8f8f2;
+  }
+  body.light-wall .menubar {
+    background: rgba(255, 255, 255, 0.65);
+    color: #111827;
+  }
+  .tray-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 9px;
+    border-radius: 5px;
+    background: rgba(189, 147, 249, 0.24);
+    font-weight: 600;
+  }
+  .stage-body {
+    padding: 34px 20px 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+  .stage-caption {
+    font-size: 13px;
+    color: var(--ink-2);
+    background: rgba(15, 16, 22, 0.54);
+    backdrop-filter: blur(10px);
+    padding: 6px 14px;
+    border-radius: 999px;
+  }
+  body.light-wall .stage-caption {
+    background: rgba(255, 255, 255, 0.78);
+    color: #1f2937;
+  }
+  .dock {
+    display: flex;
+    align-items: flex-end;
+    gap: 18px;
+    padding: 12px 22px;
+    border-radius: 22px;
+    background: var(--dock-bg);
+    backdrop-filter: blur(22px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+  }
+  .dock-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.18s cubic-bezier(.2,.9,.3,1.2);
+  }
+  .dock-item:hover { transform: translateY(-8px) scale(1.08); }
+  .dock-item.active .dock-dot { opacity: 1; }
+  .dock-icon {
+    width: 64px;
+    height: 64px;
+    filter: drop-shadow(0 6px 14px rgba(0,0,0,0.38));
+  }
+  .dock-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #f8f8f2;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.65);
+  }
+  body.light-wall .dock-label {
+    color: #111827;
+    text-shadow: none;
+  }
+  .dock-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 99px;
+    background: var(--accent);
+    opacity: 0;
+  }
+
+  /* Cards */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+    gap: 18px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .card:hover {
+    border-color: rgba(189, 147, 249, 0.55);
+    transform: translateY(-2px);
+  }
+  .card.selected {
+    border-color: var(--accent);
+    background: linear-gradient(180deg, rgba(189, 147, 249, 0.10) 0%, var(--surface) 45%);
+  }
+  .card-top {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+  .big-icon {
+    width: 112px;
+    height: 112px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 12px 24px rgba(0,0,0,0.48));
+  }
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: rgba(80, 250, 123, 0.14);
+    color: var(--green);
+    border: 1px solid rgba(80, 250, 123, 0.34);
+  }
+  .desc {
+    margin: 7px 0 0;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    gap: 12px;
+  }
+  .scales {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .tray-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 11px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    font-size: 11.5px;
+    color: var(--ink-2);
+  }
+  .meaning {
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .meaning strong { color: var(--cyan); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <div class="eyebrow">GAMEPAD TRIAD · △ □ ○ ICON EXPLORATION</div>
+      <h1>游戏手柄三形（△ □ ○）App Icon 方案</h1>
+      <p class="sub">将经典的 <strong>三角形 △ · 方形 □ · 圆形 ○</strong> 融入截图/录屏工具气质：支持切换 3 套配色与深/浅壁纸，点击任意方案在顶部 Dock & 菜单栏实时预览。</p>
+    </div>
+    <div class="controls">
+      <button class="btn active" data-pal="dracula">Dracula 霓虹</button>
+      <button class="btn" data-pal="console">主机经典色</button>
+      <button class="btn" data-pal="mono">极简银白</button>
+      <button class="btn" id="wallBtn">深/浅壁纸</button>
+    </div>
+  </div>
+
+  <!-- Live macOS Stage -->
+  <div class="stage">
+    <div class="menubar">
+      <div style="display:flex;gap:14px;font-weight:600;">
+        <span></span>
+        <span>Vonono</span>
+        <span style="opacity:0.65;font-weight:400;">文件</span>
+        <span style="opacity:0.65;font-weight:400;">编辑</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span class="tray-pill">
+          <span id="trayIconSlot"></span>
+          <span>Vonono</span>
+        </span>
+        <span style="opacity:0.75;">⌘⇧A</span>
+        <span>07:20</span>
+      </div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-caption" id="stageCaption">当前预览：方案 G1 · 三足按键阵（Dracula 霓虹）</div>
+      <div class="dock" id="dockRow"></div>
+    </div>
+  </div>
+
+  <div class="grid" id="cardGrid"></div>
+</div>
+
+<script>
+const PALETTES = {
+  dracula: {
+    label: "Dracula 霓虹",
+    bg1: "#2b2e3f", bg2: "#161722", rim: "rgba(189,147,249,0.34)",
+    tri: "#50fa7b", sq: "#ff79c6", cir: "#8be9fd", frame: "#bd93f9",
+    glowTri: "rgba(80,250,123,0.35)", glowSq: "rgba(255,121,198,0.35)", glowCir: "rgba(139,233,253,0.35)"
+  },
+  console: {
+    label: "主机经典色",
+    bg1: "#252936", bg2: "#12141c", rim: "rgba(255,255,255,0.18)",
+    tri: "#3ee6a8", sq: "#df84e8", cir: "#ff6b6b", frame: "#9aa5ce",
+    glowTri: "rgba(62,230,168,0.34)", glowSq: "rgba(223,132,232,0.34)", glowCir: "rgba(255,107,107,0.34)"
+  },
+  mono: {
+    label: "极简银白",
+    bg1: "#333645", bg2: "#181a22", rim: "rgba(255,255,255,0.22)",
+    tri: "#f8f8f2", sq: "#d7dbe8", cir: "#f8f8f2", frame: "rgba(255,255,255,0.45)",
+    glowTri: "rgba(255,255,255,0.22)", glowSq: "rgba(255,255,255,0.20)", glowCir: "rgba(255,255,255,0.22)"
+  }
+};
+
+const VARIANTS = [
+  {
+    id: "G1",
+    title: "方案 G1 · 三足按键阵（Triad Cluster）",
+    rec: true,
+    meaning: "△ 顶部聚焦 · □ 左下框选 · ○ 右下圆角/录屏",
+    desc: "最经典的游戏手柄几何构图：△ 居上、□ ○ 居下呈黄金三角，带柔和背光微浮雕按键底座，在 Dock 中饱满利落、辨识度拉满。",
+    renderSvg(p, uid) {
+      return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bg-${uid}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${p.bg1}"/><stop offset="100%" stop-color="${p.bg2}"/>
+          </linearGradient>
+        </defs>
+        <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#bg-${uid})" stroke="${p.rim}" stroke-width="1.6"/>
+        <!-- Subtle tactile button pads -->
+        <circle cx="60" cy="39" r="19" fill="rgba(255,255,255,0.045)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+        <circle cx="39" cy="77" r="19" fill="rgba(255,255,255,0.045)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+        <circle cx="81" cy="77" r="19" fill="rgba(255,255,255,0.045)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+        <!-- Soft neon glows -->
+        <circle cx="60" cy="39" r="13" fill="${p.glowTri}" opacity="0.45"/>
+        <circle cx="39" cy="77" r="13" fill="${p.glowSq}" opacity="0.45"/>
+        <circle cx="81" cy="77" r="13" fill="${p.glowCir}" opacity="0.45"/>
+        <!-- Triangle (top) -->
+        <path d="M60 28 L71 47 H49 Z" fill="none" stroke="${p.tri}" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <!-- Square (bottom-left) -->
+        <rect x="30" y="68" width="18" height="18" rx="3.2" fill="none" stroke="${p.sq}" stroke-width="4.4"/>
+        <!-- Circle (bottom-right) -->
+        <circle cx="81" cy="77" r="9.8" fill="none" stroke="${p.cir}" stroke-width="4.4"/>
+      </svg>`;
+    },
+    traySvg: `<svg viewBox="0 0 18 18" width="15" height="15" xmlns="http://www.w3.org/2000/svg">
+      <path d="M9 2.6 L12.4 8.2 H5.6 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      <rect x="2.6" y="10.4" width="4.8" height="4.8" rx="0.9" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <circle cx="13" cy="12.8" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    </svg>`
+  },
+  {
+    id: "G2",
+    title: "方案 G2 · 取景框里的三键（Framed Triad）",
+    rec: true,
+    meaning: "外圈 = 截屏取景框 · 内核 = △ □ ○ 游戏手柄三键",
+    desc: "把四角截屏取景框和手柄三形融合在一个图形里：既有你想要的游戏手柄符号趣味，又让人一秒看懂是截图/录屏工具。",
+    renderSvg(p, uid) {
+      return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bg-${uid}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${p.bg1}"/><stop offset="100%" stop-color="${p.bg2}"/>
+          </linearGradient>
+        </defs>
+        <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#bg-${uid})" stroke="${p.rim}" stroke-width="1.6"/>
+        <!-- Viewfinder corners -->
+        <path d="M23 41 V31 Q23 23 31 23 H41 M79 23 H89 Q97 23 97 31 V41 M97 79 V89 Q97 97 89 97 H79 M41 97 H31 Q23 97 23 89 V79" fill="none" stroke="${p.frame}" stroke-width="4.4" stroke-linecap="round" opacity="0.88"/>
+        <!-- Subtle inner pill -->
+        <rect x="29" y="42" width="62" height="36" rx="12" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+        <!-- Horizontal triad: △ □ ○ -->
+        <path d="M43 52 L50.5 66 H35.5 Z" fill="none" stroke="${p.tri}" stroke-width="3.6" stroke-linejoin="round"/>
+        <rect x="53.5" y="53.5" width="13" height="13" rx="2.4" fill="none" stroke="${p.sq}" stroke-width="3.6"/>
+        <circle cx="78" cy="60" r="6.8" fill="none" stroke="${p.cir}" stroke-width="3.6"/>
+      </svg>`;
+    },
+    traySvg: `<svg viewBox="0 0 18 18" width="15" height="15" xmlns="http://www.w3.org/2000/svg">
+      <path d="M2.2 6 V3.6 Q2.2 2.4 3.4 2.4 H5.8 M12.2 2.4 H14.6 Q15.8 2.4 15.8 3.6 V6 M15.8 12 V14.4 Q15.8 15.6 14.6 15.6 H12.2 M5.8 15.6 H3.4 Q2.2 15.6 2.2 14.4 V12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="9" cy="9" r="2.2" fill="currentColor"/>
+    </svg>`
+  },
+  {
+    id: "G3",
+    title: "方案 G3 · 琉璃交叠徽章（Layered Triad）",
+    rec: false,
+    meaning: "□ 选区画框 + ○ 镜头/圆角 + △ 播放/箭头 立体叠合",
+    desc: "将三个形状做成半透明磨砂玻璃交叠：大号圆角方形作基底、右侧叠入圆形光环、中心嵌一枚亮色三角，设计感与层次感最强。",
+    renderSvg(p, uid) {
+      return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bg-${uid}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${p.bg1}"/><stop offset="100%" stop-color="${p.bg2}"/>
+          </linearGradient>
+        </defs>
+        <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#bg-${uid})" stroke="${p.rim}" stroke-width="1.6"/>
+        <!-- Back square -->
+        <rect x="24" y="34" width="46" height="46" rx="11" fill="${p.glowSq}" fill-opacity="0.32" stroke="${p.sq}" stroke-width="4.4"/>
+        <!-- Overlapping circle -->
+        <circle cx="72" cy="56" r="25" fill="${p.glowCir}" fill-opacity="0.26" stroke="${p.cir}" stroke-width="4.4"/>
+        <!-- Front triangle -->
+        <path d="M56 51 L77 86 H35 Z" fill="${p.bg2}" fill-opacity="0.72" stroke="${p.tri}" stroke-width="4.6" stroke-linejoin="round"/>
+      </svg>`;
+    },
+    traySvg: `<svg viewBox="0 0 18 18" width="15" height="15" xmlns="http://www.w3.org/2000/svg">
+      <rect x="2.6" y="4.2" width="8.2" height="8.2" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <circle cx="11.4" cy="8.2" r="4.2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M8.6 8.4 L12.2 14.4 H5 Z" fill="currentColor"/>
+    </svg>`
+  },
+  {
+    id: "G4",
+    title: "方案 G4 · 极简键帽三连（Keycap Strip）",
+    rec: false,
+    meaning: "微倾机械键帽胶囊 + 实心/线框高对比 △ □ ○",
+    desc: "像一整排精致的复古主机/机械键盘透明键帽，微倾 7° 增加灵动感，在深色和浅色 macOS Dock 上都极富高级玩具质感。",
+    renderSvg(p, uid) {
+      return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bg-${uid}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${p.bg1}"/><stop offset="100%" stop-color="${p.bg2}"/>
+          </linearGradient>
+        </defs>
+        <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#bg-${uid})" stroke="${p.rim}" stroke-width="1.6"/>
+        <g transform="rotate(-7 60 60)">
+          <!-- Three individual rounded keycaps -->
+          <rect x="17" y="44" width="26" height="32" rx="8" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/>
+          <rect x="47" y="44" width="26" height="32" rx="8" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/>
+          <rect x="77" y="44" width="26" height="32" rx="8" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/>
+          <!-- △ □ ○ glyphs -->
+          <path d="M30 53.5 L36.8 65.5 H23.2 Z" fill="none" stroke="${p.tri}" stroke-width="3.6" stroke-linejoin="round"/>
+          <rect x="54" y="54" width="12" height="12" rx="2.2" fill="none" stroke="${p.sq}" stroke-width="3.6"/>
+          <circle cx="90" cy="60" r="6.4" fill="none" stroke="${p.cir}" stroke-width="3.6"/>
+        </g>
+      </svg>`;
+    },
+    traySvg: `<svg viewBox="0 0 18 18" width="15" height="15" xmlns="http://www.w3.org/2000/svg">
+      <path d="M3.8 6.4 L5.8 11.4 H1.8 Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+      <rect x="7.1" y="7.1" width="3.8" height="3.8" rx="0.7" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <circle cx="14.2" cy="9" r="2.1" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    </svg>`
+  }
+];
+
+let currentPalKey = "dracula";
+let selectedId = "G1";
+
+function renderAll() {
+  const pal = PALETTES[currentPalKey];
+  const activeVar = VARIANTS.find((v) => v.id === selectedId) || VARIANTS[0];
+
+  document.getElementById("trayIconSlot").innerHTML = activeVar.traySvg;
+  document.getElementById("stageCaption").textContent =
+    `当前预览：${activeVar.title} · ${pal.label}`;
+
+  // Dock
+  const dock = document.getElementById("dockRow");
+  dock.innerHTML = "";
+  VARIANTS.forEach((v) => {
+    const item = document.createElement("div");
+    item.className = "dock-item" + (v.id === selectedId ? " active" : "");
+    item.innerHTML = `
+      <div class="dock-icon">${v.renderSvg(pal, "dock-" + v.id)}</div>
+      <div class="dock-label">${v.id}</div>
+      <div class="dock-dot"></div>
+    `;
+    item.onclick = () => { selectedId = v.id; renderAll(); };
+    dock.appendChild(item);
+  });
+
+  // Cards
+  const grid = document.getElementById("cardGrid");
+  grid.innerHTML = "";
+  VARIANTS.forEach((v) => {
+    const card = document.createElement("div");
+    card.className = "card" + (v.id === selectedId ? " selected" : "");
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="big-icon">${v.renderSvg(pal, "big-" + v.id)}</div>
+        <div>
+          <div class="title-row">
+            <h2>${v.title}</h2>
+            ${v.rec ? '<span class="badge">推荐</span>' : ""}
+          </div>
+          <p class="desc">${v.desc}</p>
+        </div>
+      </div>
+      <div class="meta-row">
+        <div class="scales">
+          <div style="width:44px;height:44px;">${v.renderSvg(pal, "s44-" + v.id)}</div>
+          <div style="width:28px;height:28px;">${v.renderSvg(pal, "s28-" + v.id)}</div>
+          <div style="width:18px;height:18px;">${v.renderSvg(pal, "s18-" + v.id)}</div>
+        </div>
+        <div class="tray-box">${v.traySvg}<span>18px 菜单栏单色标</span></div>
+      </div>
+      <div class="meaning">视觉隐喻：<strong>${v.meaning}</strong></div>
+    `;
+    card.onclick = () => { selectedId = v.id; renderAll(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    grid.appendChild(card);
+  });
+}
+
+document.querySelectorAll("[data-pal]").forEach((btn) => {
+  btn.onclick = () => {
+    currentPalKey = btn.dataset.pal;
+    document.querySelectorAll("[data-pal]").forEach((b) => b.classList.toggle("active", b === btn));
+    renderAll();
+  };
+});
+
+document.getElementById("wallBtn").onclick = () => {
+  document.body.classList.toggle("light-wall");
+};
+
+renderAll();
+</script>
+</body>
+</html>

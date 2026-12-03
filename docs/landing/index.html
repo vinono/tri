@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark" data-lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TRI — Native Screenshot, Scroll & GIF Studio</title>
+  <style>
+    :root {
+      --bg: #0b0c10;
+      --bg-elev: #13151c;
+      --bg-card: #171922;
+      --bg-dock: rgba(24, 26, 35, 0.92);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --ink: #f5f5f7;
+      --ink-2: #a0a6b8;
+      --ink-3: #6c7389;
+      --accent: #0a84ff;
+      --accent-soft: rgba(10, 132, 255, 0.16);
+      --accent-border: rgba(10, 132, 255, 0.42);
+      --green: #50fa7b;
+      --pink: #ff79c6;
+      --cyan: #8be9fd;
+      --purple: #bd93f9;
+      --red: #ff5555;
+      --orange: #ffb86c;
+      --shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f6f7f9;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-dock: rgba(248, 248, 250, 0.94);
+      --border: rgba(0, 0, 0, 0.08);
+      --border-strong: rgba(0, 0, 0, 0.15);
+      --ink: #1d1d1f;
+      --ink-2: #585b66;
+      --ink-3: #86868b;
+      --accent: #007aff;
+      --accent-soft: rgba(0, 122, 255, 0.10);
+      --accent-border: rgba(0, 122, 255, 0.34);
+      --shadow: 0 20px 52px rgba(15, 23, 42, 0.10);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* Subtle studio viewfinder grid backdrop */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(circle at 50% -10%, rgba(10, 132, 255, 0.14), transparent 55%),
+        radial-gradient(circle at 82% 20%, rgba(189, 147, 249, 0.10), transparent 42%),
+        linear-gradient(to right, var(--border) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 64px 64px, 64px 64px;
+      mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, #000 35%, transparent 100%);
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navbar */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: color-mix(in srgb, var(--bg) 78%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+    .brand-icon { width: 30px; height: 30px; flex-shrink: 0; }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+    .nav-links a {
+      color: inherit;
+      text-decoration: none;
+      transition: color 0.18s;
+    }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+    .pill-btn {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elev);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: var(--mono);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s, border-color 0.18s, background 0.18s;
+    }
+    .pill-btn:hover { border-color: var(--accent-border); }
+    .pill-btn:active { transform: scale(0.96); }
+    .cta-btn {
+      height: 34px;
+      padding: 0 15px;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.15s, opacity 0.18s;
+    }
+    .cta-btn:hover { opacity: 0.92; }
+    .cta-btn:active { transform: scale(0.97); }
+
+    /* Hero */
+    .hero {
+      padding: 76px 0 56px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 99px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      margin-bottom: 22px;
+    }
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 99px;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+    h1 {
+      font-size: clamp(38px, 6vw, 62px);
+      font-weight: 800;
+      letter-spacing: -0.038em;
+      line-height: 1.08;
+      margin-bottom: 18px;
+    }
+    .gradient-text {
+      background: linear-gradient(135deg, var(--ink) 20%, var(--cyan) 65%, var(--purple) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    html[data-theme="light"] .gradient-text {
+      background: linear-gradient(135deg, #1d1d1f 15%, #007aff 62%, #7c3aed 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      max-width: 650px;
+      margin: 0 auto 30px;
+      font-size: 16.5px;
+      color: var(--ink-2);
+      line-height: 1.65;
+    }
+    .hero-cta-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .cta-lg {
+      height: 44px;
+      padding: 0 22px;
+      font-size: 14.5px;
+      border-radius: 10px;
+    }
+    .ghost-lg {
+      height: 44px;
+      padding: 0 20px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: border-color 0.18s;
+    }
+    .ghost-lg:hover { border-color: var(--accent-border); }
+    .platform-note {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+      margin-bottom: 48px;
+    }
+
+    /* Interactive Stage Mockup */
+    .stage-wrap {
+      position: relative;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 30px 28px 66px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow);
+      text-align: left;
+    }
+    .size-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: var(--bg-dock);
+      border: 1px solid var(--border-strong);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+    .size-pill span.corner { color: var(--green); font-weight: 700; }
+
+    .capture-frame {
+      position: relative;
+      border-radius: 16px;
+      border: 1.5px solid var(--accent);
+      background: #161822;
+      overflow: hidden;
+      padding: 20px 24px 26px;
+      color: #f8f8f2;
+      box-shadow: 0 0 0 1px rgba(10, 132, 255, 0.25);
+    }
+    .corner-dot {
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      border-radius: 99px;
+      background: var(--accent);
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    }
+    .cd-tl { top: 14px; left: 14px; }
+    .cd-tr { top: 14px; right: 14px; }
+    .cd-bl { bottom: 14px; left: 14px; }
+    .cd-br { bottom: 14px; right: 14px; }
+
+    .mock-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding-left: 14px;
+    }
+    .dots { display: flex; gap: 6px; }
+    .dots i { width: 10px; height: 10px; border-radius: 99px; display: block; }
+    .code-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 18px;
+      align-items: center;
+      padding: 0 10px;
+    }
+    .code-block {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.8;
+      background: #1e2030;
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 10px;
+      padding: 16px 18px;
+      position: relative;
+    }
+    .kw { color: #ff79c6; }
+    .fn { color: #50fa7b; }
+    .str { color: #f1fa8c; }
+    .cm { color: #6272a4; }
+    .secret-blur {
+      display: inline-block;
+      padding: 0 8px;
+      border-radius: 6px;
+      background: rgba(139, 233, 253, 0.16);
+      filter: blur(4px);
+      user-select: none;
+      transition: filter 0.25s;
+    }
+    .step-badge {
+      position: absolute;
+      top: -10px;
+      right: 16px;
+      width: 24px;
+      height: 24px;
+      border-radius: 99px;
+      background: #ff5555;
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(255, 85, 85, 0.45);
+    }
+
+    .mini-pin-card {
+      background: rgba(30, 32, 48, 0.9);
+      border: 1.5px solid rgba(189, 147, 249, 0.72);
+      border-radius: 11px;
+      overflow: hidden;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+    }
+    .mini-pin-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mini-pin-bar {
+      height: 26px;
+      padding: 0 10px;
+      background: rgba(20, 22, 30, 0.95);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: #a0a6b8;
+    }
+
+    /* Interactive Dock under stage */
+    .dock-stack {
+      position: absolute;
+      right: 28px;
+      bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .mock-dock {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 5px 6px;
+      border-radius: 11px;
+      background: var(--bg-dock);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(12px);
+    }
+    .dock-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, border-color 0.15s, transform 0.12s;
+    }
+    .dock-btn:hover { background: rgba(255,255,255,0.08); }
+    .dock-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+    .dock-btn.cta {
+      width: 34px;
+      background: var(--accent);
+      color: #fff;
+      margin-left: 3px;
+    }
+    .dock-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--border-strong);
+      margin: 0 4px;
+    }
+    .mock-subbar {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 9px;
+      background: var(--bg-dock);
+      border: 1px solid var(--border-strong);
+      font-size: 11.5px;
+      color: var(--ink-2);
+      font-family: var(--mono);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34);
+    }
+    .swatch-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 99px;
+      display: inline-block;
+      border: 1.5px solid rgba(255,255,255,0.45);
+    }
+
+    /* Section Headings */
+    section { padding: 72px 0; }
+    .section-head {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 44px;
+    }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    h2 {
+      font-size: clamp(26px, 4vw, 38px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 10px;
+    }
+    .section-sub { color: var(--ink-2); font-size: 15px; }
+
+    /* Bento Grid */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+    .card {
+      grid-column: span 4;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+    }
+    .card.span-6 { grid-column: span 6; }
+    .card-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+    .card h3 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .card p { font-size: 13.5px; color: var(--ink-2); line-height: 1.6; }
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+    .tag {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    /* Comparison table */
+    .compare-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      padding: 14px 18px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-2);
+      background: color-mix(in srgb, var(--bg-elev) 70%, transparent);
+    }
+    th.koma-col, td.koma-col {
+      background: color-mix(in srgb, var(--accent) 8%, transparent);
+      font-weight: 600;
+      color: var(--ink);
+    }
+    tr:last-child td { border-bottom: none; }
+    .yes { color: var(--green); font-weight: 700; }
+    .no { color: var(--ink-3); }
+
+    /* Footer CTA */
+    .footer-cta {
+      text-align: center;
+      padding: 56px 28px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 14%, var(--bg-card)), var(--bg-card));
+      border: 1px solid var(--border-strong);
+      margin-bottom: 48px;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--ink-3);
+      font-family: var(--mono);
+    }
+
+    /* Bilingual toggle visibility */
+    html[data-lang="zh"] .en { display: none !important; }
+    html[data-lang="en"] .zh { display: none !important; }
+
+    @media (max-width: 860px) {
+      .code-grid { grid-template-columns: 1fr; }
+      .card, .card.span-6 { grid-column: span 12; }
+      .nav-links { display: none; }
+      .dock-stack { position: static; margin-top: 16px; align-items: center; }
+      .stage-wrap { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+
+  <nav>
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <!-- Official TRI Set 01 + Viewfinder Logo -->
+        <svg class="brand-icon" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="kbg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#2c2d3d"/>
+              <stop offset="100%" stop-color="#191a24"/>
+            </linearGradient>
+          </defs>
+          <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#kbg)" stroke="rgba(189,147,249,0.34)" stroke-width="2.5"/>
+          <g fill="none" stroke="#bd93f9" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.88">
+            <path d="M 24 44 L 24 30 Q 24 24 30 24 L 44 24"/>
+            <path d="M 84 24 L 98 24 Q 104 24 104 30 L 104 44"/>
+            <path d="M 104 84 L 104 98 Q 104 104 98 104 L 84 104"/>
+            <path d="M 44 104 L 30 104 Q 24 104 24 98 L 24 84"/>
+          </g>
+          <polygon points="64,34 75.5,54 52.5,54" fill="rgba(80,250,123,0.16)" stroke="#50fa7b" stroke-width="5.2" stroke-linejoin="round"/>
+          <rect x="36.5" y="68.5" width="21" height="21" rx="4.2" fill="rgba(255,121,198,0.16)" stroke="#ff79c6" stroke-width="5.2"/>
+          <circle cx="81" cy="79" r="10.8" fill="rgba(139,233,253,0.16)" stroke="#8be9fd" stroke-width="5.2"/>
+        </svg>
+        <span>TRI</span>
+      </a>
+
+      <div class="nav-links">
+        <a href="#features"><span class="zh">核心亮点</span><span class="en">Features</span></a>
+        <a href="#compare"><span class="zh">对比优势</span><span class="en">Compare</span></a>
+        <a href="#download"><span class="zh">下载</span><span class="en">Download</span></a>
+      </div>
+
+      <div class="nav-actions">
+        <button class="pill-btn" id="langToggle" title="Switch language">EN</button>
+        <button class="pill-btn" id="themeToggle" title="Switch theme">☀︎</button>
+        <a class="cta-btn" href="#download">
+          <span class="zh">免费下载</span>
+          <span class="en">Download</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="badge">
+        <span class="badge-dot"></span>
+        <span>v1.0 · Rust Native Engine · Zero Electron Bloat</span>
+      </div>
+
+      <h1>
+        <span class="zh"><span class="gradient-text">每一帧，都精准利落。</span></span>
+        <span class="en"><span class="gradient-text">Frame every pixel. Zero clutter.</span></span>
+      </h1>
+
+      <p class="hero-sub">
+        <span class="zh">
+          TRI 是为工程师与设计师打造的原生跨平台截图工作室。集窗口吸附、实时圆角、双向长截图预览、异步 GIF 录屏、离线 OCR / 多二维码识别与手势贴图于一身——快到像系统自带，轻到毫无打扰。
+        </span>
+        <span class="en">
+          TRI is a native Rust-powered screenshot, scrolling capture, and GIF studio crafted for developers and designers. Instant window snap, direct corner radius, bidirectional scroll stitching, offline OCR & multi-QR, and pinch-to-zoom Pin — zero cloud, zero lag.
+        </span>
+      </p>
+
+      <div class="hero-cta-row">
+        <a class="cta-btn cta-lg" href="#download">
+          <span class="zh">下载 TRI for macOS</span>
+          <span class="en">Download TRI for macOS</span>
+        </a>
+        <a class="ghost-lg" href="#features">
+          <span class="zh">探索 8 大亮点 →</span>
+          <span class="en">Explore 8 Highlights →</span>
+        </a>
+      </div>
+
+      <div class="platform-note">
+        macOS (Apple Silicon & Intel) · Windows · Linux · ⌘ ⇧ A / Ctrl+Shift+A
+      </div>
+
+      <!-- Interactive Stage Mockup -->
+      <div class="stage-wrap">
+        <div class="size-pill">
+          <span class="corner">⌜</span>
+          <span class="zh">VS Code · 1280 × 720 · 圆角 16</span>
+          <span class="en">VS Code · 1280 × 720 · R 16</span>
+          <span class="corner">⌟</span>
+        </div>
+
+        <div class="capture-frame">
+          <span class="corner-dot cd-tl"></span>
+          <span class="corner-dot cd-tr"></span>
+          <span class="corner-dot cd-bl"></span>
+          <span class="corner-dot cd-br"></span>
+
+          <div class="mock-topbar">
+            <div class="dots">
+              <i style="background:#ff5f56"></i>
+              <i style="background:#ffbd2e"></i>
+              <i style="background:#27c93f"></i>
+            </div>
+            <span style="font-family:var(--mono);font-size:11.5px;color:#8b96bd">tri-native/src/scroll.rs</span>
+          </div>
+
+          <div class="code-grid">
+            <div class="code-block">
+              <span class="step-badge">1</span>
+              <div><span class="cm">// Constant-time scroll preview & 3-pass Gaussian blur</span></div>
+              <div><span class="kw">pub fn</span> <span class="fn">capture_frame</span>(region: Rect) -&gt; Frame {</div>
+              <div>&nbsp;&nbsp;<span class="kw">let</span> token = <span class="secret-blur">sk_live_98a7c4e2f1</span>; <span class="cm">// Blur R=8</span></div>
+              <div>&nbsp;&nbsp;<span class="fn">stitch_bidirectional</span>(region, <span class="str">"fast-png"</span>)</div>
+              <div>}</div>
+            </div>
+
+            <div class="mini-pin-card">
+              <div class="mini-pin-body">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <span style="font-family:var(--mono);font-size:11px;color:#50fa7b;font-weight:700">● PINNED · GLASS</span>
+                  <span style="font-family:var(--mono);font-size:10.5px;background:rgba(10,132,255,0.22);color:#8be9fd;padding:2px 7px;border-radius:99px">125%</span>
+                </div>
+                <div style="font-size:12.5px;color:#cdd6f4">
+                  <span class="zh">双指捏合无级缩放 · 真透明穿透对照代码与设计稿</span>
+                  <span class="en">Two-finger trackpad pinch zoom · True see-through opacity</span>
+                </div>
+              </div>
+              <div class="mini-pin-bar">
+                <span>◐ ━━━━● 85%</span>
+                <span>❏ &nbsp;✕</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive V2 Dock -->
+        <div class="dock-stack">
+          <div class="mock-dock" id="demoDock">
+            <button class="dock-btn active" data-tool="shape" title="Shapes">△</button>
+            <button class="dock-btn" data-tool="mosaic" title="Mosaic / Blur">▦</button>
+            <button class="dock-btn" data-tool="number" title="Steps">①</button>
+            <button class="dock-btn" data-tool="emoji" title="Emoji">☺</button>
+            <span class="dock-sep"></span>
+            <button class="dock-btn" data-tool="scroll" title="Scroll">⇩</button>
+            <button class="dock-btn" data-tool="gif" title="GIF">⏺</button>
+            <button class="dock-btn" data-tool="ocr" title="OCR">⊞</button>
+            <button class="dock-btn cta" title="Copy">❏</button>
+          </div>
+          <div class="mock-subbar" id="demoSubbar"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bento Highlights -->
+    <section id="features">
+      <div class="section-head">
+        <div class="eyebrow">Crafted Details</div>
+        <h2>
+          <span class="zh">8 个让你回不去的核心亮点</span>
+          <span class="en">8 Highlights Built for Flow</span>
+        </h2>
+        <p class="section-sub">
+          <span class="zh">每一项功能都在真实高频场景中打磨：零弹窗打扰、全参数记忆、原生 Rust 性能。</span>
+          <span class="en">Every tool refined for daily engineering & design speed — persisted preferences, zero jitter, native Rust speed.</span>
+        </p>
+      </div>
+
+      <div class="bento">
+        <div class="card span-6">
+          <div class="card-icon">⌜</div>
+          <h3>
+            <span class="zh">Figma 级拖拽圆角 × 全参数持久化记忆</span>
+            <span class="en">Figma-Style Corner Radius & Full Memory</span>
+          </h3>
+          <p>
+            <span class="zh">悬停窗口自动吸附，直接拖拽四角小圆点实时调节透明圆角（外部自动无缝压暗）。圆角、边框粗细、打码模式、色板与常用表情全部自动记住，下次截图即刻复用。</span>
+            <span class="en">Hover to snap windows and drag corner dots for true transparent rounded corners with seamless outer dimming. Every size, radius, color, and mode persists automatically.</span>
+          </p>
+          <div class="tag-row">
+            <span class="tag">Window Snap</span>
+            <span class="tag">True Alpha PNG</span>
+            <span class="tag">Auto-Persist</span>
+          </div>
+        </div>
+
+        <div class="card span-6">
+          <div class="card-icon">⇩</div>
+          <h3>
+            <span class="zh">双向滚动长截图 × 右侧零卡顿实时预览</span>
+            <span class="en">Bidirectional Scroll & Real-Time Preview</span>
+          </h3>
+          <p>
+            <span class="zh">向上、向下滚动均可无缝拼接。后台 Rust 线程异步抓取 + 恒定耗时视口切片预览，即使 15,000px 超长文档也顺滑不掉帧。</span>
+            <span class="en">Scroll up or down seamlessly. Background Rust thread stitching with constant-time viewport slicing keeps live preview buttery-smooth even past 15,000px.</span>
+          </p>
+          <div class="tag-row">
+            <span class="tag">Up & Down Stitch</span>
+            <span class="tag">Async Rust Thread</span>
+            <span class="tag">Live Side Preview</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">▦</div>
+          <h3>
+            <span class="zh">双模隐私打码 + 圆角</span>
+            <span class="en">Dual-Mode Mosaic & Blur</span>
+          </h3>
+          <p>
+            <span class="zh">一键切换像素马赛克或 3-Pass 高斯毛玻璃模糊，支持独立调节打码圆角与强度，导出保持 Retina 级锐利边界。</span>
+            <span class="en">Switch between crisp pixel mosaic and smooth 3-pass Gaussian blur with adjustable corner radius at full Retina resolution.</span>
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">⏺</div>
+          <h3>
+            <span class="zh">一键异步 GIF 录屏</span>
+            <span class="en">Instant Async GIF Recording</span>
+          </h3>
+          <p>
+            <span class="zh">独立全局录屏快捷键，32px 极简悬浮胶囊。停止瞬间立即解除红框并后台调色板优化编码，自动写入剪贴板零卡顿。</span>
+            <span class="en">Dedicated global hotkey and sleek 32px capsule. Stopping dismisses the frame instantly and encodes off the main thread straight to clipboard.</span>
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">⊞</div>
+          <h3>
+            <span class="zh">离线 OCR & 多二维码编号</span>
+            <span class="en">Offline OCR & Multi-QR</span>
+          </h3>
+          <p>
+            <span class="zh">100% 本地 Vision 引擎毫秒级识字。同屏出现多个二维码时自动贴上 1/2/3 编号徽章，按数字键或点击秒复制。</span>
+            <span class="en">100% local Vision OCR in milliseconds. Multiple QR codes in one frame get clickable 1/2/3 badges — press a number key to copy.</span>
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">📌</div>
+          <h3>
+            <span class="zh">玻璃态悬浮贴图（双指缩放）</span>
+            <span class="en">Pin Window with Pinch Zoom</span>
+          </h3>
+          <p>
+            <span class="zh">跨桌面置顶悬浮，支持触控板双指捏合 / 滚轮无级缩放、20%–100% 真实透明穿透，对照设计稿与报错日志神器。</span>
+            <span class="en">Always-on-top across all spaces with two-finger trackpad pinch zoom and true 20%–100% see-through opacity.</span>
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">🎨</div>
+          <h3>
+            <span class="zh">5 色自定义 × 开发者主题</span>
+            <span class="en">Custom 5-Color & Dev Themes</span>
+          </h3>
+          <p>
+            <span class="zh">跟随系统原生强调色，内置 Dracula / Tokyo Night / Catppuccin / Nord / One Dark，支持在设置中自由定制 5 个常用标注色。</span>
+            <span class="en">Adapts to OS accent color plus Dracula, Tokyo Night, Catppuccin, Nord, and One Dark — with 5 customizable annotation swatches.</span>
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">☺</div>
+          <h3>
+            <span class="zh">全分类 macOS 表情 & 智能点选</span>
+            <span class="en">400+ Emojis & Smart Selection</span>
+          </h3>
+          <p>
+            <span class="zh">高频表情一行直达，点 + 展开 8 大分类可搜索表情库；在序号/表情/文字模式下点击已有标注即可直接选中拖拽或删除。</span>
+            <span class="en">Quick recent emojis plus a searchable 8-category picker. Click any existing annotation even in stamp mode to select, drag, or delete.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison -->
+    <section id="compare">
+      <div class="section-head">
+        <div class="eyebrow">Why TRI</div>
+        <h2>
+          <span class="zh">兼得极致速度与克制美学</span>
+          <span class="en">Native Speed Meets Optical Restraint</span>
+        </h2>
+      </div>
+
+      <div class="compare-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="zh">核心能力</span><span class="en">Capability</span></th>
+              <th class="koma-col">TRI</th>
+              <th>CleanShot X</th>
+              <th>Shottr</th>
+              <th>Snipaste</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="zh">双向长截图 + 右侧实时预览</span><span class="en">Bidirectional Scroll + Live Preview</span></td>
+              <td class="koma-col"><span class="yes">✓</span></td>
+              <td><span class="zh">仅向下</span><span class="en">Down only</span></td>
+              <td><span class="zh">仅向下</span><span class="en">Down only</span></td>
+              <td class="no">—</td>
+            </tr>
+            <tr>
+              <td><span class="zh">离线多二维码编号直达复制</span><span class="en">Offline Multi-QR Numbered Copy</span></td>
+              <td class="koma-col"><span class="yes">✓</span></td>
+              <td class="no">—</td>
+              <td><span class="zh">单码</span><span class="en">Single</span></td>
+              <td class="no">—</td>
+            </tr>
+            <tr>
+              <td><span class="zh">马赛克 + 高斯模糊 + 圆角打码</span><span class="en">Mosaic + Blur + Rounded Corners</span></td>
+              <td class="koma-col"><span class="yes">✓</span></td>
+              <td><span class="yes">✓</span></td>
+              <td><span class="zh">无圆角</span><span class="en">No radius</span></td>
+              <td><span class="zh">无圆角</span><span class="en">No radius</span></td>
+            </tr>
+            <tr>
+              <td><span class="zh">双指捏合贴图 + 实时透明穿透</span><span class="en">Pinch-to-Zoom Pin + True Opacity</span></td>
+              <td class="koma-col"><span class="yes">✓</span></td>
+              <td><span class="zh">无捏合</span><span class="en">No pinch</span></td>
+              <td><span class="yes">✓</span></td>
+              <td><span class="yes">✓</span></td>
+            </tr>
+            <tr>
+              <td><span class="zh">内置 5 套开发者主题 + 5 色自定义</span><span class="en">5 Dev Themes + Custom Palette</span></td>
+              <td class="koma-col"><span class="yes">✓</span></td>
+              <td class="no">—</td>
+              <td class="no">—</td>
+              <td class="no">—</td>
+            </tr>
+            <tr>
+              <td><span class="zh">100% 本地离线 · 跨平台三端适配</span><span class="en">100% Local · macOS / Win / Linux</span></td>
+              <td class="koma-col"><span class="yes">✓</span></td>
+              <td>macOS only</td>
+              <td>macOS only</td>
+              <td><span class="yes">✓</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Download CTA -->
+    <section id="download" style="padding-top: 24px;">
+      <div class="footer-cta">
+        <h2 style="margin-bottom: 12px;">
+          <span class="zh">准备好换一套更趁手的取景器了吗？</span>
+          <span class="en">Ready for a sharper viewfinder?</span>
+        </h2>
+        <p class="section-sub" style="margin-bottom: 26px;">
+          <span class="zh">零订阅 · 零云端上传 · 原生 Rust 驱动</span>
+          <span class="en">No subscription · Zero cloud uploads · Native Rust performance</span>
+        </p>
+        <div class="hero-cta-row" style="margin-bottom: 0;">
+          <a class="cta-btn cta-lg" href="#download">macOS (.dmg)</a>
+          <a class="ghost-lg" href="#download">Windows (.exe)</a>
+          <a class="ghost-lg" href="#download">Linux (.AppImage)</a>
+        </div>
+      </div>
+
+      <footer>
+        <span>TRI · Studio Optics Screenshot Tool</span>
+        <span>Built with Rust & NSH</span>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    const html = document.documentElement;
+    const themeBtn = document.getElementById("themeToggle");
+    const langBtn = document.getElementById("langToggle");
+    const demoSubbar = document.getElementById("demoSubbar");
+    const dockBtns = document.querySelectorAll("#demoDock .dock-btn[data-tool]");
+
+    const subbarContent = {
+      zh: {
+        shape: `<span>△ □ ○</span><span>|</span><span class="swatch-dot" style="background:#ff5555"></span><span class="swatch-dot" style="background:#ffb86c"></span><span class="swatch-dot" style="background:#50fa7b"></span><span class="swatch-dot" style="background:#8be9fd"></span><span class="swatch-dot" style="background:#bd93f9"></span><span>|</span><span>━━● 3</span>`,
+        mosaic: `<span style="color:var(--accent);font-weight:700">马赛克</span><span>模糊</span><span>|</span><span>━━● 18</span><span>|</span><span>⌜ ━━● 8</span>`,
+        number: `<span>1 2 3 ▾</span><span>|</span><span class="swatch-dot" style="background:#ff5555"></span><span class="swatch-dot" style="background:#ffb86c"></span><span class="swatch-dot" style="background:#50fa7b"></span><span>|</span><span>━━● 24</span>`,
+        emoji: `<span>👍 ❤️ 😂 🔥 ✨ ✅ +</span><span>|</span><span>━━● 34</span>`,
+        scroll: `<span style="color:var(--green)">●</span><span>570 × 3840 · 异步实时拼接中</span>`,
+        gif: `<span style="color:var(--red)">●</span><span>00:08 · 32px 悬浮胶囊 · 后台编码</span>`,
+        ocr: `<span>离线 Vision 引擎 · 18ms 识别 12 行并复制</span>`,
+      },
+      en: {
+        shape: `<span>△ □ ○</span><span>|</span><span class="swatch-dot" style="background:#ff5555"></span><span class="swatch-dot" style="background:#ffb86c"></span><span class="swatch-dot" style="background:#50fa7b"></span><span class="swatch-dot" style="background:#8be9fd"></span><span class="swatch-dot" style="background:#bd93f9"></span><span>|</span><span>━━● 3</span>`,
+        mosaic: `<span style="color:var(--accent);font-weight:700">Mosaic</span><span>Blur</span><span>|</span><span>━━● 18</span><span>|</span><span>⌜ ━━● 8</span>`,
+        number: `<span>1 2 3 ▾</span><span>|</span><span class="swatch-dot" style="background:#ff5555"></span><span class="swatch-dot" style="background:#ffb86c"></span><span class="swatch-dot" style="background:#50fa7b"></span><span>|</span><span>━━● 24</span>`,
+        emoji: `<span>👍 ❤️ 😂 🔥 ✨ ✅ +</span><span>|</span><span>━━● 34</span>`,
+        scroll: `<span style="color:var(--green)">●</span><span>570 × 3840 · Async live stitch</span>`,
+        gif: `<span style="color:var(--red)">●</span><span>00:08 · 32px capsule · Async encode</span>`,
+        ocr: `<span>Local Vision OCR · 12 lines copied in 18ms</span>`,
+      },
+    };
+
+    let currentTool = "shape";
+    function renderSubbar() {
+      const lang = html.getAttribute("data-lang") || "zh";
+      demoSubbar.innerHTML = subbarContent[lang][currentTool] || subbarContent[lang].shape;
+    }
+
+    dockBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        dockBtns.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentTool = btn.dataset.tool;
+        renderSubbar();
+      });
+    });
+
+    themeBtn.addEventListener("click", () => {
+      const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      html.setAttribute("data-theme", next);
+      themeBtn.textContent = next === "dark" ? "☀︎" : "☾";
+    });
+
+    langBtn.addEventListener("click", () => {
+      const next = html.getAttribute("data-lang") === "zh" ? "en" : "zh";
+      html.setAttribute("data-lang", next);
+      langBtn.textContent = next === "zh" ? "EN" : "中";
+      renderSubbar();
+    });
+
+    renderSubbar();
+  </script>
+</body>
+</html>
