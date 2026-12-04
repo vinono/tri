@@ -172,10 +172,22 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" release-assets/* --clobber
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber -R "$GITHUB_REPOSITORY"
           else
             gh release create "$TAG" release-assets/* \
+              -R "$GITHUB_REPOSITORY" \
               --title "TRI $TAG" \
               --generate-notes
+          fi
+
+      - name: Print Homebrew Cask SHA256
+        run: |
+          ZIP=$(ls release-assets/TRI-*-macos-arm64.app.zip | head -n 1)
+          if [ -n "$ZIP" ]; then
+            SHA=$(sha256sum "$ZIP" | awk '{print $1}')
+            echo "### Homebrew Cask (\`Casks/tri.rb\`)" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Version: \`${GITHUB_REF_NAME#v}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- File: \`$(basename "$ZIP")\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- SHA256: \`$SHA\`" >> "$GITHUB_STEP_SUMMARY"
           fi

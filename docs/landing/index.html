@@ -1,97 +1,72 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark" data-lang="zh">
+<html lang="zh-CN" data-lang="zh">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TRI — Native Screenshot, Scroll & GIF Studio</title>
+  <title>TRI — 原生跨平台截图、长截图、GIF 与贴图工具</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect x='2' y='2' width='116' height='116' rx='28' fill='%23181a24'/%3E%3Cpath d='M14 35 V23 Q14 14 23 14 H35 M85 14 H97 Q106 14 106 23 V35 M106 85 V97 Q106 106 97 106 H85 M35 106 H23 Q14 106 14 97 V85' fill='none' stroke='%23bd93f9' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M60 29.8 L71.4 49.4 H48.6 Z' fill='none' stroke='%2350fa7b' stroke-width='6' stroke-linejoin='round'/%3E%3Crect x='30.3' y='68.3' width='18.4' height='18.4' rx='4' fill='none' stroke='%23ff79c6' stroke-width='6'/%3E%3Ccircle cx='80.5' cy='77.5' r='9.6' fill='none' stroke='%238be9fd' stroke-width='6'/%3E%3C/svg%3E" />
   <style>
     :root {
-      --bg: #0b0c10;
-      --bg-elev: #13151c;
-      --bg-card: #171922;
-      --bg-dock: rgba(24, 26, 35, 0.92);
-      --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.16);
-      --ink: #f5f5f7;
-      --ink-2: #a0a6b8;
-      --ink-3: #6c7389;
+      --bg: #0c0d10;
+      --surface: #13151a;
+      --surface-2: #181b22;
+      --line: rgba(255, 255, 255, 0.085);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --ink: #ededf0;
+      --ink-2: #989eaa;
+      --ink-3: #646a78;
       --accent: #0a84ff;
-      --accent-soft: rgba(10, 132, 255, 0.16);
-      --accent-border: rgba(10, 132, 255, 0.42);
-      --green: #50fa7b;
-      --pink: #ff79c6;
-      --cyan: #8be9fd;
-      --purple: #bd93f9;
-      --red: #ff5555;
-      --orange: #ffb86c;
-      --shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
-      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
-    }
+      --green: #34c759;
+      --red: #ff453a;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
 
-    html[data-theme="light"] {
-      --bg: #f6f7f9;
-      --bg-elev: #ffffff;
-      --bg-card: #ffffff;
-      --bg-dock: rgba(248, 248, 250, 0.94);
-      --border: rgba(0, 0, 0, 0.08);
-      --border-strong: rgba(0, 0, 0, 0.15);
-      --ink: #1d1d1f;
-      --ink-2: #585b66;
-      --ink-3: #86868b;
-      --accent: #007aff;
-      --accent-soft: rgba(0, 122, 255, 0.10);
-      --accent-border: rgba(0, 122, 255, 0.34);
-      --shadow: 0 20px 52px rgba(15, 23, 42, 0.10);
+      /* Live TRI toolbar palette */
+      --dock-bg: #1c1e26;
+      --dock-subtle: #252834;
+      --dock-border: rgba(255, 255, 255, 0.15);
+      --dock-hair: rgba(255, 255, 255, 0.10);
+      --dock-ink: #f1f3f8;
+      --dock-muted: #939aad;
+      --dock-hover: rgba(255, 255, 255, 0.09);
+      --dock-accent: #0a84ff;
+      --dock-accent-soft: rgba(10, 132, 255, 0.18);
+      --dock-accent-border: rgba(10, 132, 255, 0.45);
+      --dock-cta-bg: #f1f3f8;
+      --dock-cta-ink: #101218;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     body {
-      font-family: var(--sans);
       background: var(--bg);
       color: var(--ink);
-      line-height: 1.55;
+      font-family: var(--sans);
+      line-height: 1.6;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
-      transition: background 0.25s ease, color 0.25s ease;
     }
+    html[data-lang="zh"] .en { display: none !important; }
+    html[data-lang="en"] .zh { display: none !important; }
 
-    /* Subtle studio viewfinder grid backdrop */
-    .bg-grid {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-      background-image:
-        radial-gradient(circle at 50% -10%, rgba(10, 132, 255, 0.14), transparent 55%),
-        radial-gradient(circle at 82% 20%, rgba(189, 147, 249, 0.10), transparent 42%),
-        linear-gradient(to right, var(--border) 1px, transparent 1px),
-        linear-gradient(to bottom, var(--border) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 64px 64px, 64px 64px;
-      mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, #000 35%, transparent 100%);
-    }
-
-    .container {
-      position: relative;
-      z-index: 1;
+    .wrap {
       max-width: 1120px;
       margin: 0 auto;
       padding: 0 24px;
     }
 
-    /* Navbar */
-    nav {
+    /* Clean Top Navigation */
+    header {
       position: sticky;
       top: 0;
-      z-index: 50;
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      background: color-mix(in srgb, var(--bg) 78%, transparent);
-      border-bottom: 1px solid var(--border);
+      z-index: 60;
+      background: rgba(12, 13, 16, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
     }
-    .nav-inner {
-      height: 62px;
+    .nav {
+      height: 56px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -101,945 +76,2508 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      text-decoration: none;
       color: var(--ink);
+      text-decoration: none;
+    }
+    .brand-name {
+      font-size: 15px;
       font-weight: 700;
-      font-size: 17px;
-      letter-spacing: -0.02em;
+      letter-spacing: 0.08em;
     }
-    .brand-icon { width: 30px; height: 30px; flex-shrink: 0; }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-      font-size: 13.5px;
-      font-weight: 500;
+    .brand-ver {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+    .nav-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+    .nav-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
+      background: transparent;
       color: var(--ink-2);
-    }
-    .nav-links a {
-      color: inherit;
-      text-decoration: none;
-      transition: color 0.18s;
-    }
-    .nav-links a:hover { color: var(--ink); }
-    .nav-actions { display: flex; align-items: center; gap: 8px; }
-    .pill-btn {
-      height: 32px;
-      padding: 0 11px;
-      border-radius: 8px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-elev);
-      color: var(--ink);
       font-size: 12px;
-      font-weight: 600;
       font-family: var(--mono);
       cursor: pointer;
+      text-decoration: none;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: transform 0.15s, border-color 0.18s, background 0.18s;
+      transition: color 0.14s, border-color 0.14s;
     }
-    .pill-btn:hover { border-color: var(--accent-border); }
-    .pill-btn:active { transform: scale(0.96); }
-    .cta-btn {
-      height: 34px;
+    .nav-btn:hover { color: var(--ink); border-color: rgba(255,255,255,0.34); }
+
+    /* Hero */
+    .hero {
+      padding: 44px 0 26px;
+      text-align: center;
+    }
+    .hero h1 {
+      font-size: clamp(32px, 4.4vw, 48px);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.12;
+      margin-bottom: 12px;
+    }
+    .hero-sub {
+      font-size: 15.5px;
+      color: var(--ink-2);
+      max-width: 620px;
+      margin: 0 auto 24px;
+    }
+    .hero-dl-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .btn-primary {
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 8px;
+      background: #f2f3f5;
+      color: #0c0d10;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.14s;
+    }
+    .btn-primary:hover { background: #ffffff; }
+    .btn-secondary {
+      height: 40px;
       padding: 0 15px;
       border-radius: 8px;
-      border: none;
-      background: var(--accent);
-      color: #ffffff;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
       font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
+      font-weight: 500;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      transition: transform 0.15s, opacity 0.18s;
+      transition: border-color 0.14s, background 0.14s;
     }
-    .cta-btn:hover { opacity: 0.92; }
-    .cta-btn:active { transform: scale(0.97); }
-
-    /* Hero */
-    .hero {
-      padding: 76px 0 56px;
-      text-align: center;
-    }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 12px;
-      border-radius: 99px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-strong);
-      font-family: var(--mono);
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--ink-2);
-      margin-bottom: 22px;
-    }
-    .badge-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 99px;
-      background: var(--green);
-      box-shadow: 0 0 10px var(--green);
-    }
-    h1 {
-      font-size: clamp(38px, 6vw, 62px);
-      font-weight: 800;
-      letter-spacing: -0.038em;
-      line-height: 1.08;
-      margin-bottom: 18px;
-    }
-    .gradient-text {
-      background: linear-gradient(135deg, var(--ink) 20%, var(--cyan) 65%, var(--purple) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    html[data-theme="light"] .gradient-text {
-      background: linear-gradient(135deg, #1d1d1f 15%, #007aff 62%, #7c3aed 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .hero-sub {
-      max-width: 650px;
-      margin: 0 auto 30px;
-      font-size: 16.5px;
-      color: var(--ink-2);
-      line-height: 1.65;
-    }
-    .hero-cta-row {
+    .btn-secondary:hover { border-color: rgba(255,255,255,0.34); background: var(--surface-2); }
+    .brew-row {
       display: flex;
-      align-items: center;
       justify-content: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 16px;
+      margin-top: 12px;
     }
-    .cta-lg {
-      height: 44px;
-      padding: 0 22px;
-      font-size: 14.5px;
-      border-radius: 10px;
-    }
-    .ghost-lg {
-      height: 44px;
-      padding: 0 20px;
-      border-radius: 10px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-card);
-      color: var(--ink);
-      font-size: 14px;
-      font-weight: 600;
-      text-decoration: none;
+    .brew-cmd {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      transition: border-color 0.18s;
-    }
-    .ghost-lg:hover { border-color: var(--accent-border); }
-    .platform-note {
-      font-family: var(--mono);
-      font-size: 11.5px;
-      color: var(--ink-3);
-      margin-bottom: 48px;
-    }
-
-    /* Interactive Stage Mockup */
-    .stage-wrap {
-      position: relative;
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 30px 28px 66px;
-      border-radius: 22px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
-      border: 1px solid var(--border-strong);
-      box-shadow: var(--shadow);
-      text-align: left;
-    }
-    .size-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 7px;
-      background: var(--bg-dock);
-      border: 1px solid var(--border-strong);
-      font-family: var(--mono);
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--ink);
-      margin-bottom: 10px;
-    }
-    .size-pill span.corner { color: var(--green); font-weight: 700; }
-
-    .capture-frame {
-      position: relative;
-      border-radius: 16px;
-      border: 1.5px solid var(--accent);
-      background: #161822;
-      overflow: hidden;
-      padding: 20px 24px 26px;
-      color: #f8f8f2;
-      box-shadow: 0 0 0 1px rgba(10, 132, 255, 0.25);
-    }
-    .corner-dot {
-      position: absolute;
-      width: 11px;
-      height: 11px;
-      border-radius: 99px;
-      background: var(--accent);
-      border: 2px solid #fff;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
-    }
-    .cd-tl { top: 14px; left: 14px; }
-    .cd-tr { top: 14px; right: 14px; }
-    .cd-bl { bottom: 14px; left: 14px; }
-    .cd-br { bottom: 14px; right: 14px; }
-
-    .mock-topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 18px;
-      padding-left: 14px;
-    }
-    .dots { display: flex; gap: 6px; }
-    .dots i { width: 10px; height: 10px; border-radius: 99px; display: block; }
-    .code-grid {
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 18px;
-      align-items: center;
-      padding: 0 10px;
-    }
-    .code-block {
+      gap: 10px;
+      height: 36px;
+      padding: 0 8px 0 13px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-2);
       font-family: var(--mono);
       font-size: 12.5px;
-      line-height: 1.8;
-      background: #1e2030;
-      border: 1px solid rgba(255,255,255,0.07);
-      border-radius: 10px;
-      padding: 16px 18px;
-      position: relative;
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s, color 0.14s;
     }
-    .kw { color: #ff79c6; }
-    .fn { color: #50fa7b; }
-    .str { color: #f1fa8c; }
-    .cm { color: #6272a4; }
-    .secret-blur {
-      display: inline-block;
-      padding: 0 8px;
-      border-radius: 6px;
-      background: rgba(139, 233, 253, 0.16);
-      filter: blur(4px);
-      user-select: none;
-      transition: filter 0.25s;
+    .brew-cmd:hover {
+      border-color: rgba(255,255,255,0.32);
+      background: var(--surface-2);
+      color: var(--ink);
     }
-    .step-badge {
-      position: absolute;
-      top: -10px;
-      right: 16px;
+    .brew-cmd .brew-prompt { color: var(--ink-3); user-select: none; }
+    .brew-cmd code {
+      font-family: inherit;
+      font-size: inherit;
+      color: var(--ink);
+    }
+    .brew-copy-icon {
       width: 24px;
       height: 24px;
-      border-radius: 99px;
-      background: #ff5555;
-      color: #fff;
-      font-weight: 700;
-      font-size: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 4px 12px rgba(255, 85, 85, 0.45);
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      color: var(--ink-3);
+      transition: color 0.14s, background 0.14s;
     }
-
-    .mini-pin-card {
-      background: rgba(30, 32, 48, 0.9);
-      border: 1.5px solid rgba(189, 147, 249, 0.72);
-      border-radius: 11px;
-      overflow: hidden;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+    .brew-cmd:hover .brew-copy-icon {
+      color: var(--ink);
+      background: rgba(255,255,255,0.06);
     }
-    .mini-pin-body {
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    .brew-cmd.copied {
+      border-color: rgba(52, 199, 89, 0.45);
     }
-    .mini-pin-bar {
-      height: 26px;
-      padding: 0 10px;
-      background: rgba(20, 22, 30, 0.95);
-      border-top: 1px solid rgba(255,255,255,0.08);
+    .brew-cmd.copied .brew-copy-icon { color: var(--green); }
+    /* =========================================================================
+       INTERACTIVE TRI CANVAS (1:1 Primary Bar ON TOP + Secondary Sub-Bar BELOW)
+       ========================================================================= */
+    .stage-wrap {
+      margin: 0 0 72px;
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      background: #090a0d;
+      overflow: visible;
+    }
+    .stage-bar {
+      position: relative;
+      z-index: 45;
+      height: 38px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--line);
+      border-radius: 11px 11px 0 0;
+      background: var(--surface);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       font-family: var(--mono);
-      font-size: 10.5px;
-      color: #a0a6b8;
+      font-size: 11px;
+      color: var(--ink-2);
+    }
+    .stage-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .stage-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .stage-controls::-webkit-scrollbar { display: none; }
+    .ctl-btn {
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--mono);
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .ctl-btn:hover { color: var(--ink); }
+    .ctl-btn.active {
+      background: rgba(255,255,255,0.08);
+      border-color: var(--line-strong);
+      color: var(--ink);
+    }
+    /* Theme picker: dock-styled menu (placed outside overflow-x container so it never clips) */
+    .theme-picker { position: relative; display: inline-flex; flex-shrink: 0; }
+    .theme-trigger { display: inline-flex; align-items: center; gap: 6px; }
+    .theme-trigger[aria-expanded="true"] { background: rgba(255,255,255,0.08); border-color: var(--line-strong); color: var(--ink); }
+    .theme-trigger:focus { outline: none; }
+    .theme-trigger:focus-visible { border-color: var(--line-strong); }
+    .theme-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--dock-accent);
+      box-shadow: 0 0 0 1.5px rgba(255,255,255,0.14);
+      flex-shrink: 0;
+      transition: background 0.14s;
+    }
+    .theme-caret { opacity: 0.6; transition: transform 0.16s; }
+    .theme-trigger[aria-expanded="true"] .theme-caret { transform: rotate(180deg); }
+    .theme-menu {
+      position: absolute; top: calc(100% + 6px); right: 0; z-index: 80;
+      min-width: 162px; padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--dock-border);
+      background: var(--dock-bg);
+      box-shadow: 0 14px 34px rgba(0,0,0,0.52);
+      display: none;
+    }
+    .theme-menu.open { display: block; }
+    .theme-menu button {
+      display: flex; align-items: center; gap: 9px;
+      width: 100%; height: 28px; padding: 0 8px;
+      border: 0; border-radius: 5px;
+      background: transparent; color: var(--dock-ink);
+      font-family: var(--mono); font-size: 11.5px; text-align: left;
+      cursor: pointer;
+    }
+    .theme-menu button:hover { background: var(--dock-subtle); }
+    .theme-menu button:focus { outline: none; }
+    .theme-menu button .theme-dot { box-shadow: none; }
+    .theme-menu button .theme-check { margin-left: auto; opacity: 0; color: var(--dock-accent); }
+    .theme-menu button[aria-checked="true"] { background: var(--dock-accent-soft); font-weight: 600; }
+    .theme-menu button[aria-checked="true"] .theme-check { opacity: 1; }
+
+    .viewport {
+      position: relative;
+      height: 590px;
+      background: #0d0f14;
+      border-radius: 0 0 11px 11px;
+      user-select: none;
+      overflow: hidden;
+    }
+    #triCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
     }
 
-    /* Interactive Dock under stage */
-    .dock-stack {
+    /* Selection Size Pill */
+    .sel-pill {
       position: absolute;
-      right: 28px;
-      bottom: 14px;
+      padding: 3px 9px;
+      border-radius: 5px;
+      background: rgba(16, 18, 24, 0.9);
+      border: 1px solid var(--line-strong);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Corner Radius Handle */
+    .corner-handle {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid var(--dock-accent);
+      cursor: nwse-resize;
+      z-index: 12;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+      transform: translate(-50%, -50%);
+    }
+
+    /* Live Pixel Color Picker Magnifier */
+    .magnifier {
+      position: absolute;
+      width: 124px;
+      padding: 7px;
+      border-radius: 9px;
+      background: rgba(16, 18, 24, 0.94);
+      border: 1px solid var(--line-strong);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.5);
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 44;
+      font-family: var(--mono);
+      font-size: 10px;
+    }
+    .magnifier.open { display: flex; }
+    .mag-grid {
+      width: 108px;
+      height: 76px;
+      border-radius: 5px;
+      border: 1px solid var(--line);
+      overflow: hidden;
+      display: block;
+    }
+    .mag-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .mag-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.28);
+      flex-shrink: 0;
+    }
+
+    /* Inline Text Input */
+    #inlineTextInput {
+      position: absolute;
+      display: none;
+      z-index: 25;
+      background: rgba(12, 14, 19, 0.78);
+      border: 1px dashed rgba(255,255,255,0.5);
+      border-radius: 4px;
+      padding: 2px 6px;
+      outline: none;
+      font-family: var(--sans);
+      font-weight: 600;
+      min-width: 96px;
+    }
+
+    /* REAL TRI DOCK CLUSTER: Primary Toolbar ON TOP, Secondary Sub-bar BELOW (right-aligned) */
+    .dock-cluster {
+      position: absolute;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
       gap: 6px;
+      z-index: 30;
     }
-    .mock-dock {
-      display: inline-flex;
+    .toolbar {
+      height: 44px;
+      padding: 0 7px;
+      border-radius: 10px;
+      background: var(--dock-bg);
+      border: 1px solid var(--dock-border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+      display: flex;
       align-items: center;
-      gap: 3px;
-      padding: 5px 6px;
-      border-radius: 11px;
-      background: var(--bg-dock);
-      border: 1px solid var(--border-strong);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
-      backdrop-filter: blur(12px);
+      gap: 2px;
     }
-    .dock-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
+    .tb-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 7.5px;
+      border: none;
+      background: transparent;
+      color: var(--dock-ink);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.12s, color 0.12s;
+    }
+    .tb-btn:hover { background: var(--dock-hover); }
+    .tb-btn.active {
+      background: var(--dock-accent-soft);
+      color: var(--dock-accent);
+    }
+    .tb-btn:disabled { opacity: 0.34; cursor: default; }
+    .tb-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--dock-hair);
+      margin: 0 4px;
+      flex-shrink: 0;
+    }
+    .tb-copy {
+      width: 40px;
+      height: 34px;
+      margin-left: 2px;
+      border-radius: 7.5px;
+      border: none;
+      background: var(--dock-cta-bg);
+      color: var(--dock-cta-ink);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .tb-copy:hover { opacity: 0.92; }
+
+    /* Conditional Secondary Sub-Bar (BELOW Primary Toolbar) */
+    .subbar-wrap {
+      position: relative;
+      display: none;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .subbar-wrap.open { display: flex; }
+    .subbar {
+      height: 34px;
+      padding: 0 9px;
+      border-radius: 10px;
+      background: var(--dock-bg);
+      border: 1px solid var(--dock-border);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--dock-ink);
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .sub-btn {
+      width: 24px;
+      height: 22px;
+      border-radius: 6px;
       border: 1px solid transparent;
       background: transparent;
-      color: var(--ink);
-      font-size: 13px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.15s, border-color 0.15s, transform 0.12s;
-    }
-    .dock-btn:hover { background: rgba(255,255,255,0.08); }
-    .dock-btn.active {
-      background: var(--accent-soft);
-      border-color: var(--accent-border);
-      color: var(--accent);
-    }
-    .dock-btn.cta {
-      width: 34px;
-      background: var(--accent);
-      color: #fff;
-      margin-left: 3px;
-    }
-    .dock-sep {
-      width: 1px;
-      height: 16px;
-      background: var(--border-strong);
-      margin: 0 4px;
-    }
-    .mock-subbar {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      height: 32px;
-      padding: 0 10px;
-      border-radius: 9px;
-      background: var(--bg-dock);
-      border: 1px solid var(--border-strong);
-      font-size: 11.5px;
-      color: var(--ink-2);
-      font-family: var(--mono);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34);
-    }
-    .swatch-dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 99px;
-      display: inline-block;
-      border: 1.5px solid rgba(255,255,255,0.45);
-    }
-
-    /* Section Headings */
-    section { padding: 72px 0; }
-    .section-head {
-      text-align: center;
-      max-width: 640px;
-      margin: 0 auto 44px;
-    }
-    .eyebrow {
-      font-family: var(--mono);
-      font-size: 11.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--accent);
-      margin-bottom: 10px;
-    }
-    h2 {
-      font-size: clamp(26px, 4vw, 38px);
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      margin-bottom: 10px;
-    }
-    .section-sub { color: var(--ink-2); font-size: 15px; }
-
-    /* Bento Grid */
-    .bento {
+      color: var(--dock-ink);
       display: grid;
-      grid-template-columns: repeat(12, 1fr);
-      gap: 16px;
+      place-items: center;
+      cursor: pointer;
     }
-    .card {
-      grid-column: span 4;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      transition: transform 0.2s ease, border-color 0.2s ease;
+    .sub-btn:hover { background: var(--dock-hover); }
+    .sub-btn.active {
+      background: var(--dock-accent-soft);
+      border-color: var(--dock-accent-border);
+      color: var(--dock-accent);
     }
-    .card:hover {
-      transform: translateY(-2px);
-      border-color: var(--border-strong);
+    .sub-text-btn {
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--dock-ink);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
     }
-    .card.span-6 { grid-column: span 6; }
-    .card-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-      margin-bottom: 4px;
+    .sub-text-btn:hover { background: var(--dock-hover); }
+    .sub-text-btn.active {
+      background: var(--dock-accent-soft);
+      border-color: var(--dock-accent-border);
+      color: var(--dock-accent);
     }
-    .card h3 {
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.015em;
+    .sub-sep { width: 1px; height: 16px; background: var(--dock-hair); margin: 0 2px; }
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
     }
-    .card p { font-size: 13.5px; color: var(--ink-2); line-height: 1.6; }
-    .tag-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: auto;
-      padding-top: 8px;
+    .swatch-box {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      border: none;
+      background: transparent;
     }
-    .tag {
+    .swatch-box.active { background: var(--dock-hover); }
+    .swatch-box.active .swatch { border-color: var(--dock-ink); }
+    .sub-slider { width: 74px; accent-color: var(--dock-accent); cursor: pointer; }
+    .sub-slider-sm { width: 54px; accent-color: var(--dock-accent); cursor: pointer; }
+    .sub-val { width: 26px; text-align: right; font-size: 10.5px; font-weight: 600; color: var(--dock-ink); }
+    .emoji-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 14px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .emoji-btn.active {
+      background: var(--dock-accent-soft);
+      border-color: var(--dock-accent-border);
+    }
+    .num-trigger {
+      width: 68px;
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 6px;
+      border: 1px solid var(--dock-hair);
+      background: var(--dock-subtle);
+      color: var(--dock-ink);
       font-family: var(--mono);
       font-size: 10.5px;
       font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      color: var(--ink-2);
-    }
-
-    /* Comparison table */
-    .compare-wrap {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      overflow: hidden;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13.5px;
-    }
-    th, td {
-      padding: 14px 18px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-    }
-    th {
-      font-family: var(--mono);
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--ink-2);
-      background: color-mix(in srgb, var(--bg-elev) 70%, transparent);
-    }
-    th.koma-col, td.koma-col {
-      background: color-mix(in srgb, var(--accent) 8%, transparent);
-      font-weight: 600;
-      color: var(--ink);
-    }
-    tr:last-child td { border-bottom: none; }
-    .yes { color: var(--green); font-weight: 700; }
-    .no { color: var(--ink-3); }
-
-    /* Footer CTA */
-    .footer-cta {
-      text-align: center;
-      padding: 56px 28px;
-      border-radius: 22px;
-      background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 14%, var(--bg-card)), var(--bg-card));
-      border: 1px solid var(--border-strong);
-      margin-bottom: 48px;
-    }
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 28px 0 40px;
       display: flex;
+      align-items: center;
       justify-content: space-between;
+      cursor: pointer;
+    }
+
+    /* Number Style Dropdown */
+    .num-menu {
+      position: absolute;
+      top: 38px;
+      left: 0;
+      width: 100px;
+      padding: 4px;
+      border-radius: 9px;
+      background: var(--dock-bg);
+      border: 1px solid var(--dock-border);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.42);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 45;
+    }
+    .num-menu.open { display: flex; }
+    .num-opt {
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--dock-ink);
+      font-family: var(--mono);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .num-opt:hover { background: var(--dock-hover); }
+    .num-opt.active { background: var(--dock-accent-soft); color: var(--dock-accent); }
+
+    /* Categorized Emoji Picker Popover */
+    .emoji-popover {
+      position: absolute;
+      bottom: 40px;
+      left: 0;
+      width: 268px;
+      padding: 8px;
+      border-radius: 10px;
+      background: var(--dock-bg);
+      border: 1px solid var(--dock-border);
+      box-shadow: 0 14px 36px rgba(0,0,0,0.52);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 46;
+    }
+    .emoji-popover.open { display: flex; }
+    .emoji-cats {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--dock-hair);
+      padding-bottom: 4px;
+    }
+    .emoji-cat-btn {
+      width: 28px; height: 22px; border-radius: 5px; border: none;
+      background: transparent; cursor: pointer; font-size: 13px;
+    }
+    .emoji-cat-btn.active { background: var(--dock-accent-soft); }
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 2px;
+      max-height: 112px;
+      overflow-y: auto;
+    }
+
+    /* Minimal Red-Dot GIF Capsule */
+    .gif-capsule {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      height: 34px;
+      padding: 0 12px 0 8px;
+      border-radius: 99px;
+      background: var(--dock-bg);
+      border: 1px solid var(--dock-border);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      gap: 9px;
+      z-index: 35;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+    .gif-capsule.open { display: flex; }
+    .gif-stop-dot {
+      width: 20px; height: 20px; border-radius: 50%;
+      border: 1.5px solid rgba(255,255,255,0.22);
+      background: transparent; display: grid; place-items: center; cursor: pointer;
+    }
+    .gif-stop-dot::after {
+      content: ""; width: 9px; height: 9px; border-radius: 50%;
+      background: var(--red); animation: recPulse 1s infinite ease-in-out;
+    }
+    @keyframes recPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    /* Scroll Preview Strip */
+    .scroll-preview {
+      position: absolute;
+      top: 40px; right: 16px; width: 148px; bottom: 112px;
+      border-radius: 10px;
+      background: var(--dock-bg);
+      border: 1px solid var(--dock-border);
+      padding: 10px;
+      display: none; flex-direction: column; gap: 8px;
+      z-index: 32; font-family: var(--mono); font-size: 10.5px;
+    }
+    .scroll-preview.open { display: flex; }
+    .scroll-strip-box {
+      flex: 1; border-radius: 6px; background: #0c0d12;
+      border: 1px solid var(--dock-hair); overflow-y: auto;
+      padding: 6px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .scroll-seg {
+      padding: 5px 6px; border-radius: 4px; background: #171a24;
+      border-left: 2px solid var(--accent); font-size: 9.5px; color: var(--ink-2);
+    }
+
+    /* Multi-QR Clickable 1 / 2 Badges */
+    .qr-badge {
+      position: absolute;
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--accent); color: #fff; border: 2px solid #fff;
+      font-family: var(--mono); font-size: 12px; font-weight: 700;
+      display: none; place-items: center; cursor: pointer; z-index: 28;
+      box-shadow: 0 6px 18px rgba(10,132,255,0.55);
+      transform: translate(-50%, -50%);
+    }
+    .qr-badge.open { display: grid; }
+
+    /* Offline OCR Sheet */
+    .ocr-sheet {
+      position: absolute;
+      top: 42px; right: 16px; width: 286px;
+      border-radius: 10px; background: var(--dock-bg);
+      border: 1px solid var(--dock-border);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.52);
+      padding: 12px; display: none; flex-direction: column; gap: 8px; z-index: 36;
+    }
+    .ocr-sheet.open { display: flex; }
+    .ocr-text {
+      font-family: var(--mono); font-size: 11px; line-height: 1.55;
+      color: var(--dock-ink); background: rgba(0,0,0,0.28);
+      border: 1px solid var(--dock-hair); border-radius: 6px; padding: 8px;
+      white-space: pre-wrap;
+    }
+
+    /* =========================================================================
+       1:1 REAL SCHEME 1A PIN WINDOW (PinWindow.tsx):
+       - Exact scaled rounded corners (zero gap)
+       - Wheel / trackpad pinch zoom (25%..300%) + transient top-right zoom badge
+       - Double-click anywhere to close
+       - Hover-reveal floating translucent capsule: [opacity icon][slider][100%] | [copy][close]
+       ========================================================================= */
+    .pin-floating {
+      position: absolute;
+      top: 48px;
+      left: 48px;
+      background: transparent;
+      box-shadow: 0 22px 54px rgba(0,0,0,0.62);
+      overflow: hidden;
+      display: none;
+      z-index: 42;
+      cursor: grab;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .pin-floating.open { display: block; }
+    .pin-floating:active { cursor: grabbing; }
+    .pin-img-wrap {
+      width: 100%;
+      height: 100%;
+      transition: opacity 0.1s;
+    }
+    .pin-img-wrap img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .pin-ring {
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(128, 134, 150, 0.28);
+      pointer-events: none;
+      transition: border-color 0.14s, border-width 0.14s;
+    }
+    .pin-floating:hover .pin-ring {
+      border-width: 1.5px;
+      border-color: var(--dock-accent);
+    }
+    .pin-zoom-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(22, 24, 31, 0.86);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #f5f5f7;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s;
+    }
+    .pin-zoom-badge.show { opacity: 1; }
+    .pin-float-hud {
+      position: absolute;
+      left: 50%;
+      bottom: 8px;
+      transform: translateX(-50%);
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 99px;
+      background: var(--dock-bg);
+      border: 1px solid var(--dock-border);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--dock-muted);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s;
+      white-space: nowrap;
+    }
+    .pin-floating:hover .pin-float-hud {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .pin-hud-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 99px;
+      border: none;
+      background: transparent;
+      color: var(--dock-ink);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .pin-hud-btn:hover { background: var(--dock-hover); }
+
+    /* Live History Drawer + Left Aligned Preview */
+    .hist-drawer {
+      position: absolute; top: 42px; right: 16px; width: 266px;
+      border-radius: 12px; background: var(--dock-bg);
+      border: 1px solid var(--dock-border);
+      box-shadow: 0 18px 46px rgba(0,0,0,0.55);
+      padding: 10px; display: none; flex-direction: column; gap: 6px; z-index: 38;
+    }
+    .hist-drawer.open { display: flex; }
+    .hist-row {
+      display: flex; align-items: center; gap: 8px; padding: 6px;
+      border-radius: 7px; border: 1px solid transparent; cursor: pointer;
+    }
+    .hist-row:hover { background: var(--dock-hover); border-color: var(--dock-hair); }
+    .hist-row img { width: 52px; height: 34px; object-fit: cover; border-radius: 4px; background: #000; }
+    .hist-left-preview {
+      position: absolute; right: 292px; width: 210px; padding: 8px;
+      border-radius: 10px; background: var(--dock-bg);
+      border: 1px solid var(--dock-border);
+      box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+      display: none; z-index: 37; pointer-events: none;
+    }
+    .hist-left-preview.open { display: block; }
+    .hist-left-preview img { width: 100%; border-radius: 6px; display: block; }
+
+    /* Toast */
+    .toast {
+      position: absolute; top: 44px; left: 50%; transform: translateX(-50%);
+      padding: 6px 12px; border-radius: 6px;
+      background: rgba(16, 18, 24, 0.94); border: 1px solid var(--line-strong);
+      font-family: var(--mono); font-size: 11.5px; color: var(--ink);
+      opacity: 0; pointer-events: none; transition: opacity 0.16s; z-index: 48;
+    }
+    .toast.show { opacity: 1; }
+
+    /* =========================================================================
+       PRODUCT INTRODUCTION & DAILY WORKFLOW EXPERIENCE
+       ========================================================================= */
+    .intro-section {
+      padding: 56px 0;
+      border-top: 1px solid var(--line);
+    }
+    .intro-header { margin-bottom: 34px; }
+    .intro-header h2 {
+      font-size: 26px;
+      font-weight: 680;
+      letter-spacing: -0.025em;
+      margin-bottom: 6px;
+    }
+    .intro-header p { font-size: 14.5px; color: var(--ink-2); }
+
+    .pillar-list { display: flex; flex-direction: column; }
+    .pillar {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 36px;
+      padding: 28px 0;
+      border-top: 1px solid var(--line);
+      align-items: start;
+    }
+    .pillar:last-child { border-bottom: 1px solid var(--line); }
+    .pillar-title h3 { font-size: 17px; font-weight: 650; margin-bottom: 4px; }
+    .pillar-title span { font-size: 12.5px; color: var(--ink-3); }
+    .pillar-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px 28px;
+    }
+    .feat-point h4 { font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+    .feat-point p { font-size: 13.5px; color: var(--ink-2); line-height: 1.65; }
+
+    /* Everyday Workflow Scenarios (replaces competitor table & shortcut list) */
+    .scenarios {
+      padding: 52px 0;
+      border-top: 1px solid var(--line);
+    }
+    .scenarios h2 {
+      font-size: 22px;
+      font-weight: 680;
+      letter-spacing: -0.02em;
+      margin-bottom: 24px;
+    }
+    .sc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    .sc-item {
+      padding: 22px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .sc-item h3 { font-size: 15px; font-weight: 650; margin-bottom: 8px; }
+    .sc-item p { font-size: 13.5px; color: var(--ink-2); line-height: 1.65; }
+
+    /* Concise Smart Platform Download Footer */
+    .download-box {
+      padding: 54px 0 46px;
+      border-top: 1px solid var(--line);
+      text-align: center;
+    }
+    .download-box h2 {
+      font-size: 24px;
+      font-weight: 680;
+      letter-spacing: -0.025em;
+      margin-bottom: 8px;
+    }
+    .download-box p {
+      font-size: 14px;
+      color: var(--ink-2);
+      margin-bottom: 22px;
+    }
+    .dl-main-row {
+      display: flex;
+      justify-content: center;
       align-items: center;
       flex-wrap: wrap;
-      gap: 12px;
-      font-size: 12.5px;
-      color: var(--ink-3);
-      font-family: var(--mono);
+      gap: 10px;
+      margin-bottom: 14px;
     }
+    .dl-alt-links {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-3);
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .dl-alt-links a { color: var(--ink-2); text-decoration: none; }
+    .dl-alt-links a:hover { color: var(--ink); text-decoration: underline; }
 
-    /* Bilingual toggle visibility */
-    html[data-lang="zh"] .en { display: none !important; }
-    html[data-lang="en"] .zh { display: none !important; }
+    footer {
+      padding: 20px 0 36px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
+    footer a { color: var(--ink-2); text-decoration: none; }
+    footer a:hover { color: var(--ink); }
 
     @media (max-width: 860px) {
-      .code-grid { grid-template-columns: 1fr; }
-      .card, .card.span-6 { grid-column: span 12; }
-      .nav-links { display: none; }
-      .dock-stack { position: static; margin-top: 16px; align-items: center; }
-      .stage-wrap { padding: 18px; }
+      .pillar, .pillar-body, .sc-grid { grid-template-columns: 1fr; }
+      .viewport { height: 520px; }
     }
   </style>
 </head>
 <body>
-  <div class="bg-grid"></div>
-
-  <nav>
-    <div class="container nav-inner">
+  <header>
+    <div class="wrap nav">
       <a class="brand" href="#">
-        <!-- Official TRI Set 01 + Viewfinder Logo -->
-        <svg class="brand-icon" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="kbg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#2c2d3d"/>
-              <stop offset="100%" stop-color="#191a24"/>
-            </linearGradient>
-          </defs>
-          <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#kbg)" stroke="rgba(189,147,249,0.34)" stroke-width="2.5"/>
-          <g fill="none" stroke="#bd93f9" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.88">
-            <path d="M 24 44 L 24 30 Q 24 24 30 24 L 44 24"/>
-            <path d="M 84 24 L 98 24 Q 104 24 104 30 L 104 44"/>
-            <path d="M 104 84 L 104 98 Q 104 104 98 104 L 84 104"/>
-            <path d="M 44 104 L 30 104 Q 24 104 24 98 L 24 84"/>
-          </g>
-          <polygon points="64,34 75.5,54 52.5,54" fill="rgba(80,250,123,0.16)" stroke="#50fa7b" stroke-width="5.2" stroke-linejoin="round"/>
-          <rect x="36.5" y="68.5" width="21" height="21" rx="4.2" fill="rgba(255,121,198,0.16)" stroke="#ff79c6" stroke-width="5.2"/>
-          <circle cx="81" cy="79" r="10.8" fill="rgba(139,233,253,0.16)" stroke="#8be9fd" stroke-width="5.2"/>
+        <svg width="26" height="26" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="116" height="116" rx="28" fill="#181a24" stroke="rgba(189,147,249,0.45)" stroke-width="2"/>
+          <path d="M14 35 V23 Q14 14 23 14 H35 M85 14 H97 Q106 14 106 23 V35 M106 85 V97 Q106 106 97 106 H85 M35 106 H23 Q14 106 14 97 V85" fill="none" stroke="#bd93f9" stroke-width="5.2" stroke-linecap="round"/>
+          <path d="M60 29.8 L71.4 49.4 H48.6 Z" fill="rgba(80,250,123,0.24)" stroke="#50fa7b" stroke-width="4.8" stroke-linejoin="round"/>
+          <rect x="30.3" y="68.3" width="18.4" height="18.4" rx="4" fill="rgba(255,121,198,0.24)" stroke="#ff79c6" stroke-width="4.8"/>
+          <circle cx="80.5" cy="77.5" r="9.6" fill="rgba(139,233,253,0.24)" stroke="#8be9fd" stroke-width="4.8"/>
         </svg>
-        <span>TRI</span>
+        <span class="brand-name">TRI</span>
+        <span class="brand-ver">v1.1.0</span>
       </a>
-
-      <div class="nav-links">
-        <a href="#features"><span class="zh">核心亮点</span><span class="en">Features</span></a>
-        <a href="#compare"><span class="zh">对比优势</span><span class="en">Compare</span></a>
-        <a href="#download"><span class="zh">下载</span><span class="en">Download</span></a>
-      </div>
-
-      <div class="nav-actions">
-        <button class="pill-btn" id="langToggle" title="Switch language">EN</button>
-        <button class="pill-btn" id="themeToggle" title="Switch theme">☀︎</button>
-        <a class="cta-btn" href="#download">
-          <span class="zh">免费下载</span>
-          <span class="en">Download</span>
+      <div class="nav-right">
+        <button class="nav-btn" id="langToggle">EN</button>
+        <a class="nav-btn" href="https://github.com/vinono/tri" target="_blank" rel="noopener">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5z"/></svg>
+          GitHub
         </a>
       </div>
     </div>
-  </nav>
+  </header>
 
-  <main class="container">
-    <!-- Hero -->
+  <main class="wrap">
+    <!-- Hero + Smart Platform One-Click Download -->
     <section class="hero">
-      <div class="badge">
-        <span class="badge-dot"></span>
-        <span>v1.1.0 · Rust Native Engine · Zero Electron Bloat</span>
-      </div>
-
       <h1>
-        <span class="zh"><span class="gradient-text">每一帧，都精准利落。</span></span>
-        <span class="en"><span class="gradient-text">Frame every pixel. Zero clutter.</span></span>
+        <span class="zh">轻量、原生的三端截图工具</span>
+        <span class="en">Native screenshot studio for three OSes</span>
       </h1>
-
       <p class="hero-sub">
-        <span class="zh">
-          TRI 是为工程师与设计师打造的原生跨平台截图工作室。集窗口吸附、实时圆角、双向长截图预览、异步 GIF 录屏、离线 OCR / 多二维码识别与手势贴图于一身——快到像系统自带，轻到毫无打扰。
-        </span>
-        <span class="en">
-          TRI is a native Rust-powered screenshot, scrolling capture, and GIF studio crafted for developers and designers. Instant window snap, direct corner radius, bidirectional scroll stitching, offline OCR & multi-QR, and pinch-to-zoom Pin — zero cloud, zero lag.
-        </span>
+        <span class="zh">用 Rust 与 NSH 直接驱动系统原生窗口。15 MB 安装包、41 MB 常驻内存，集窗口吸附、实时圆角、双向长截图、15fps GIF、离线 OCR / 多二维码与无框贴图于一身。</span>
+        <span class="en">Powered by Rust &amp; NSH native windows. 15 MB installer, 41 MB idle RAM — window snap, live rounded corners, bidirectional scroll stitch, 15fps GIF, offline OCR/QR, and floating pins.</span>
       </p>
-
-      <div class="hero-cta-row">
-        <a class="cta-btn cta-lg" href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-macos-arm64.dmg">
-          <span class="zh">下载 TRI v1.1.0 (macOS)</span>
-          <span class="en">Download TRI v1.1.0 (macOS)</span>
+      <div class="hero-dl-row">
+        <a class="btn-primary" id="heroSmartDl" href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-macos-arm64.dmg">
+          <span id="heroSmartDlLabel">一键下载 macOS 版 (.dmg · 15 MB)</span>
         </a>
-        <a class="ghost-lg" href="#features">
-          <span class="zh">探索 8 大亮点 →</span>
-          <span class="en">Explore 8 Highlights →</span>
+        <a class="btn-secondary" href="https://github.com/vinono/tri" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5z"/></svg>
+          <span>GitHub</span>
         </a>
       </div>
+      <div class="brew-row" id="heroBrewRow">
+        <button class="brew-cmd" type="button" data-copy-cmd="brew install --cask vinono/tap/tri" aria-label="Copy Homebrew install command">
+          <span class="brew-prompt">$</span>
+          <code>brew install --cask vinono/tap/tri</code>
+          <span class="brew-copy-icon" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M15.2 7.6V3.6H3.6V15.2H7.6"/><rect x="8.8" y="8.8" width="11.6" height="11.6"/></svg>
+          </span>
+        </button>
+      </div>
+    </section>
 
-      <div class="platform-note">
-        macOS (Apple Silicon) · Windows (x64) · Linux (.deb / .tar.gz) · 15 MB · ⌘ ⇧ A / Ctrl+Shift+A
+    <!-- FIRST-SCREEN REAL INTERACTIVE TRI STAGE -->
+    <section class="stage-wrap">
+      <div class="stage-bar">
+        <span id="statusReadout">VS Code · 780 × 356 · R 16</span>
+        <div class="stage-bar-right">
+          <div class="stage-controls">
+            <button class="ctl-btn active" id="btnSnapWin"><span class="zh">窗口吸附</span><span class="en">Window</span></button>
+            <button class="ctl-btn" id="btnSnapFull"><span class="zh">全屏</span><span class="en">Full</span></button>
+            <button class="ctl-btn" id="btnMagToggle"><span class="zh">放大镜取色</span><span class="en">Magnifier</span></button>
+            <button class="ctl-btn" id="btnHistoryToggle"><span class="zh">最近历史</span><span class="en">History</span></button>
+            <button class="ctl-btn" id="btnClearAll"><span class="zh">清空标注</span><span class="en">Clear</span></button>
+          </div>
+          <div class="theme-picker" id="dockThemePicker">
+            <button class="ctl-btn theme-trigger" id="dockThemeTrigger" aria-haspopup="menu" aria-expanded="false" aria-label="Theme">
+              <span class="theme-dot" id="dockThemeDot"></span>
+              <span id="dockThemeName">Classic</span>
+              <svg class="theme-caret" width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="theme-menu" id="dockThemeMenu" role="menu"></div>
+          </div>
+        </div>
       </div>
 
-      <!-- Interactive Stage Mockup -->
-      <div class="stage-wrap">
-        <div class="size-pill">
-          <span class="corner">⌜</span>
-          <span class="zh">VS Code · 1280 × 720 · 圆角 16</span>
-          <span class="en">VS Code · 1280 × 720 · R 16</span>
-          <span class="corner">⌟</span>
+      <div class="viewport" id="viewport">
+        <canvas id="triCanvas"></canvas>
+
+        <div class="sel-pill" id="selPill">VS Code · 780 × 356 · R 16</div>
+        <div class="corner-handle" id="cornerHandle" title="拖拽调节圆角半径"></div>
+        <input id="inlineTextInput" type="text" placeholder="输入文字，回车确认" />
+
+        <!-- Live Pixel Magnifier (toggleable or hold Alt) -->
+        <div class="magnifier" id="magnifier">
+          <canvas class="mag-grid" id="magCanvas" width="108" height="76"></canvas>
+          <div class="mag-meta">
+            <span class="mag-swatch" id="magSwatch"></span>
+            <span id="magText">#161922</span>
+          </div>
+          <div style="color:var(--ink-3);font-size:9.5px;">C Copy · Tab HEX/RGB</div>
         </div>
 
-        <div class="capture-frame">
-          <span class="corner-dot cd-tl"></span>
-          <span class="corner-dot cd-tr"></span>
-          <span class="corner-dot cd-bl"></span>
-          <span class="corner-dot cd-br"></span>
+        <!-- Multi-QR Clickable Badges -->
+        <button class="qr-badge" id="qrBadge1" data-url="https://vinono.github.io/tri/">1</button>
+        <button class="qr-badge" id="qrBadge2" data-url="https://github.com/vinono/tri/releases/tag/v1.1.0">2</button>
 
-          <div class="mock-topbar">
-            <div class="dots">
-              <i style="background:#ff5f56"></i>
-              <i style="background:#ffbd2e"></i>
-              <i style="background:#27c93f"></i>
+        <!-- Scroll Capture Preview Strip -->
+        <div class="scroll-preview" id="scrollPreview">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="color:#fff;font-weight:600;"><span class="zh">长图预览</span><span class="en">Scroll</span></span>
+            <span id="scrollMeta" style="color:var(--ink-2);">1 段</span>
+          </div>
+          <div class="scroll-strip-box" id="scrollStripBox">
+            <div class="scroll-seg">Frame 01 · Base</div>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <button class="nav-btn" id="btnScrollAdd" style="flex:1;justify-content:center;height:24px;padding:0;">+ <span class="zh">滚一段</span><span class="en">Stitch</span></button>
+            <button class="btn-primary" id="btnScrollDone" style="height:24px;padding:0 8px;font-size:11px;border-radius:5px;"><span class="zh">完成</span><span class="en">Done</span></button>
+          </div>
+        </div>
+
+        <!-- Minimal Single Red-Dot GIF Capsule -->
+        <div class="gif-capsule" id="gifCapsule">
+          <button class="gif-stop-dot" id="btnGifStop" title="点击结束录制"></button>
+          <span id="gifTimer">00:00</span>
+          <span style="color:var(--ink-3);">15fps</span>
+        </div>
+
+        <!-- Offline OCR Result Sheet -->
+        <div class="ocr-sheet" id="ocrSheet">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;">
+            <span><span class="zh">离线 OCR 识别结果</span><span class="en">Offline OCR</span> · 16ms</span>
+            <button class="ctl-btn" id="btnOcrClose">✕</button>
+          </div>
+          <div class="ocr-text" id="ocrText">pub fn stitch_frame(acc: &amp;mut RgbaImage, next: &amp;RgbaImage)
+TRI_TOKEN = tri_live_98a4f2c1e70b
+15 MB .dmg · 41 MB RSS · 36/36 CI Green</div>
+          <button class="btn-primary" id="btnOcrCopy" style="height:30px;justify-content:center;font-size:12px;"><span class="zh">复制文字并关闭</span><span class="en">Copy &amp; Close</span></button>
+        </div>
+
+        <!-- 1:1 REAL SCHEME 1A FLOATING PIN WINDOW (exact rounded corners + zoom + hover capsule + copy + double-click close) -->
+        <div class="pin-floating" id="pinFloating" title="拖拽移动 · 滚轮/双指/⌘± 缩放 · ⌘0 复位 · 双击关闭">
+          <div class="pin-img-wrap" id="pinImgWrap">
+            <img id="pinImg" alt="Pinned capture" />
+          </div>
+          <div class="pin-ring" id="pinRing"></div>
+          <div class="pin-zoom-badge" id="pinZoomBadge">100%</div>
+          <div class="pin-float-hud" id="pinHud">
+            <span id="pinOpIcon" style="display:inline-flex;"></span>
+            <input type="range" id="pinOpacity" min="20" max="100" step="5" value="100" style="width:66px;accent-color:var(--dock-accent);cursor:pointer;" />
+            <span id="pinOpText" style="width:30px;">100%</span>
+            <span id="pinHudSep" style="width:1px;height:12px;background:var(--dock-hair);"></span>
+            <button class="pin-hud-btn" id="btnPinCopy" title="复制贴图"></button>
+            <button class="pin-hud-btn" id="btnPinClose" title="关闭贴图"></button>
+          </div>
+        </div>
+
+        <!-- Live History Drawer + Left Aligned Preview -->
+        <div class="hist-left-preview" id="histLeftPreview">
+          <img id="histPrevImg" alt="History preview" />
+          <div id="histPrevCap" style="font-family:var(--mono);font-size:10px;color:var(--dock-muted);margin-top:6px;"></div>
+        </div>
+        <div class="hist-drawer" id="histDrawer">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px 6px;border-bottom:1px solid var(--dock-hair);font-size:12px;font-weight:600;">
+            <span><span class="zh">本地最近截图</span><span class="en">Recent History</span></span>
+            <button class="ctl-btn" id="btnHistClose">✕</button>
+          </div>
+          <div id="histList"></div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+
+        <!-- REAL 1:1 DOCK CLUSTER: Primary 16-button Toolbar ON TOP, Secondary Sub-bar BELOW -->
+        <div class="dock-cluster" id="dockCluster">
+          <div class="toolbar" id="toolbar" role="toolbar" aria-label="TRI Capture Toolbar"></div>
+          <div class="subbar-wrap" id="subbarWrap">
+            <div class="subbar" id="subbar"></div>
+            <div class="num-menu" id="numMenu"></div>
+            <div class="emoji-popover" id="emojiPopover">
+              <div class="emoji-cats" id="emojiCats"></div>
+              <div class="emoji-grid" id="emojiGrid"></div>
             </div>
-            <span style="font-family:var(--mono);font-size:11.5px;color:#8b96bd">tri-native/src/scroll.rs</span>
           </div>
+        </div>
+      </div>
 
-          <div class="code-grid">
-            <div class="code-block">
-              <span class="step-badge">1</span>
-              <div><span class="cm">// Constant-time scroll preview & 3-pass Gaussian blur</span></div>
-              <div><span class="kw">pub fn</span> <span class="fn">capture_frame</span>(region: Rect) -&gt; Frame {</div>
-              <div>&nbsp;&nbsp;<span class="kw">let</span> token = <span class="secret-blur">sk_live_98a7c4e2f1</span>; <span class="cm">// Blur R=8</span></div>
-              <div>&nbsp;&nbsp;<span class="fn">stitch_bidirectional</span>(region, <span class="str">"fast-png"</span>)</div>
-              <div>}</div>
+    </section>
+
+    <!-- COMPLETE PRODUCT INTRODUCTION -->
+    <section class="intro-section" id="features">
+      <div class="intro-header">
+        <h2><span class="zh">一个工具，覆盖截图前后每一步</span><span class="en">Everything from capture to pin, in one native app</span></h2>
+        <p><span class="zh">所有处理均在本地完成，不上传云端、无需账号，轻量到常驻后台几乎感受不到存在。</span><span class="en">Runs 100% locally with zero cloud uploads or sign-in, light enough to stay in your menu bar all day.</span></p>
+      </div>
+
+      <div class="pillar-list">
+        <div class="pillar">
+          <div class="pillar-title">
+            <h3><span class="zh">精准取景与圆角</span><span class="en">Framing &amp; Corners</span></h3>
+            <span><span class="zh">快到无感的呼出体验</span><span class="en">Instant zero-flash capture</span></span>
+          </div>
+          <div class="pillar-body">
+            <div class="feat-point">
+              <h4><span class="zh">窗口吸附与一键全屏</span><span class="en">Window Snap &amp; Full Screen</span></h4>
+              <p><span class="zh">移动鼠标自动吸附任意窗口边界或空白桌面；无需手动拖框，随时一键全选整个屏幕进入标注或复制。</span><span class="en">Hover snaps cleanly to any window or empty desktop, or grab the entire screen in one press without manual dragging.</span></p>
             </div>
-
-            <div class="mini-pin-card">
-              <div class="mini-pin-body">
-                <div style="display:flex;justify-content:space-between;align-items:center">
-                  <span style="font-family:var(--mono);font-size:11px;color:#50fa7b;font-weight:700">● PINNED · GLASS</span>
-                  <span style="font-family:var(--mono);font-size:10.5px;background:rgba(10,132,255,0.22);color:#8be9fd;padding:2px 7px;border-radius:99px">125%</span>
-                </div>
-                <div style="font-size:12.5px;color:#cdd6f4">
-                  <span class="zh">双指捏合无级缩放 · 真透明穿透对照代码与设计稿</span>
-                  <span class="en">Two-finger trackpad pinch zoom · True see-through opacity</span>
-                </div>
-              </div>
-              <div class="mini-pin-bar">
-                <span>◐ ━━━━● 85%</span>
-                <span>❏ &nbsp;✕</span>
-              </div>
+            <div class="feat-point">
+              <h4><span class="zh">直接拖拽透明圆角 + 像素放大镜</span><span class="en">Direct Transparent Radius &amp; Picker</span></h4>
+              <p><span class="zh">拖动选区四角直接导出真透明圆角 PNG，并自动记住你上次的圆角与画笔偏好；自带放大镜实时读取 HEX / RGB 色值。</span><span class="en">Drag corners directly for alpha-transparent rounded PNGs with persisted prefs, plus a live HEX / RGB pixel magnifier.</span></p>
             </div>
           </div>
         </div>
 
-        <!-- Interactive V2 Dock -->
-        <div class="dock-stack">
-          <div class="mock-dock" id="demoDock">
-            <button class="dock-btn active" data-tool="shape" title="Shapes">△</button>
-            <button class="dock-btn" data-tool="mosaic" title="Mosaic / Blur">▦</button>
-            <button class="dock-btn" data-tool="number" title="Steps">①</button>
-            <button class="dock-btn" data-tool="emoji" title="Emoji">☺</button>
-            <span class="dock-sep"></span>
-            <button class="dock-btn" data-tool="scroll" title="Scroll">⇩</button>
-            <button class="dock-btn" data-tool="gif" title="GIF">⏺</button>
-            <button class="dock-btn" data-tool="ocr" title="OCR">⊞</button>
-            <button class="dock-btn cta" title="Copy">❏</button>
+        <div class="pillar">
+          <div class="pillar-title">
+            <h3><span class="zh">可二次编辑的标注系统</span><span class="en">Editable Annotations</span></h3>
+            <span><span class="zh">画完即选中，随时微调</span><span class="en">Auto-select &amp; live tuning</span></span>
           </div>
-          <div class="mock-subbar" id="demoSubbar"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Bento Highlights -->
-    <section id="features">
-      <div class="section-head">
-        <div class="eyebrow">Crafted Details</div>
-        <h2>
-          <span class="zh">8 个让你回不去的核心亮点</span>
-          <span class="en">8 Highlights Built for Flow</span>
-        </h2>
-        <p class="section-sub">
-          <span class="zh">每一项功能都在真实高频场景中打磨：零弹窗打扰、全参数记忆、原生 Rust 性能。</span>
-          <span class="en">Every tool refined for daily engineering & design speed — persisted preferences, zero jitter, native Rust speed.</span>
-        </p>
-      </div>
-
-      <div class="bento">
-        <div class="card span-6">
-          <div class="card-icon">⌜</div>
-          <h3>
-            <span class="zh">Figma 级拖拽圆角 × 全参数持久化记忆</span>
-            <span class="en">Figma-Style Corner Radius & Full Memory</span>
-          </h3>
-          <p>
-            <span class="zh">悬停窗口自动吸附，直接拖拽四角小圆点实时调节透明圆角（外部自动无缝压暗）。圆角、边框粗细、打码模式、色板与常用表情全部自动记住，下次截图即刻复用。</span>
-            <span class="en">Hover to snap windows and drag corner dots for true transparent rounded corners with seamless outer dimming. Every size, radius, color, and mode persists automatically.</span>
-          </p>
-          <div class="tag-row">
-            <span class="tag">Window Snap</span>
-            <span class="tag">True Alpha PNG</span>
-            <span class="tag">Auto-Persist</span>
+          <div class="pillar-body">
+            <div class="feat-point">
+              <h4><span class="zh">△ □ ○ 图形与聚光灯并集高亮</span><span class="en">△ □ ○ Shapes &amp; Union Spotlight</span></h4>
+              <p><span class="zh">任意标注画完自动进入选中态，调整粗细或换色实时生效，可随时拖动或删除；聚光灯支持三角形、矩形与圆形，多块叠加时交集始终 100% 透亮。</span><span class="en">Every stroke auto-selects for live width/color tweaks and repositioning; triangle, rect, and circle spotlights always keep intersections bright.</span></p>
+            </div>
+            <div class="feat-point">
+              <h4><span class="zh">马赛克 / 毛玻璃双模式 · 序号与全量表情</span><span class="en">Mosaic / Blur · Sequences &amp; Emojis</span></h4>
+              <p><span class="zh">打码支持像素马赛克与高斯毛玻璃两种模式并可独立调圆角；序号支持 123 / abc / ABC / ⅠⅡⅢ 四种体系；表情支持高频快捷与全分类面板。</span><span class="en">Switch pixelated mosaic or frosted blur with custom corner radius; 4 numbering systems and a full categorized Emoji picker.</span></p>
+            </div>
           </div>
         </div>
 
-        <div class="card span-6">
-          <div class="card-icon">⇩</div>
-          <h3>
-            <span class="zh">双向滚动长截图 × 右侧零卡顿实时预览</span>
-            <span class="en">Bidirectional Scroll & Real-Time Preview</span>
-          </h3>
-          <p>
-            <span class="zh">向上、向下滚动均可无缝拼接。后台 Rust 线程异步抓取 + 恒定耗时视口切片预览，即使 15,000px 超长文档也顺滑不掉帧。</span>
-            <span class="en">Scroll up or down seamlessly. Background Rust thread stitching with constant-time viewport slicing keeps live preview buttery-smooth even past 15,000px.</span>
-          </p>
-          <div class="tag-row">
-            <span class="tag">Up & Down Stitch</span>
-            <span class="tag">Async Rust Thread</span>
-            <span class="tag">Live Side Preview</span>
+        <div class="pillar">
+          <div class="pillar-title">
+            <h3><span class="zh">长截图、GIF 与离线识别</span><span class="en">Scroll, GIF &amp; Offline Vision</span></h3>
+            <span><span class="zh">Rust 原生加速，纯本地</span><span class="en">Rust native, 100% offline</span></span>
+          </div>
+          <div class="pillar-body">
+            <div class="feat-point">
+              <h4><span class="zh">双向防重长截图 + 15fps 单红点 GIF</span><span class="en">Bidirectional Scroll &amp; 15fps GIF</span></h4>
+              <p><span class="zh">高精度行梯度匹配算法支持向上、向下双向无缝拼接并杜绝重复帧，右侧实时预览长度；录屏仅留一颗红点悬浮胶囊，结束自动多核编码写入剪贴板。</span><span class="en">High-precision gradient matching stitches upward and downward without duplicate frames; single red-dot GIF capsule encodes straight to clipboard.</span></p>
+            </div>
+            <div class="feat-point">
+              <h4><span class="zh">离线 OCR 识字 + 多二维码编号点选</span><span class="en">Offline OCR &amp; Multi-QR Picker</span></h4>
+              <p><span class="zh">离线快速提取图片文字，复制文案后自动收起浮窗；同屏识别到多个二维码时直接标出 1 / 2 / 3，点哪个复制哪个链接。</span><span class="en">Fast local text recognition with auto-dismiss on copy; multiple QR codes get clickable 1 / 2 / 3 badges right on screen.</span></p>
+            </div>
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-icon">▦</div>
-          <h3>
-            <span class="zh">双模隐私打码 + 圆角</span>
-            <span class="en">Dual-Mode Mosaic & Blur</span>
-          </h3>
-          <p>
-            <span class="zh">一键切换像素马赛克或 3-Pass 高斯毛玻璃模糊，支持独立调节打码圆角与强度，导出保持 Retina 级锐利边界。</span>
-            <span class="en">Switch between crisp pixel mosaic and smooth 3-pass Gaussian blur with adjustable corner radius at full Retina resolution.</span>
-          </p>
-        </div>
-
-        <div class="card">
-          <div class="card-icon">⏺</div>
-          <h3>
-            <span class="zh">一键异步 GIF 录屏</span>
-            <span class="en">Instant Async GIF Recording</span>
-          </h3>
-          <p>
-            <span class="zh">独立全局录屏快捷键，32px 极简悬浮胶囊。停止瞬间立即解除红框并后台调色板优化编码，自动写入剪贴板零卡顿。</span>
-            <span class="en">Dedicated global hotkey and sleek 32px capsule. Stopping dismisses the frame instantly and encodes off the main thread straight to clipboard.</span>
-          </p>
-        </div>
-
-        <div class="card">
-          <div class="card-icon">⊞</div>
-          <h3>
-            <span class="zh">离线 OCR & 多二维码编号</span>
-            <span class="en">Offline OCR & Multi-QR</span>
-          </h3>
-          <p>
-            <span class="zh">100% 本地 Vision 引擎毫秒级识字。同屏出现多个二维码时自动贴上 1/2/3 编号徽章，按数字键或点击秒复制。</span>
-            <span class="en">100% local Vision OCR in milliseconds. Multiple QR codes in one frame get clickable 1/2/3 badges — press a number key to copy.</span>
-          </p>
-        </div>
-
-        <div class="card">
-          <div class="card-icon">📌</div>
-          <h3>
-            <span class="zh">玻璃态悬浮贴图（双指缩放）</span>
-            <span class="en">Pin Window with Pinch Zoom</span>
-          </h3>
-          <p>
-            <span class="zh">跨桌面置顶悬浮，支持触控板双指捏合 / 滚轮无级缩放、20%–100% 真实透明穿透，对照设计稿与报错日志神器。</span>
-            <span class="en">Always-on-top across all spaces with two-finger trackpad pinch zoom and true 20%–100% see-through opacity.</span>
-          </p>
-        </div>
-
-        <div class="card">
-          <div class="card-icon">🎨</div>
-          <h3>
-            <span class="zh">5 色自定义 × 开发者主题</span>
-            <span class="en">Custom 5-Color & Dev Themes</span>
-          </h3>
-          <p>
-            <span class="zh">跟随系统原生强调色，内置 Dracula / Tokyo Night / Catppuccin / Nord / One Dark，支持在设置中自由定制 5 个常用标注色。</span>
-            <span class="en">Adapts to OS accent color plus Dracula, Tokyo Night, Catppuccin, Nord, and One Dark — with 5 customizable annotation swatches.</span>
-          </p>
-        </div>
-
-        <div class="card">
-          <div class="card-icon">☺</div>
-          <h3>
-            <span class="zh">全分类 macOS 表情 & 智能点选</span>
-            <span class="en">400+ Emojis & Smart Selection</span>
-          </h3>
-          <p>
-            <span class="zh">高频表情一行直达，点 + 展开 8 大分类可搜索表情库；在序号/表情/文字模式下点击已有标注即可直接选中拖拽或删除。</span>
-            <span class="en">Quick recent emojis plus a searchable 8-category picker. Click any existing annotation even in stamp mode to select, drag, or delete.</span>
-          </p>
+        <div class="pillar">
+          <div class="pillar-title">
+            <h3><span class="zh">贴图、历史与自由定制</span><span class="en">Pin, History &amp; Themes</span></h3>
+            <span><span class="zh">15 MB 原生三端，无广告</span><span class="en">15 MB native, zero bloat</span></span>
+          </div>
+          <div class="pillar-body">
+            <div class="feat-point">
+              <h4><span class="zh">零缝隙圆角悬浮贴图 + 缩略图历史</span><span class="en">Seamless Floating Pin &amp; History</span></h4>
+              <p><span class="zh">贴图外框严格贴合圆角无背景穿帮，悬停淡入胶囊调透明度与复制，支持触控板双指捏合缩放和双击关闭；历史抽屉缓存轻量缩略图，划过即在左侧同水平线无遮挡预览。</span><span class="en">Edge-accurate rounded pins with hover pill controls, pinch zoom, and double-click close; cached-thumbnail history with left-side live preview.</span></p>
+            </div>
+            <div class="feat-point">
+              <h4><span class="zh">6 套正交主题 + 工具栏按需裁剪</span><span class="en">6 Orthogonal Themes &amp; Custom Dock</span></h4>
+              <p><span class="zh">浅色/深色与 Classic、Dracula、Tokyo Night、Catppuccin、Nord、One Dark 自由组合；常用按钮与 5 个标注色板可按需定制，支持应用内一键检查更新。</span><span class="en">Mix light/dark with 6 curated themes, toggle only the toolbar buttons you use, customize your 5 swatches, and update in-app.</span></p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Comparison -->
-    <section id="compare">
-      <div class="section-head">
-        <div class="eyebrow">Why TRI</div>
-        <h2>
-          <span class="zh">兼得极致速度与克制美学</span>
-          <span class="en">Native Speed Meets Optical Restraint</span>
-        </h2>
-      </div>
-
-      <div class="compare-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th><span class="zh">核心能力</span><span class="en">Capability</span></th>
-              <th class="koma-col">TRI</th>
-              <th>CleanShot X</th>
-              <th>Shottr</th>
-              <th>Snipaste</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><span class="zh">双向长截图 + 右侧实时预览</span><span class="en">Bidirectional Scroll + Live Preview</span></td>
-              <td class="koma-col"><span class="yes">✓</span></td>
-              <td><span class="zh">仅向下</span><span class="en">Down only</span></td>
-              <td><span class="zh">仅向下</span><span class="en">Down only</span></td>
-              <td class="no">—</td>
-            </tr>
-            <tr>
-              <td><span class="zh">离线多二维码编号直达复制</span><span class="en">Offline Multi-QR Numbered Copy</span></td>
-              <td class="koma-col"><span class="yes">✓</span></td>
-              <td class="no">—</td>
-              <td><span class="zh">单码</span><span class="en">Single</span></td>
-              <td class="no">—</td>
-            </tr>
-            <tr>
-              <td><span class="zh">马赛克 + 高斯模糊 + 圆角打码</span><span class="en">Mosaic + Blur + Rounded Corners</span></td>
-              <td class="koma-col"><span class="yes">✓</span></td>
-              <td><span class="yes">✓</span></td>
-              <td><span class="zh">无圆角</span><span class="en">No radius</span></td>
-              <td><span class="zh">无圆角</span><span class="en">No radius</span></td>
-            </tr>
-            <tr>
-              <td><span class="zh">双指捏合贴图 + 实时透明穿透</span><span class="en">Pinch-to-Zoom Pin + True Opacity</span></td>
-              <td class="koma-col"><span class="yes">✓</span></td>
-              <td><span class="zh">无捏合</span><span class="en">No pinch</span></td>
-              <td><span class="yes">✓</span></td>
-              <td><span class="yes">✓</span></td>
-            </tr>
-            <tr>
-              <td><span class="zh">内置 5 套开发者主题 + 5 色自定义</span><span class="en">5 Dev Themes + Custom Palette</span></td>
-              <td class="koma-col"><span class="yes">✓</span></td>
-              <td class="no">—</td>
-              <td class="no">—</td>
-              <td class="no">—</td>
-            </tr>
-            <tr>
-              <td><span class="zh">100% 本地离线 · 跨平台三端适配</span><span class="en">100% Local · macOS / Win / Linux</span></td>
-              <td class="koma-col"><span class="yes">✓</span></td>
-              <td>macOS only</td>
-              <td>macOS only</td>
-              <td><span class="yes">✓</span></td>
-            </tr>
-          </tbody>
-        </table>
+    <!-- Relatable Everyday Scenarios (User Experience focus) -->
+    <section class="scenarios" id="scenarios">
+      <h2><span class="zh">日常顺手的三个瞬间</span><span class="en">Three moments TRI feels effortless</span></h2>
+      <div class="sc-grid">
+        <div class="sc-item">
+          <h3><span class="zh">写文档与提 PR 评审</span><span class="en">Docs &amp; PR reviews</span></h3>
+          <p><span class="zh">吸附窗口自动带圆角，用聚光灯圈出重点、毛玻璃遮掉 Token，回车直接粘贴进文档或 GitHub 评论，整个过程不到 5 秒。</span><span class="en">Snap a window with clean rounded corners, spotlight the exact line, blur tokens, hit Enter and paste straight into docs or a PR.</span></p>
+        </div>
+        <div class="sc-item">
+          <h3><span class="zh">对照设计稿或报错写代码</span><span class="en">Side-by-side reference</span></h3>
+          <p><span class="zh">把设计稿或终端报错一键贴在屏幕上，双指捏合放大看细节、滑一下透明度透过它继续敲代码，看完双击贴图瞬间收走。</span><span class="en">Pin a spec or stack trace on top of your editor, pinch to inspect pixels, lower opacity to type underneath, double-click to dismiss.</span></p>
+        </div>
+        <div class="sc-item">
+          <h3><span class="zh">发一条清晰的操作演示</span><span class="en">Quick demos in chat</span></h3>
+          <p><span class="zh">框选区域点红点录 15fps GIF，结束后自动写入剪贴板直接粘贴发给同事；需要长对话或长页面时，双向滚动长图一次拼完整。</span><span class="en">Record a crisp 15fps GIF straight into your clipboard, or stitch long threads and pages upward or downward without duplicate frames.</span></p>
+        </div>
       </div>
     </section>
 
-    <!-- Download CTA -->
-    <section id="download" style="padding-top: 24px;">
-      <div class="footer-cta">
-        <h2 style="margin-bottom: 12px;">
-          <span class="zh">准备好换一套更趁手的取景器了吗？</span>
-          <span class="en">Ready for a sharper viewfinder?</span>
-        </h2>
-        <p class="section-sub" style="margin-bottom: 26px;">
-          <span class="zh">零订阅 · 零云端上传 · 原生 Rust 驱动</span>
-          <span class="en">No subscription · Zero cloud uploads · Native Rust performance</span>
-        </p>
-        <div class="hero-cta-row" style="margin-bottom: 14px;">
-          <a class="cta-btn cta-lg" href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-macos-arm64.dmg">macOS (.dmg)</a>
-          <a class="ghost-lg" href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-windows-x64.zip">Windows (.zip)</a>
-          <a class="ghost-lg" href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-linux-x64.deb">Linux (.deb)</a>
-          <a class="ghost-lg" href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-linux-x64.tar.gz">Linux (.tar.gz)</a>
-        </div>
-        <div class="platform-note" style="margin-bottom: 0;">
-          <a href="https://github.com/vinono/tri/releases/latest" style="color: var(--accent); text-decoration: none;">
-            <span class="zh">查看 GitHub Releases 全部版本与更新日志 →</span>
-            <span class="en">View all releases & changelog on GitHub →</span>
-          </a>
-        </div>
+    <!-- Concise Smart Platform Download Section + GitHub -->
+    <section class="download-box" id="download">
+      <h2><span class="zh">下载 TRI v1.1.0</span><span class="en">Download TRI v1.1.0</span></h2>
+      <p><span class="zh">免费、MIT 开源、纯本地运行——点一下即可下载适配当前系统的安装包。</span><span class="en">Free, MIT open source, 100% local — one click downloads the build for your OS.</span></p>
+      <div class="dl-main-row">
+        <a class="btn-primary" id="footerSmartDl" href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-macos-arm64.dmg">
+          <span id="footerSmartDlLabel">一键下载 macOS 版 (.dmg · 15 MB)</span>
+        </a>
+        <a class="btn-secondary" href="https://github.com/vinono/tri" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5z"/></svg>
+          <span><span class="zh">查看 GitHub 仓库</span><span class="en">View on GitHub</span></span>
+        </a>
       </div>
-
-      <footer>
-        <span>TRI · Studio Optics Screenshot Tool</span>
-        <span>Built with Rust & NSH</span>
-      </footer>
+      <div class="brew-row" style="margin-bottom: 16px;">
+        <button class="brew-cmd" type="button" data-copy-cmd="brew install --cask vinono/tap/tri" aria-label="Copy Homebrew install command">
+          <span class="brew-prompt">$</span>
+          <code>brew install --cask vinono/tap/tri</code>
+          <span class="brew-copy-icon" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M15.2 7.6V3.6H3.6V15.2H7.6"/><rect x="8.8" y="8.8" width="11.6" height="11.6"/></svg>
+          </span>
+        </button>
+      </div>
+      <div class="dl-alt-links">
+        <a href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-macos-arm64.dmg">macOS (.dmg)</a>
+        <span>·</span>
+        <a href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-windows-x64.zip">Windows (.zip)</a>
+        <span>·</span>
+        <a href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-linux-x64.deb">Linux (.deb)</a>
+        <span>·</span>
+        <a href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-linux-x64.tar.gz">Linux (.tar.gz)</a>
+      </div>
     </section>
+
+    <footer>
+      <span>TRI v1.1.0 · MIT License</span>
+      <div><a href="https://github.com/vinono/tri" target="_blank" rel="noopener">github.com/vinono/tri</a></div>
+    </footer>
   </main>
 
   <script>
-    const html = document.documentElement;
-    const themeBtn = document.getElementById("themeToggle");
-    const langBtn = document.getElementById("langToggle");
-    const demoSubbar = document.getElementById("demoSubbar");
-    const dockBtns = document.querySelectorAll("#demoDock .dock-btn[data-tool]");
-
-    const subbarContent = {
-      zh: {
-        shape: `<span>△ □ ○</span><span>|</span><span class="swatch-dot" style="background:#ff5555"></span><span class="swatch-dot" style="background:#ffb86c"></span><span class="swatch-dot" style="background:#50fa7b"></span><span class="swatch-dot" style="background:#8be9fd"></span><span class="swatch-dot" style="background:#bd93f9"></span><span>|</span><span>━━● 3</span>`,
-        mosaic: `<span style="color:var(--accent);font-weight:700">马赛克</span><span>模糊</span><span>|</span><span>━━● 18</span><span>|</span><span>⌜ ━━● 8</span>`,
-        number: `<span>1 2 3 ▾</span><span>|</span><span class="swatch-dot" style="background:#ff5555"></span><span class="swatch-dot" style="background:#ffb86c"></span><span class="swatch-dot" style="background:#50fa7b"></span><span>|</span><span>━━● 24</span>`,
-        emoji: `<span>👍 ❤️ 😂 🔥 ✨ ✅ +</span><span>|</span><span>━━● 34</span>`,
-        scroll: `<span style="color:var(--green)">●</span><span>570 × 3840 · 异步实时拼接中</span>`,
-        gif: `<span style="color:var(--red)">●</span><span>00:08 · 32px 悬浮胶囊 · 后台编码</span>`,
-        ocr: `<span>离线 Vision 引擎 · 18ms 识别 12 行并复制</span>`,
+    // =========================================================================
+    // 0. AUTO-DETECT VISITOR OS FOR ONE-CLICK SMART DOWNLOAD
+    // =========================================================================
+    const RELEASES = {
+      macos: {
+        url: "https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-macos-arm64.dmg",
+        zh: "一键下载 macOS 版 (.dmg · 15 MB)",
+        en: "Download for macOS (.dmg · 15 MB)",
       },
-      en: {
-        shape: `<span>△ □ ○</span><span>|</span><span class="swatch-dot" style="background:#ff5555"></span><span class="swatch-dot" style="background:#ffb86c"></span><span class="swatch-dot" style="background:#50fa7b"></span><span class="swatch-dot" style="background:#8be9fd"></span><span class="swatch-dot" style="background:#bd93f9"></span><span>|</span><span>━━● 3</span>`,
-        mosaic: `<span style="color:var(--accent);font-weight:700">Mosaic</span><span>Blur</span><span>|</span><span>━━● 18</span><span>|</span><span>⌜ ━━● 8</span>`,
-        number: `<span>1 2 3 ▾</span><span>|</span><span class="swatch-dot" style="background:#ff5555"></span><span class="swatch-dot" style="background:#ffb86c"></span><span class="swatch-dot" style="background:#50fa7b"></span><span>|</span><span>━━● 24</span>`,
-        emoji: `<span>👍 ❤️ 😂 🔥 ✨ ✅ +</span><span>|</span><span>━━● 34</span>`,
-        scroll: `<span style="color:var(--green)">●</span><span>570 × 3840 · Async live stitch</span>`,
-        gif: `<span style="color:var(--red)">●</span><span>00:08 · 32px capsule · Async encode</span>`,
-        ocr: `<span>Local Vision OCR · 12 lines copied in 18ms</span>`,
+      windows: {
+        url: "https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-windows-x64.zip",
+        zh: "一键下载 Windows 版 (.zip · x64)",
+        en: "Download for Windows (.zip · x64)",
+      },
+      linux: {
+        url: "https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-linux-x64.deb",
+        zh: "一键下载 Linux 版 (.deb · x64)",
+        en: "Download for Linux (.deb · x64)",
       },
     };
 
-    let currentTool = "shape";
-    function renderSubbar() {
-      const lang = html.getAttribute("data-lang") || "zh";
-      demoSubbar.innerHTML = subbarContent[lang][currentTool] || subbarContent[lang].shape;
+    function detectOS() {
+      const ua = (navigator.userAgent || "").toLowerCase();
+      const plat = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "").toLowerCase();
+      if (plat.includes("win") || ua.includes("windows")) return "windows";
+      if (plat.includes("linux") || ua.includes("linux")) return "linux";
+      return "macos";
+    }
+    const visitorOS = detectOS();
+
+    function syncSmartDownload() {
+      const lang = document.documentElement.getAttribute("data-lang") || "zh";
+      const rel = RELEASES[visitorOS];
+      const lbl = lang === "en" ? rel.en : rel.zh;
+      document.getElementById("heroSmartDl").href = rel.url;
+      document.getElementById("heroSmartDlLabel").textContent = lbl;
+      document.getElementById("footerSmartDl").href = rel.url;
+      document.getElementById("footerSmartDlLabel").textContent = lbl;
+      const heroBrewRow = document.getElementById("heroBrewRow");
+      if (heroBrewRow) heroBrewRow.style.display = visitorOS === "macos" ? "flex" : "none";
     }
 
-    dockBtns.forEach((btn) => {
+    // =========================================================================
+    // 1. EXACT 1:1 SCHEME D PURE-LINEAR SVG ICONS (from src/icons.tsx)
+    // =========================================================================
+    const ICONS = {
+      rect: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="square" stroke-linejoin="miter"><polygon points="6,4.2 18,4.2 20.8,7 20.8,17 18,19.8 6,19.8 3.2,17 3.2,7"/><circle cx="6.6" cy="7.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="17.4" cy="16.4" r="1.15" fill="currentColor" stroke="none"/></svg>`,
+      circle: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round"><circle cx="12" cy="12" r="8.1"/><path d="M12 2V4.1M12 19.9V22M2 12H4.1M19.9 12H22"/><circle cx="12" cy="12" r="1.45" fill="currentColor" stroke="none"/></svg>`,
+      triangle: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><polygon points="12,3.6 20.6,19.4 3.4,19.4"/><circle cx="12" cy="14.3" r="1.45" fill="currentColor" stroke="none"/></svg>`,
+      arrow: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round"><circle cx="5.2" cy="18.8" r="1.9" fill="currentColor" stroke="none"/><line x1="6.8" y1="17.2" x2="19.2" y2="4.8"/><polyline points="11.4,4.4 19.6,4.4 19.6,12.6" stroke-linecap="square" stroke-linejoin="miter"/></svg>`,
+      highlighter: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><polygon points="9,14 16.6,3.6 20.2,6.4 12.6,16.8 6.2,18"/><line x1="14" y1="7.2" x2="17.4" y2="9.8"/><path d="M3.4 20.6H13.8M17.2 20.6H20.6" stroke-linecap="square"/></svg>`,
+      spotlight: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="square" stroke-linejoin="miter"><path d="M3.2 7.8V3.2H7.8M16.2 3.2H20.8V7.8M20.8 16.2V20.8H16.2M7.8 20.8H3.2V16.2"/><circle cx="12" cy="12" r="4" stroke-linecap="round"/><path d="M12 5.8V7.4M12 16.6V18.2M5.8 12H7.4M16.6 12H18.2" stroke-linecap="round"/></svg>`,
+      number: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="square" stroke-linejoin="miter"><polygon points="7.8,3.2 16.2,3.2 20.8,7.8 20.8,16.2 16.2,20.8 7.8,20.8 3.2,16.2 3.2,7.8"/><path d="M10 9.6L12.3 7.6V16.2M9.8 16.2H14.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      mosaic: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="square"><rect x="3.4" y="3.4" width="17.2" height="17.2"/><rect x="6.2" y="6.2" width="3.1" height="3.1" fill="currentColor" stroke="none"/><rect x="14.7" y="6.2" width="3.1" height="3.1" fill="currentColor" stroke="none"/><rect x="10.45" y="10.45" width="3.1" height="3.1" fill="currentColor" stroke="none"/><rect x="6.2" y="14.7" width="3.1" height="3.1" fill="currentColor" stroke="none"/><rect x="14.7" y="14.7" width="3.1" height="3.1" fill="currentColor" stroke="none"/></svg>`,
+      text: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="square" stroke-linejoin="miter"><path d="M4.4 7.2V4.4H19.6V7.2M12 4.4V19.6M8.2 19.6H15.8"/></svg>`,
+      emoji: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="square" stroke-linejoin="miter"><polygon points="7.8,3.2 16.2,3.2 20.8,7.8 20.8,16.2 16.2,20.8 7.8,20.8 3.2,16.2 3.2,7.8"/><rect x="7.8" y="8.8" width="2.2" height="2.2" fill="currentColor" stroke="none"/><rect x="14" y="8.8" width="2.2" height="2.2" fill="currentColor" stroke="none"/><path d="M8.2 14.6L10.2 16.2H13.8L15.8 14.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      undo: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M8.8 4.8L4.4 9.2L8.8 13.6M5 9.2H16L19.6 12.8V16L16 19.6H10.2"/><circle cx="6.4" cy="19.6" r="1.35" fill="currentColor" stroke="none"/></svg>`,
+      scroll: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round"><rect x="4.2" y="3" width="15.6" height="18" stroke-linecap="square"/><path d="M4.2 7.5H6.4M4.2 12H6.4M4.2 16.5H6.4M13 7V16.4M9.8 13.4L13 16.6L16.2 13.4"/></svg>`,
+      gif: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="square" stroke-linejoin="miter"><polygon points="5.4,4.8 18.6,4.8 21.2,7.4 21.2,16.6 18.6,19.2 5.4,19.2 2.8,16.6 2.8,7.4"/><circle cx="17.8" cy="8.4" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="3.2" fill="#ff4d5a" stroke="none"/></svg>`,
+      ocr: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="square"><path d="M3.2 7.6V3.2H7.6M16.4 3.2H20.8V7.6M20.8 16.4V20.8H16.4M7.6 20.8H3.2V16.4M6.8 8H17.2M6.8 16H13.8"/><line x1="2.8" y1="12" x2="21.2" y2="12" stroke-linecap="round"/></svg>`,
+      qr: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="square"><rect x="3.4" y="3.4" width="6.4" height="6.4"/><rect x="14.2" y="3.4" width="6.4" height="6.4"/><rect x="3.4" y="14.2" width="6.4" height="6.4"/><rect x="5.7" y="5.7" width="1.8" height="1.8" fill="currentColor" stroke="none"/><rect x="16.5" y="5.7" width="1.8" height="1.8" fill="currentColor" stroke="none"/><rect x="5.7" y="16.5" width="1.8" height="1.8" fill="currentColor" stroke="none"/><rect x="13.8" y="13.8" width="2.3" height="2.3" fill="currentColor" stroke="none"/><rect x="18.3" y="13.8" width="2.3" height="2.3" fill="currentColor" stroke="none"/><rect x="16.05" y="16.05" width="2.3" height="2.3" fill="currentColor" stroke="none"/><rect x="13.8" y="18.3" width="2.3" height="2.3" fill="currentColor" stroke="none"/><rect x="18.3" y="18.3" width="2.3" height="2.3" fill="currentColor" stroke="none"/></svg>`,
+      pin: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><polygon points="14.2,3.4 20.6,9.8 18.2,12.2 15.6,11.4 12,15 12.8,18 11.2,19.6 4.4,12.8 6,11.2 9,12 12.6,8.4 11.8,5.8"/><line x1="7.8" y1="16.2" x2="3.4" y2="20.6"/><circle cx="15.8" cy="8.2" r="1.2" fill="currentColor" stroke="none"/></svg>`,
+      save: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 14.6V20.2H20.2V14.6" stroke-linecap="square" stroke-linejoin="miter"/><path d="M12 4V15M7.8 10.8L12 15.2L16.2 10.8"/></svg>`,
+      copy: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="square" stroke-linejoin="miter"><path d="M15.2 7.6V3.6H3.6V15.2H7.6"/><rect x="8.8" y="8.8" width="11.6" height="11.6"/><circle cx="14.6" cy="14.6" r="1.3" fill="currentColor" stroke="none"/></svg>`,
+      rounded: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.6V10Q4 4 10 4H19.6V19.6Z"/><circle cx="10" cy="10" r="1.6" fill="currentColor" stroke="none"/></svg>`,
+      plus: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+      opacity: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><polygon points="7.8,3.4 16.2,3.4 20.6,7.8 20.6,16.2 16.2,20.6 7.8,20.6 3.4,16.2 3.4,7.8"/><polygon points="12,3.4 16.2,3.4 20.6,7.8 20.6,16.2 16.2,20.6 12,20.6" fill="currentColor" stroke="none"/></svg>`,
+      close: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>`,
+      check: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="4.5,12.5 9.5,17.5 19.5,6.5"/></svg>`,
+    };
+
+    const COLORS = ["#ff5555", "#ffb86c", "#50fa7b", "#8be9fd", "#bd93f9"];
+    const QUICK_EMOJIS = ["👍", "❤️", "😂", "🔥", "✨", "✅", "🎯"];
+    const EMOJI_CATS = [
+      { icon: "😀", list: ["😀","😂","🥹","😍","🤩","😎","🤔","🤯","🥳","👍","👏","🙌","👌","🫶","💪","🙏"] },
+      { icon: "🔥", list: ["🔥","✨","⚡","💥","💯","🎯","🚀","🎉","🏆","💡","📌","📍","✅","❌","⚠️","❓"] },
+      { icon: "💻", list: ["💻","🖥️","📱","⌨️","🖱️","📷","🎬","🔍","🔒","🔑","🛠️","⚙️","📦","📄","📊","🔗"] },
+    ];
+    const NUM_OPTS = [
+      { value: "numeric", title: "1 2 3" },
+      { value: "lower", title: "a b c" },
+      { value: "upper", title: "A B C" },
+      { value: "roman", title: "Ⅰ Ⅱ Ⅲ" },
+    ];
+    const DOCK_THEMES = {
+      classic:    { bg: "#1c1e26", subtle: "#252834", border: "rgba(255,255,255,0.15)",    ink: "#f1f3f8", accent: "#0a84ff", accentSoft: "rgba(10,132,255,0.18)",  accentBorder: "rgba(10,132,255,0.45)",  ctaBg: "#f1f3f8", ctaInk: "#101218" },
+      dracula:    { bg: "#282a36", subtle: "#343746", border: "rgba(189,147,249,0.42)",    ink: "#f8f8f2", accent: "#bd93f9", accentSoft: "rgba(189,147,249,0.20)", accentBorder: "rgba(189,147,249,0.48)", ctaBg: "#bd93f9", ctaInk: "#191a21" },
+      tokyo:      { bg: "#1a1b26", subtle: "#24283b", border: "rgba(122,162,247,0.38)",    ink: "#c0caf5", accent: "#7aa2f7", accentSoft: "rgba(122,162,247,0.20)", accentBorder: "rgba(122,162,247,0.48)", ctaBg: "#7aa2f7", ctaInk: "#15161e" },
+      catppuccin: { bg: "#1e1e2e", subtle: "#313244", border: "rgba(203,166,247,0.38)",    ink: "#cdd6f4", accent: "#cba6f7", accentSoft: "rgba(203,166,247,0.20)", accentBorder: "rgba(203,166,247,0.48)", ctaBg: "#cba6f7", ctaInk: "#181825" },
+      nord:       { bg: "#2e3440", subtle: "#3b4252", border: "rgba(136,192,208,0.38)",    ink: "#eceff4", accent: "#88c0d0", accentSoft: "rgba(136,192,208,0.20)", accentBorder: "rgba(136,192,208,0.48)", ctaBg: "#88c0d0", ctaInk: "#242933" },
+      onedark:    { bg: "#282c34", subtle: "#323842", border: "rgba(97,175,239,0.38)",     ink: "#abb2bf", accent: "#61afef", accentSoft: "rgba(97,175,239,0.20)",  accentBorder: "rgba(97,175,239,0.48)",  ctaBg: "#61afef", ctaInk: "#1c1f24" },
+    };
+
+    // =========================================================================
+    // 2. REAL INTERACTIVE TRI ENGINE
+    // =========================================================================
+    const viewport = document.getElementById("viewport");
+    const canvas = document.getElementById("triCanvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const selPill = document.getElementById("selPill");
+    const cornerHandle = document.getElementById("cornerHandle");
+    const inlineTextInput = document.getElementById("inlineTextInput");
+    const dockCluster = document.getElementById("dockCluster");
+    const toolbarEl = document.getElementById("toolbar");
+    const subbarWrap = document.getElementById("subbarWrap");
+    const subbarEl = document.getElementById("subbar");
+    const numMenuEl = document.getElementById("numMenu");
+    const emojiPopover = document.getElementById("emojiPopover");
+    const magEl = document.getElementById("magnifier");
+    const magCanvas = document.getElementById("magCanvas");
+    const toastEl = document.getElementById("toast");
+
+    let W = 1072, H = 590, DPR = window.devicePixelRatio || 1;
+    let isFullscreen = false;
+    let sel = { x: 146, y: 42, w: 780, h: 356 };
+    let cornerRadius = 16;
+
+    let activeTool = "rect";
+    let shapeKind = "rect";
+    let spotlightShape = "circle";
+    let annotColor = COLORS[0];
+    let sizes = { rect: 3, circle: 3, triangle: 3, arrow: 3.5, highlighter: 18, spotlight: 60, number: 24, mosaic: 16, text: 18, emoji: 34 };
+    let numberStyle = "numeric";
+    let numMenuOpen = false;
+    let mosaicMode = "mosaic";
+    let mosaicRadius = 6;
+    let selectedEmoji = QUICK_EMOJIS[0];
+    let emojiPickerOpen = false;
+    let activeEmojiCat = 0;
+
+    // Magnifier state
+    let magnifierOn = false;
+    let magFormat = "hex";
+    let lastMagColor = "#161922";
+
+    // Pin Window 1A real state (base dimensions, live scale, exact scaled cornerRadius, zoom badge timer)
+    let pinBaseW = 340, pinBaseH = 155, pinScale = 1, pinBaseRadius = 16, pinDataUrl = "";
+    let pinZoomTimer = null;
+
+    let annotations = [];
+    let undoStack = [];
+    let selectedId = null;
+    let nextId = 1;
+    let draft = null;
+    let dragMode = null;
+    let dragOrigin = null;
+    let moveBase = null;
+
+    let gifInterval = null, gifSeconds = 0, scrollCount = 1;
+    let historyItems = [];
+    let sceneCanvas = document.createElement("canvas");
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+    }
+
+    function formatSeq(n, style) {
+      if (style === "lower") return String.fromCharCode(96 + ((n - 1) % 26) + 1);
+      if (style === "upper") return String.fromCharCode(64 + ((n - 1) % 26) + 1);
+      if (style === "roman") {
+        const map = [[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]];
+        let r = Math.min(39, n), out = "";
+        for (const [v, s] of map) while (r >= v) { out += s; r -= v; }
+        return out;
+      }
+      return String(n);
+    }
+
+    function computeSelBounds() {
+      if (isFullscreen) {
+        sel = { x: 12, y: 12, w: W - 24, h: H - 24 };
+      } else {
+        const sw = Math.min(780, W - 64);
+        const sh = Math.min(356, H - 178);
+        sel = { x: Math.round((W - sw) / 2), y: 42, w: sw, h: sh };
+      }
+      positionDockCluster();
+    }
+
+    function positionDockCluster() {
+      const dockH = activeTool ? 86 : 44;
+      const margin = 12;
+      let top = sel.y + sel.h + 12;
+      if (top + dockH > H - margin) {
+        top = Math.max(margin, sel.y + sel.h - dockH - 14);
+      }
+      const dockW = toolbarEl.offsetWidth || 618;
+      let left = sel.x + sel.w - dockW;
+      if (left < margin) left = Math.max(margin, Math.round((W - dockW) / 2));
+      if (left + dockW > W - margin) left = Math.max(margin, W - dockW - margin);
+      dockCluster.style.top = top + "px";
+      dockCluster.style.left = left + "px";
+    }
+
+    function renderMockDesktopScene() {
+      sceneCanvas.width = W * DPR;
+      sceneCanvas.height = H * DPR;
+      const sc = sceneCanvas.getContext("2d", { willReadFrequently: true });
+      sc.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+      sc.fillStyle = "#111319";
+      sc.fillRect(0, 0, W, H);
+
+      const ww = Math.min(780, W - 64);
+      const wh = Math.min(356, H - 178);
+      const wx = Math.round((W - ww) / 2);
+      const wy = 42;
+
+      sc.fillStyle = "#161922";
+      sc.beginPath(); sc.roundRect(wx, wy, ww, wh, 12); sc.fill();
+      sc.strokeStyle = "rgba(255,255,255,0.10)"; sc.stroke();
+
+      sc.fillStyle = "#1c202c";
+      sc.beginPath(); sc.roundRect(wx, wy, ww, 34, [12, 12, 0, 0]); sc.fill();
+      [["#ff5f57", 18], ["#febc2e", 36], ["#28c840", 54]].forEach(([c, dx]) => {
+        sc.fillStyle = c; sc.beginPath(); sc.arc(wx + dx, wy + 17, 5, 0, Math.PI * 2); sc.fill();
+      });
+      sc.fillStyle = "#8c94a8";
+      sc.font = "500 11.5px ui-monospace, Menlo, monospace";
+      sc.fillText("scroll.rs — vonono-native (TRI v1.1.0)", wx + 80, wy + 21);
+
+      sc.fillStyle = "#12151d";
+      sc.fillRect(wx + 1, wy + 34, 150, wh - 35);
+      sc.strokeStyle = "rgba(255,255,255,0.06)";
+      sc.beginPath(); sc.moveTo(wx + 151, wy + 34); sc.lineTo(wx + 151, wy + wh); sc.stroke();
+      ["App.tsx", "CaptureOverlay.tsx", "PinWindow.tsx", "scroll.rs", "gif_rec.rs", "history.rs", "icons.tsx"].forEach((f, idx) => {
+        if (f === "scroll.rs") {
+          sc.fillStyle = "rgba(10,132,255,0.16)";
+          sc.fillRect(wx + 8, wy + 44 + idx * 27, 134, 21);
+        }
+        sc.fillStyle = f === "scroll.rs" ? "#ffffff" : "#7c8499";
+        sc.font = "11.5px ui-monospace, Menlo, monospace";
+        sc.fillText(f, wx + 18, wy + 59 + idx * 27);
+      });
+
+      const codeX = wx + 172;
+      const lines = [
+        ["#6a7288", "// Bidirectional scroll stitcher (NCC >= 0.88, MAD <= 7.8)"],
+        ["#ff79c6", "pub fn ", "#8be9fd", "stitch_frame", "#eef0f5", "(acc: &mut RgbaImage, next: &RgbaImage) {"],
+        ["#eef0f5", "    let m = ", "#8be9fd", "match_row_gradient_ncc", "#eef0f5", "(acc, next, ", "#50fa7b", "0.88", "#eef0f5", ", ", "#ffb86c", "7.8", "#eef0f5", ");"],
+        ["#eef0f5", "    if m.matched_ratio >= ", "#50fa7b", "0.82", "#eef0f5", " {"],
+        ["#eef0f5", "        ", "#8be9fd", "copy_rows_memcpy", "#eef0f5", "(acc, next, m.delta_y);"],
+        ["#eef0f5", "    }"],
+        ["#eef0f5", "}"],
+      ];
+      sc.font = "12px ui-monospace, Menlo, monospace";
+      lines.forEach((segs, row) => {
+        let cx = codeX, cy = wy + 64 + row * 23;
+        for (let i = 0; i < segs.length; i += 2) {
+          sc.fillStyle = segs[i];
+          sc.fillText(segs[i + 1], cx, cy);
+          cx += sc.measureText(segs[i + 1]).width;
+        }
+      });
+
+      const cardY = wy + 236;
+      sc.fillStyle = "#1b1f2b";
+      sc.beginPath(); sc.roundRect(codeX, cardY, 344, 84, 8); sc.fill();
+      sc.strokeStyle = "rgba(255,255,255,0.08)"; sc.stroke();
+      sc.fillStyle = "#8b92a6";
+      sc.font = "600 10.5px ui-monospace, Menlo, monospace";
+      sc.fillText("SENSITIVE TOKEN · TRY BLUR OR OCR", codeX + 14, cardY + 22);
+      sc.fillStyle = "#50fa7b";
+      sc.font = "600 12px ui-monospace, Menlo, monospace";
+      sc.fillText("TRI_TOKEN = tri_live_98a4f2c1e70b", codeX + 14, cardY + 46);
+      sc.fillStyle = "#c8d0e4";
+      sc.font = "11.5px ui-monospace, Menlo, monospace";
+      sc.fillText("15 MB .dmg · 41 MB RSS · Local Only", codeX + 14, cardY + 67);
+
+      drawMiniQr(sc, wx + ww - 194, cardY + 4, 76, 1);
+      drawMiniQr(sc, wx + ww - 102, cardY + 4, 76, 2);
+
+      document.getElementById("qrBadge1").style.left = (wx + ww - 156) + "px";
+      document.getElementById("qrBadge1").style.top = (cardY + 42) + "px";
+      document.getElementById("qrBadge2").style.left = (wx + ww - 64) + "px";
+      document.getElementById("qrBadge2").style.top = (cardY + 42) + "px";
+    }
+
+    function drawMiniQr(sc, x, y, size, seed) {
+      sc.fillStyle = "#f4f5f7";
+      sc.beginPath(); sc.roundRect(x, y, size, size, 6); sc.fill();
+      const pad = 7, cell = (size - pad * 2) / 9;
+      sc.fillStyle = "#111318";
+      const finder = (gx, gy) => {
+        sc.fillRect(x + pad + gx * cell, y + pad + gy * cell, cell * 3, cell * 3);
+        sc.fillStyle = "#f4f5f7";
+        sc.fillRect(x + pad + (gx + 0.6) * cell, y + pad + (gy + 0.6) * cell, cell * 1.8, cell * 1.8);
+        sc.fillStyle = "#111318";
+        sc.fillRect(x + pad + (gx + 1.05) * cell, y + pad + (gy + 1.05) * cell, cell * 0.9, cell * 0.9);
+      };
+      finder(0, 0); finder(6, 0); finder(0, 6);
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          if ((r < 4 && c < 4) || (r < 4 && c > 4) || (r > 4 && c < 4)) continue;
+          if (((r * 7 + c * 13 + seed * 5) % 3) === 0) {
+            sc.fillRect(x + pad + c * cell, y + pad + r * cell, cell * 0.92, cell * 0.92);
+          }
+        }
+      }
+    }
+
+    function traceSpotlight(cx, a) {
+      const x1 = Math.min(a.x1, a.x2), y1 = Math.min(a.y1, a.y2);
+      const w = Math.abs(a.x2 - a.x1), h = Math.abs(a.y2 - a.y1);
+      if (a.spotlightShape === "circle") {
+        cx.moveTo(x1 + w, y1 + h / 2);
+        cx.ellipse(x1 + w / 2, y1 + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+      } else if (a.spotlightShape === "triangle") {
+        cx.moveTo(x1 + w / 2, y1);
+        cx.lineTo(x1 + w, y1 + h);
+        cx.lineTo(x1, y1 + h);
+        cx.closePath();
+      } else {
+        cx.rect(x1, y1, w, h);
+      }
+    }
+
+    function drawAnnotationsOn(cx, list, ox, oy, sw, sh, forExport = false) {
+      cx.save();
+      cx.translate(ox, oy);
+
+      for (const a of list) {
+        if (a.tool !== "mosaic") continue;
+        const x = Math.min(a.x1, a.x2), y = Math.min(a.y1, a.y2);
+        const w = Math.abs(a.x2 - a.x1), h = Math.abs(a.y2 - a.y1);
+        if (w < 4 || h < 4) continue;
+        const mr = Math.min(a.mosaicRadius ?? 0, Math.floor(Math.min(w, h) / 2));
+        cx.save();
+        cx.beginPath(); cx.roundRect(x, y, w, h, mr); cx.clip();
+        if (a.mosaicMode === "blur") {
+          cx.filter = `blur(${Math.max(4, Math.round(a.lineWidth * 0.45))}px)`;
+          cx.drawImage(sceneCanvas, ox * DPR, oy * DPR, sw * DPR, sh * DPR, 0, 0, sw, sh);
+          cx.filter = "none";
+        } else {
+          const blk = Math.max(8, Math.round(a.lineWidth));
+          const sctx = sceneCanvas.getContext("2d");
+          for (let py = y; py < y + h; py += blk) {
+            for (let px = x; px < x + w; px += blk) {
+              const sx = Math.min(sceneCanvas.width - 1, Math.max(0, Math.round((ox + px + blk * 0.5) * DPR)));
+              const sy = Math.min(sceneCanvas.height - 1, Math.max(0, Math.round((oy + py + blk * 0.5) * DPR)));
+              const p = sctx.getImageData(sx, sy, 1, 1).data;
+              cx.fillStyle = `rgb(${p[0]},${p[1]},${p[2]})`;
+              cx.fillRect(px, py, blk + 0.5, blk + 0.5);
+            }
+          }
+        }
+        cx.restore();
+      }
+
+      for (const a of list) {
+        if (a.tool !== "highlighter") continue;
+        const pts = a.points && a.points.length >= 2 ? a.points : [{ x: a.x1, y: a.y1 }, { x: a.x2, y: a.y2 }];
+        cx.save();
+        cx.globalAlpha = 0.36; cx.strokeStyle = a.color; cx.lineWidth = a.lineWidth;
+        cx.lineCap = "round"; cx.lineJoin = "round";
+        cx.beginPath(); cx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) cx.lineTo(pts[i].x, pts[i].y);
+        cx.stroke(); cx.restore();
+      }
+
+      const spots = list.filter((a) => a.tool === "spotlight" && Math.abs(a.x2 - a.x1) >= 4 && Math.abs(a.y2 - a.y1) >= 4);
+      if (spots.length > 0) {
+        const dim = Math.max(0.2, Math.min(0.86, spots[spots.length - 1].lineWidth / 100));
+        cx.save();
+        for (const s of spots) { cx.beginPath(); cx.rect(0, 0, sw, sh); traceSpotlight(cx, s); cx.clip("evenodd"); }
+        cx.fillStyle = `rgba(6, 8, 12, ${dim})`; cx.fillRect(0, 0, sw, sh);
+        cx.restore();
+
+        cx.save();
+        cx.strokeStyle = "rgba(255,255,255,0.56)"; cx.lineWidth = 1.25;
+        for (let i = 0; i < spots.length; i++) {
+          cx.save();
+          for (let j = 0; j < spots.length; j++) {
+            if (i === j) continue;
+            cx.beginPath(); cx.rect(0, 0, sw, sh); traceSpotlight(cx, spots[j]); cx.clip("evenodd");
+          }
+          cx.beginPath(); traceSpotlight(cx, spots[i]); cx.stroke();
+          cx.restore();
+        }
+        cx.restore();
+      }
+
+      for (const a of list) {
+        if (a.tool === "mosaic" || a.tool === "highlighter" || a.tool === "spotlight") continue;
+        cx.save();
+        cx.strokeStyle = a.color; cx.fillStyle = a.color;
+        cx.lineWidth = a.lineWidth; cx.lineJoin = "round"; cx.lineCap = "round";
+        if (a.tool === "rect") {
+          cx.strokeRect(Math.min(a.x1, a.x2), Math.min(a.y1, a.y2), Math.abs(a.x2 - a.x1), Math.abs(a.y2 - a.y1));
+        } else if (a.tool === "circle") {
+          const rx = Math.abs(a.x2 - a.x1) / 2, ry = Math.abs(a.y2 - a.y1) / 2;
+          if (rx > 1 && ry > 1) { cx.beginPath(); cx.ellipse(Math.min(a.x1, a.x2) + rx, Math.min(a.y1, a.y2) + ry, rx, ry, 0, 0, Math.PI * 2); cx.stroke(); }
+        } else if (a.tool === "triangle") {
+          const x = Math.min(a.x1, a.x2), y = Math.min(a.y1, a.y2), w = Math.abs(a.x2 - a.x1), h = Math.abs(a.y2 - a.y1);
+          cx.beginPath(); cx.moveTo(x + w / 2, y); cx.lineTo(x + w, y + h); cx.lineTo(x, y + h); cx.closePath(); cx.stroke();
+        } else if (a.tool === "arrow") {
+          const ang = Math.atan2(a.y2 - a.y1, a.x2 - a.x1);
+          const head = Math.max(10, a.lineWidth * 3.8);
+          cx.beginPath(); cx.moveTo(a.x1, a.y1); cx.lineTo(a.x2, a.y2); cx.stroke();
+          cx.beginPath();
+          cx.moveTo(a.x2, a.y2);
+          cx.lineTo(a.x2 - head * Math.cos(ang - 0.45), a.y2 - head * Math.sin(ang - 0.45));
+          cx.lineTo(a.x2 - head * Math.cos(ang + 0.45), a.y2 - head * Math.sin(ang + 0.45));
+          cx.closePath(); cx.fill();
+        } else if (a.tool === "number") {
+          const r = (a.lineWidth || 24) / 2;
+          const lbl = formatSeq(a.n || 1, a.numberStyle || "numeric");
+          cx.beginPath(); cx.arc(a.x1, a.y1, r, 0, Math.PI * 2); cx.fill();
+          cx.fillStyle = "#fff";
+          cx.font = `700 ${Math.round(r * 1.08)}px ui-monospace, sans-serif`;
+          cx.textAlign = "center"; cx.textBaseline = "middle";
+          cx.fillText(lbl, a.x1, a.y1 + 0.5);
+        } else if (a.tool === "text") {
+          cx.font = `600 ${Math.round(a.lineWidth)}px -apple-system, sans-serif`;
+          cx.textBaseline = "top"; cx.fillText(a.text || "", a.x1, a.y1);
+        } else if (a.tool === "emoji") {
+          cx.font = `${Math.round(a.lineWidth)}px "Apple Color Emoji", sans-serif`;
+          cx.textAlign = "center"; cx.textBaseline = "middle";
+          cx.fillText(a.emoji || "👍", a.x1, a.y1);
+        }
+        cx.restore();
+      }
+
+      if (!forExport && selectedId !== null) {
+        const selA = list.find((x) => x.id === selectedId);
+        if (selA) {
+          const b = getAnnotBox(selA);
+          cx.save(); cx.strokeStyle = "#0a84ff"; cx.lineWidth = 1.25; cx.setLineDash([4, 3]);
+          cx.strokeRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8); cx.restore();
+        }
+      }
+      cx.restore();
+    }
+
+    function getAnnotBox(a) {
+      if (a.tool === "number" || a.tool === "emoji") {
+        const r = Math.max(14, (a.lineWidth || 26) * 0.55);
+        return { x: a.x1 - r, y: a.y1 - r, w: r * 2, h: r * 2 };
+      }
+      if (a.tool === "text") {
+        const fs = a.lineWidth || 18;
+        return { x: a.x1, y: a.y1, w: Math.max(24, (a.text || "").length * fs * 0.65), h: fs + 6 };
+      }
+      if (a.tool === "highlighter" && a.points) {
+        const xs = a.points.map((p) => p.x), ys = a.points.map((p) => p.y);
+        const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+        return { x: minX - 8, y: minY - 8, w: Math.max(16, maxX - minX + 16), h: Math.max(16, maxY - minY + 16) };
+      }
+      return { x: Math.min(a.x1, a.x2), y: Math.min(a.y1, a.y2), w: Math.max(10, Math.abs(a.x2 - a.x1)), h: Math.max(10, Math.abs(a.y2 - a.y1)) };
+    }
+
+    function hitTest(rx, ry) {
+      for (let i = annotations.length - 1; i >= 0; i--) {
+        const b = getAnnotBox(annotations[i]);
+        if (rx >= b.x - 6 && rx <= b.x + b.w + 6 && ry >= b.y - 6 && ry <= b.y + b.h + 6) return annotations[i].id;
+      }
+      return null;
+    }
+
+    function drawFrame() {
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(sceneCanvas, 0, 0, W, H);
+
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.roundRect(sel.x, sel.y, sel.w, sel.h, cornerRadius);
+      ctx.fillStyle = "rgba(4, 5, 8, 0.58)"; ctx.fill("evenodd");
+      ctx.restore();
+
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(sel.x, sel.y, sel.w, sel.h, cornerRadius); ctx.clip();
+      const all = draft ? [...annotations, draft] : annotations;
+      drawAnnotationsOn(ctx, all, sel.x, sel.y, sel.w, sel.h, false);
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--dock-accent").trim() || "#0a84ff";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(sel.x, sel.y, sel.w, sel.h, cornerRadius); ctx.stroke();
+      ctx.restore();
+
+      selPill.style.left = sel.x + "px";
+      selPill.style.top = Math.max(12, sel.y - 28) + "px";
+      selPill.textContent = `${isFullscreen ? "全屏" : "VS Code"} · ${sel.w} × ${sel.h}${cornerRadius > 0 ? " · R " + cornerRadius : ""}`;
+
+      const inset = Math.max(14, cornerRadius * 0.7 + 8);
+      cornerHandle.style.left = (sel.x + inset) + "px";
+      cornerHandle.style.top = (sel.y + inset) + "px";
+      document.getElementById("statusReadout").textContent = `${isFullscreen ? "全屏" : "VS Code"} · ${sel.w} × ${sel.h} · R ${cornerRadius}`;
+    }
+
+    function exportSelectionCanvas() {
+      const oc = document.createElement("canvas");
+      oc.width = sel.w * DPR; oc.height = sel.h * DPR;
+      const ocx = oc.getContext("2d");
+      ocx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ocx.beginPath(); ocx.roundRect(0, 0, sel.w, sel.h, cornerRadius); ocx.clip();
+      ocx.drawImage(sceneCanvas, sel.x * DPR, sel.y * DPR, sel.w * DPR, sel.h * DPR, 0, 0, sel.w, sel.h);
+      drawAnnotationsOn(ocx, annotations, 0, 0, sel.w, sel.h, true);
+      return oc;
+    }
+
+    function exportSelectionDataUrl() {
+      return exportSelectionCanvas().toDataURL("image/png");
+    }
+
+    async function copyCanvasToClipboard(dataUrlOrCanvas, msg) {
+      try {
+        if (navigator.clipboard && window.ClipboardItem) {
+          let blob;
+          if (typeof dataUrlOrCanvas === "string") {
+            const resp = await fetch(dataUrlOrCanvas);
+            blob = await resp.blob();
+          } else {
+            blob = await new Promise((res) => dataUrlOrCanvas.toBlob(res, "image/png"));
+          }
+          if (blob) {
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          }
+        }
+      } catch {
+        // Fallback when opened via file:// or restricted clipboard
+      }
+      showToast(msg);
+    }
+
+    function recordHistory(kind, label) {
+      const url = exportSelectionDataUrl();
+      historyItems.unshift({ id: Date.now(), kind, label, w: sel.w, h: sel.h, url });
+      if (historyItems.length > 8) historyItems.pop();
+      renderHistoryList();
+    }
+
+    // =========================================================================
+    // 3. EXACT 1:1 SCHEME 1A PIN WINDOW CONTROLLER
+    // =========================================================================
+    const pinEl = document.getElementById("pinFloating");
+    const pinImgWrap = document.getElementById("pinImgWrap");
+    const pinRing = document.getElementById("pinRing");
+    const pinZoomBadge = document.getElementById("pinZoomBadge");
+    const pinOpSlider = document.getElementById("pinOpacity");
+    const pinOpText = document.getElementById("pinOpText");
+    const btnPinCopy = document.getElementById("btnPinCopy");
+    const btnPinClose = document.getElementById("btnPinClose");
+
+    document.getElementById("pinOpIcon").innerHTML = ICONS.opacity;
+    btnPinCopy.innerHTML = ICONS.copy.replace(/width="19" height="19"/g, 'width="12" height="12"');
+    btnPinClose.innerHTML = ICONS.close;
+
+    function applyPinGeometry() {
+      const w = Math.max(48, Math.round(pinBaseW * pinScale));
+      const h = Math.max(48, Math.round(pinBaseH * pinScale));
+      const r = Math.min(Math.round(pinBaseRadius * pinScale), Math.floor(Math.min(w, h) / 2));
+      pinEl.style.width = w + "px";
+      pinEl.style.height = h + "px";
+      pinEl.style.borderRadius = r + "px";
+      pinRing.style.borderRadius = r + "px";
+      pinZoomBadge.textContent = Math.round(pinScale * 100) + "%";
+      // Adaptive HUD, 1:1 with PinWindow.tsx: full >= 224px, compact slider >= 142px, else copy/close only
+      const full = w >= 224;
+      const compact = !full && w >= 142;
+      document.getElementById("pinOpIcon").style.display = full ? "inline-flex" : "none";
+      pinOpSlider.style.display = full || compact ? "" : "none";
+      pinOpSlider.style.width = full ? "72px" : "52px";
+      pinOpText.style.display = full ? "" : "none";
+      document.getElementById("pinHudSep").style.display = full || compact ? "" : "none";
+    }
+
+    // Mirrors applyScale() in PinWindow.tsx: clamp 25%..300%, flash transient zoom badge for 1100ms
+    function setPinScale(next) {
+      const clamped = Math.max(0.25, Math.min(3, next));
+      if (Math.abs(clamped - pinScale) < 0.002) return;
+      pinScale = clamped;
+      applyPinGeometry();
+      pinZoomBadge.classList.add("show");
+      clearTimeout(pinZoomTimer);
+      pinZoomTimer = setTimeout(() => pinZoomBadge.classList.remove("show"), 1100);
+    }
+
+    function openRealPinWindow() {
+      pinDataUrl = exportSelectionDataUrl();
+      const aspect = sel.h / Math.max(1, sel.w);
+      pinBaseW = Math.min(420, Math.round(sel.w * 0.56));
+      pinBaseH = Math.round(pinBaseW * aspect);
+      pinBaseRadius = Math.round(cornerRadius * (pinBaseW / Math.max(1, sel.w)));
+      pinScale = 1;
+
+      document.getElementById("pinImg").src = pinDataUrl;
+      pinImgWrap.style.opacity = "1";
+      pinOpSlider.value = "100";
+      pinOpText.textContent = "100%";
+      pinEl.style.left = Math.max(24, sel.x + 28) + "px";
+      pinEl.style.top = Math.max(24, sel.y + 24) + "px";
+      applyPinGeometry();
+      pinEl.classList.add("open");
+      recordHistory("PNG", "贴图截图");
+      showToast("已贴图：滚轮/双指/⌘± 缩放 (25%–300%) · ⌘0 复位 · 拖拽移动 · 悬停显胶囊 · 双击关闭");
+    }
+
+    // Wheel / Trackpad Pinch Zoom — same 0.01/0.08 factors as PinWindow.tsx handleWheel.
+    // Browser mouse notches arrive as ±100px (native app: ~±10px), so normalize big ticks to trackpad scale.
+    pinEl.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      let dy = e.deltaMode === 1 ? e.deltaY * 8 : e.deltaY;
+      if (e.deltaMode === 0 && Math.abs(dy) >= 50) dy = Math.sign(dy) * 12;
+      setPinScale(pinScale * (1 - dy * 0.01));
+    }, { passive: false });
+
+    // Double-click Pin to close
+    pinEl.addEventListener("dblclick", (e) => {
+      if (e.target.closest(".pin-float-hud")) return;
+      pinEl.classList.remove("open");
+    });
+
+    // Drag Pin Window
+    let pinDrag = null;
+    pinEl.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".pin-float-hud")) return;
+      pinDrag = { sx: e.clientX, sy: e.clientY, ox: pinEl.offsetLeft, oy: pinEl.offsetTop };
+      pinEl.setPointerCapture(e.pointerId);
+    });
+    pinEl.addEventListener("pointermove", (e) => {
+      if (!pinDrag) return;
+      pinEl.style.left = (pinDrag.ox + e.clientX - pinDrag.sx) + "px";
+      pinEl.style.top = (pinDrag.oy + e.clientY - pinDrag.sy) + "px";
+    });
+    pinEl.addEventListener("pointerup", () => { pinDrag = null; });
+
+    pinOpSlider.oninput = (e) => {
+      pinImgWrap.style.opacity = (e.target.value / 100).toFixed(2);
+      pinOpText.textContent = e.target.value + "%";
+    };
+    btnPinCopy.onclick = () => {
+      void copyCanvasToClipboard(pinDataUrl, "已复制贴图到剪贴板");
+      btnPinCopy.innerHTML = ICONS.check;
+      btnPinCopy.style.color = "var(--green)";
+      setTimeout(() => {
+        btnPinCopy.innerHTML = ICONS.copy.replace(/width="19" height="19"/g, 'width="12" height="12"');
+        btnPinCopy.style.color = "";
+      }, 1200);
+    };
+    btnPinClose.onclick = () => pinEl.classList.remove("open");
+
+    // =========================================================================
+    // 4. EXACT 16-BUTTON PRIMARY TOOLBAR + BELOW SECONDARY SUB-BAR
+    // =========================================================================
+    const SLOTS = [
+      { id: "shape", icon: () => shapeKind, tip: "图形 (△ □ ○) · R" },
+      { id: "arrow", icon: () => "arrow", tip: "箭头 · A" },
+      { id: "highlighter", icon: () => "highlighter", tip: "荧光笔 (Shift 直线) · H" },
+      { id: "spotlight", icon: () => "spotlight", tip: "聚光灯 (△ □ ○) · L" },
+      { id: "number", icon: () => "number", tip: "序号 · N" },
+      { id: "mosaic", icon: () => "mosaic", tip: "马赛克 / 模糊 · M" },
+      { id: "text", icon: () => "text", tip: "文字 · T" },
+      { id: "emoji", icon: () => "emoji", tip: "表情贴图 · E" },
+      { sep: true },
+      { id: "undo", icon: () => "undo", tip: "撤销 · ⌘Z" },
+      { sep: true },
+      { id: "scroll", icon: () => "scroll", tip: "长截图 · G" },
+      { id: "gif", icon: () => "gif", tip: "录 GIF · V" },
+      { id: "ocr", icon: () => "ocr", tip: "离线 OCR · O" },
+      { id: "qr", icon: () => "qr", tip: "二维码 · Q" },
+      { id: "pin", icon: () => "pin", tip: "贴图 · P" },
+      { id: "save", icon: () => "save", tip: "保存 PNG · S" },
+      { id: "copy", icon: () => "copy", tip: "复制 · Enter", cta: true },
+    ];
+
+    function renderToolbar() {
+      toolbarEl.innerHTML = "";
+      for (const s of SLOTS) {
+        if (s.sep) { const d = document.createElement("div"); d.className = "tb-sep"; toolbarEl.appendChild(d); continue; }
+        const btn = document.createElement("button");
+        btn.className = s.cta ? "tb-copy" : "tb-btn";
+        btn.title = s.tip;
+        btn.innerHTML = ICONS[s.icon()];
+        const isShapeAct = s.id === "shape" && (activeTool === "rect" || activeTool === "circle" || activeTool === "triangle");
+        if (isShapeAct || activeTool === s.id) btn.classList.add("active");
+        if (s.id === "undo" && undoStack.length === 0) btn.disabled = true;
+        btn.onclick = () => handleToolClick(s.id);
+        toolbarEl.appendChild(btn);
+      }
+      renderSubbar();
+      positionDockCluster();
+    }
+
+    function sepEl() { const d = document.createElement("div"); d.className = "sub-sep"; return d; }
+
+    function renderSubbar() {
+      numMenuEl.classList.remove("open");
+      emojiPopover.classList.remove("open");
+      if (!activeTool) { subbarWrap.classList.remove("open"); return; }
+      subbarWrap.classList.add("open");
+      subbarEl.innerHTML = "";
+
+      if (activeTool === "rect" || activeTool === "circle" || activeTool === "triangle") {
+        ["triangle", "rect", "circle"].forEach((sk) => {
+          const b = document.createElement("button");
+          b.className = "sub-btn" + (shapeKind === sk ? " active" : "");
+          b.innerHTML = ICONS[sk].replace(/width="19" height="19"/g, 'width="14.5" height="14.5"');
+          b.onclick = () => { shapeKind = sk; activeTool = sk; selectedId = null; renderToolbar(); drawFrame(); };
+          subbarEl.appendChild(b);
+        });
+        subbarEl.appendChild(sepEl());
+      }
+
+      if (activeTool === "spotlight") {
+        ["triangle", "rect", "circle"].forEach((sk) => {
+          const b = document.createElement("button");
+          b.className = "sub-btn" + (spotlightShape === sk ? " active" : "");
+          b.innerHTML = ICONS[sk].replace(/width="19" height="19"/g, 'width="14.5" height="14.5"');
+          b.onclick = () => { spotlightShape = sk; selectedId = null; renderSubbar(); };
+          subbarEl.appendChild(b);
+        });
+        subbarEl.appendChild(sepEl());
+      }
+
+      if (activeTool === "mosaic") {
+        [["mosaic", "马赛克"], ["blur", "模糊"]].forEach(([m, lbl]) => {
+          const b = document.createElement("button");
+          b.className = "sub-text-btn" + (mosaicMode === m ? " active" : "");
+          b.textContent = lbl;
+          b.onclick = () => {
+            mosaicMode = m;
+            liveUpdateSelected((a) => a.tool === "mosaic" ? { ...a, mosaicMode: m } : a);
+            renderSubbar();
+          };
+          subbarEl.appendChild(b);
+        });
+        subbarEl.appendChild(sepEl());
+      }
+
+      if (activeTool === "number") {
+        const curOpt = NUM_OPTS.find((o) => o.value === numberStyle) || NUM_OPTS[0];
+        const trig = document.createElement("button");
+        trig.className = "num-trigger";
+        trig.innerHTML = `<span>${curOpt.title}</span><span style="font-size:9px;opacity:0.7;">${numMenuOpen ? "▴" : "▾"}</span>`;
+        trig.onclick = () => {
+          numMenuOpen = !numMenuOpen;
+          renderNumberMenu();
+          trig.innerHTML = `<span>${curOpt.title}</span><span style="font-size:9px;opacity:0.7;">${numMenuOpen ? "▴" : "▾"}</span>`;
+        };
+        subbarEl.appendChild(trig);
+        subbarEl.appendChild(sepEl());
+        renderNumberMenu();
+      }
+
+      if (activeTool === "emoji") {
+        QUICK_EMOJIS.forEach((em) => {
+          const b = document.createElement("button");
+          b.className = "emoji-btn" + (selectedEmoji === em ? " active" : "");
+          b.textContent = em;
+          b.onclick = () => {
+            selectedEmoji = em; emojiPickerOpen = false;
+            liveUpdateSelected((a) => a.tool === "emoji" ? { ...a, emoji: em } : a);
+            renderSubbar();
+          };
+          subbarEl.appendChild(b);
+        });
+        const plusBtn = document.createElement("button");
+        plusBtn.className = "sub-btn" + (emojiPickerOpen ? " active" : "");
+        plusBtn.style.borderColor = "var(--dock-hair)";
+        plusBtn.style.background = emojiPickerOpen ? "var(--dock-accent-soft)" : "var(--dock-subtle)";
+        plusBtn.innerHTML = ICONS.plus;
+        plusBtn.onclick = () => { emojiPickerOpen = !emojiPickerOpen; renderEmojiPopover(); };
+        subbarEl.appendChild(plusBtn);
+        subbarEl.appendChild(sepEl());
+        if (emojiPickerOpen) renderEmojiPopover();
+      }
+
+      if (activeTool !== "mosaic" && activeTool !== "spotlight" && activeTool !== "emoji") {
+        COLORS.forEach((c) => {
+          const wrap = document.createElement("button");
+          wrap.className = "swatch-box" + (annotColor === c ? " active" : "");
+          wrap.innerHTML = `<span class="swatch" style="background:${c}"></span>`;
+          wrap.onclick = () => {
+            annotColor = c;
+            liveUpdateSelected((a) => ({ ...a, color: c }));
+            renderSubbar();
+          };
+          subbarEl.appendChild(wrap);
+        });
+        subbarEl.appendChild(sepEl());
+      }
+
+      const spec = {
+        rect: [1,12,0.5,""], circle: [1,12,0.5,""], triangle: [1,12,0.5,""],
+        arrow: [1.5,10,0.5,""], highlighter: [8,40,2,""], spotlight: [20,85,5,"%"],
+        number: [18,38,2,""], mosaic: [8,36,2,""], text: [12,40,1,""], emoji: [20,64,2,""],
+      }[activeTool] || [1,12,1,""];
+      const slider = document.createElement("input");
+      slider.type = "range";
+      slider.className = activeTool === "mosaic" ? "sub-slider-sm" : "sub-slider";
+      slider.min = spec[0]; slider.max = spec[1]; slider.step = spec[2];
+      slider.value = sizes[activeTool];
+      const valEl = document.createElement("span");
+      valEl.className = "sub-val";
+      valEl.textContent = sizes[activeTool] + spec[3];
+      slider.oninput = () => {
+        const v = Number(slider.value);
+        sizes[activeTool] = v;
+        if (activeTool === "rect" || activeTool === "circle" || activeTool === "triangle") sizes.rect = sizes.circle = sizes.triangle = v;
+        valEl.textContent = v + spec[3];
+        liveUpdateSelected((a) => ({ ...a, lineWidth: v }));
+      };
+      subbarEl.appendChild(slider);
+      subbarEl.appendChild(valEl);
+
+      if (activeTool === "mosaic") {
+        subbarEl.appendChild(sepEl());
+        const ic = document.createElement("span");
+        ic.style.display = "inline-flex"; ic.style.color = "var(--dock-muted)";
+        ic.innerHTML = ICONS.rounded;
+        const rSlider = document.createElement("input");
+        rSlider.type = "range"; rSlider.className = "sub-slider-sm";
+        rSlider.min = 0; rSlider.max = 32; rSlider.step = 2; rSlider.value = mosaicRadius;
+        const rVal = document.createElement("span");
+        rVal.className = "sub-val"; rVal.style.width = "18px"; rVal.textContent = String(mosaicRadius);
+        rSlider.oninput = () => {
+          mosaicRadius = Number(rSlider.value);
+          rVal.textContent = String(mosaicRadius);
+          liveUpdateSelected((a) => a.tool === "mosaic" ? { ...a, mosaicRadius } : a);
+        };
+        subbarEl.appendChild(ic); subbarEl.appendChild(rSlider); subbarEl.appendChild(rVal);
+      }
+    }
+
+    function renderNumberMenu() {
+      numMenuEl.classList.toggle("open", numMenuOpen);
+      if (!numMenuOpen) return;
+      numMenuEl.innerHTML = "";
+      NUM_OPTS.forEach((opt) => {
+        const b = document.createElement("button");
+        b.className = "num-opt" + (numberStyle === opt.value ? " active" : "");
+        b.innerHTML = `<span>${opt.title}</span><span>${numberStyle === opt.value ? "✓" : ""}</span>`;
+        b.onclick = () => {
+          numberStyle = opt.value; numMenuOpen = false;
+          liveUpdateSelected((a) => a.tool === "number" ? { ...a, numberStyle } : a);
+          renderSubbar();
+        };
+        numMenuEl.appendChild(b);
+      });
+    }
+
+    function renderEmojiPopover() {
+      emojiPopover.classList.toggle("open", emojiPickerOpen);
+      if (!emojiPickerOpen) return;
+      const catsEl = document.getElementById("emojiCats");
+      const gridEl = document.getElementById("emojiGrid");
+      catsEl.innerHTML = "";
+      EMOJI_CATS.forEach((cat, idx) => {
+        const b = document.createElement("button");
+        b.className = "emoji-cat-btn" + (activeEmojiCat === idx ? " active" : "");
+        b.textContent = cat.icon;
+        b.onclick = () => { activeEmojiCat = idx; renderEmojiPopover(); };
+        catsEl.appendChild(b);
+      });
+      gridEl.innerHTML = "";
+      EMOJI_CATS[activeEmojiCat].list.forEach((em) => {
+        const b = document.createElement("button");
+        b.className = "emoji-btn" + (selectedEmoji === em ? " active" : "");
+        b.textContent = em;
+        b.onclick = () => {
+          selectedEmoji = em; emojiPickerOpen = false;
+          liveUpdateSelected((a) => a.tool === "emoji" ? { ...a, emoji: em } : a);
+          renderSubbar();
+        };
+        gridEl.appendChild(b);
+      });
+    }
+
+    function liveUpdateSelected(fn) {
+      if (selectedId === null) return;
+      annotations = annotations.map((a) => (a.id === selectedId ? fn(a) : a));
+      drawFrame();
+    }
+    function pushUndo() {
+      undoStack.push(JSON.parse(JSON.stringify(annotations)));
+      if (undoStack.length > 30) undoStack.shift();
+    }
+    function hideOverlays() {
+      numMenuOpen = false; emojiPickerOpen = false;
+      ["qrBadge1","qrBadge2","ocrSheet","scrollPreview","histDrawer","histLeftPreview"].forEach((id) =>
+        document.getElementById(id).classList.remove("open")
+      );
+    }
+
+    function handleToolClick(id) {
+      hideOverlays();
+      if (id === "shape") {
+        activeTool = (activeTool === "rect" || activeTool === "circle" || activeTool === "triangle") ? null : shapeKind;
+        selectedId = null; renderToolbar(); drawFrame(); return;
+      }
+      if (["arrow","highlighter","spotlight","number","mosaic","text","emoji"].includes(id)) {
+        activeTool = activeTool === id ? null : id;
+        selectedId = null; renderToolbar(); drawFrame(); return;
+      }
+      if (id === "undo") {
+        if (undoStack.length > 0) { annotations = undoStack.pop(); selectedId = null; renderToolbar(); drawFrame(); }
+        return;
+      }
+      if (id === "scroll") {
+        activeTool = null; renderToolbar();
+        scrollCount = 1;
+        document.getElementById("scrollStripBox").innerHTML = `<div class="scroll-seg">Frame 01 · Base (${sel.h}px)</div>`;
+        document.getElementById("scrollMeta").textContent = `1 段`;
+        document.getElementById("scrollPreview").classList.add("open");
+        showToast("已进入长截图：点击右侧「+ 滚一段」体验拼接");
+        return;
+      }
+      if (id === "gif") {
+        activeTool = null; renderToolbar();
+        dockCluster.style.display = "none";
+        document.getElementById("gifCapsule").classList.add("open");
+        gifSeconds = 0;
+        document.getElementById("gifTimer").textContent = "00:00";
+        clearInterval(gifInterval);
+        gifInterval = setInterval(() => {
+          gifSeconds++;
+          document.getElementById("gifTimer").textContent =
+            `${String(Math.floor(gifSeconds / 60)).padStart(2, "0")}:${String(gifSeconds % 60).padStart(2, "0")}`;
+        }, 1000);
+        return;
+      }
+      if (id === "ocr") { activeTool = null; renderToolbar(); document.getElementById("ocrSheet").classList.add("open"); return; }
+      if (id === "qr") {
+        activeTool = null; renderToolbar();
+        document.getElementById("qrBadge1").classList.add("open");
+        document.getElementById("qrBadge2").classList.add("open");
+        showToast("检测到 2 个二维码，点击 1 / 2 复制链接");
+        return;
+      }
+      if (id === "pin") { openRealPinWindow(); return; }
+      if (id === "save") {
+        const a = document.createElement("a");
+        a.href = exportSelectionDataUrl();
+        a.download = "TRI-capture.png";
+        a.click();
+        recordHistory("PNG", "保存 PNG");
+        showToast("已导出 TRI-capture.png");
+        return;
+      }
+      if (id === "copy") {
+        recordHistory("PNG", "剪贴板截图");
+        void copyCanvasToClipboard(exportSelectionCanvas(), `已复制选区图片 (${sel.w} × ${sel.h})`);
+      }
+    }
+
+    // Live Pixel Magnifier updater
+    function updateMagnifier(px, py) {
+      if (!magnifierOn) { magEl.classList.remove("open"); return; }
+      magEl.classList.add("open");
+      const mx = px + 18 + 124 < W ? px + 18 : px - 142;
+      const my = py + 18 + 120 < H ? py + 18 : py - 134;
+      magEl.style.left = Math.max(8, mx) + "px";
+      magEl.style.top = Math.max(8, my) + "px";
+
+      const mctx = magCanvas.getContext("2d");
+      mctx.imageSmoothingEnabled = false;
+      const sx = Math.max(0, Math.round((px - 13) * DPR));
+      const sy = Math.max(0, Math.round((py - 9) * DPR));
+      mctx.clearRect(0, 0, 108, 76);
+      mctx.drawImage(canvas, sx, sy, 27 * DPR, 19 * DPR, 0, 0, 108, 76);
+      mctx.strokeStyle = "rgba(255,255,255,0.8)";
+      mctx.lineWidth = 1;
+      mctx.strokeRect(50, 34, 8, 8);
+
+      const p = ctx.getImageData(Math.min(canvas.width - 1, Math.max(0, Math.round(px * DPR))), Math.min(canvas.height - 1, Math.max(0, Math.round(py * DPR))), 1, 1).data;
+      const hex = "#" + [p[0], p[1], p[2]].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+      lastMagColor = magFormat === "hex" ? hex : `rgb(${p[0]},${p[1]},${p[2]})`;
+      document.getElementById("magSwatch").style.background = hex;
+      document.getElementById("magText").textContent = lastMagColor;
+    }
+
+    // Canvas pointer handling
+    function relPos(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+    canvas.addEventListener("pointerdown", (e) => {
+      numMenuOpen = false; numMenuEl.classList.remove("open");
+      emojiPickerOpen = false; emojiPopover.classList.remove("open");
+      const p = relPos(e);
+      if (magnifierOn) {
+        navigator.clipboard?.writeText(lastMagColor).catch(() => {});
+        showToast("已复制色值 " + lastMagColor);
+        return;
+      }
+      if (p.x < sel.x || p.x > sel.x + sel.w || p.y < sel.y || p.y > sel.y + sel.h) return;
+      const rx = p.x - sel.x, ry = p.y - sel.y;
+
+      const hit = hitTest(rx, ry);
+      if (hit !== null && (!activeTool || hit === selectedId || activeTool === "number" || activeTool === "emoji" || activeTool === "text")) {
+        selectedId = hit; dragMode = "moveAnnot"; dragOrigin = { x: rx, y: ry };
+        moveBase = JSON.parse(JSON.stringify(annotations));
+        drawFrame(); return;
+      }
+      if (!activeTool) { selectedId = null; drawFrame(); return; }
+
+      if (activeTool === "number") {
+        pushUndo();
+        const n = annotations.filter((a) => a.tool === "number").length + 1;
+        const a = { id: nextId++, tool: "number", color: annotColor, lineWidth: sizes.number, x1: rx, y1: ry, x2: rx, y2: ry, n, numberStyle };
+        annotations.push(a); selectedId = a.id; renderToolbar(); drawFrame(); return;
+      }
+      if (activeTool === "emoji") {
+        pushUndo();
+        const a = { id: nextId++, tool: "emoji", color: annotColor, lineWidth: sizes.emoji, x1: rx, y1: ry, x2: rx, y2: ry, emoji: selectedEmoji };
+        annotations.push(a); selectedId = a.id; renderToolbar(); drawFrame(); return;
+      }
+      if (activeTool === "text") {
+        inlineTextInput.style.left = p.x + "px"; inlineTextInput.style.top = p.y + "px";
+        inlineTextInput.style.color = annotColor; inlineTextInput.style.fontSize = sizes.text + "px";
+        inlineTextInput.value = ""; inlineTextInput.dataset.rx = String(rx); inlineTextInput.dataset.ry = String(ry);
+        inlineTextInput.style.display = "block"; inlineTextInput.focus(); return;
+      }
+      selectedId = null; dragMode = "draw";
+      draft = {
+        id: nextId++, tool: activeTool, color: annotColor, lineWidth: sizes[activeTool],
+        x1: rx, y1: ry, x2: rx, y2: ry,
+        points: activeTool === "highlighter" ? [{ x: rx, y: ry }] : undefined,
+        mosaicMode: activeTool === "mosaic" ? mosaicMode : undefined,
+        mosaicRadius: activeTool === "mosaic" ? mosaicRadius : undefined,
+        spotlightShape: activeTool === "spotlight" ? spotlightShape : undefined,
+      };
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      const p = relPos(e);
+      if (magnifierOn) { updateMagnifier(p.x, p.y); return; }
+      if (!dragMode) return;
+      const rx = Math.max(0, Math.min(sel.w, p.x - sel.x));
+      const ry = Math.max(0, Math.min(sel.h, p.y - sel.y));
+      if (dragMode === "moveAnnot" && moveBase) {
+        const dx = rx - dragOrigin.x, dy = ry - dragOrigin.y;
+        annotations = moveBase.map((a) => a.id !== selectedId ? a : {
+          ...a, x1: a.x1 + dx, y1: a.y1 + dy, x2: a.x2 + dx, y2: a.y2 + dy,
+          points: a.points ? a.points.map((pt) => ({ x: pt.x + dx, y: pt.y + dy })) : undefined,
+        });
+        drawFrame(); return;
+      }
+      if (dragMode === "draw" && draft) {
+        if (draft.tool === "highlighter") {
+          draft.points = e.shiftKey ? [{ x: draft.x1, y: draft.y1 }, { x: rx, y: draft.y1 }] : [...draft.points, { x: rx, y: ry }];
+        }
+        draft.x2 = rx; draft.y2 = ry; drawFrame();
+      }
+    });
+    canvas.addEventListener("pointerleave", () => { magEl.classList.remove("open"); });
+
+    canvas.addEventListener("pointerup", () => {
+      if (dragMode === "draw" && draft) {
+        const valid = (draft.tool === "arrow" || draft.tool === "highlighter")
+          ? Math.hypot(draft.x2 - draft.x1, draft.y2 - draft.y1) >= 6 || (draft.points?.length || 0) >= 3
+          : Math.abs(draft.x2 - draft.x1) >= 6 && Math.abs(draft.y2 - draft.y1) >= 6;
+        if (valid) { pushUndo(); annotations.push(draft); selectedId = draft.id; }
+        draft = null; renderToolbar(); drawFrame();
+      }
+      dragMode = null; moveBase = null;
+    });
+
+    inlineTextInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const txt = inlineTextInput.value.trim();
+        inlineTextInput.style.display = "none";
+        if (txt) {
+          pushUndo();
+          const a = { id: nextId++, tool: "text", color: annotColor, lineWidth: sizes.text, x1: Number(inlineTextInput.dataset.rx), y1: Number(inlineTextInput.dataset.ry), x2: 0, y2: 0, text: txt };
+          annotations.push(a); selectedId = a.id; renderToolbar(); drawFrame();
+        }
+      } else if (e.key === "Escape") inlineTextInput.style.display = "none";
+    });
+
+    cornerHandle.addEventListener("pointerdown", (e) => { e.stopPropagation(); dragMode = "radius"; cornerHandle.setPointerCapture(e.pointerId); });
+    cornerHandle.addEventListener("pointermove", (e) => {
+      if (dragMode !== "radius") return;
+      const p = relPos(e);
+      cornerRadius = Math.max(0, Math.min(48, Math.round(Math.min(p.x - sel.x, p.y - sel.y) - 6)));
+      drawFrame();
+    });
+    cornerHandle.addEventListener("pointerup", () => { dragMode = null; });
+
+    // Magnifier toggle (放大镜取色)
+    document.getElementById("btnMagToggle").onclick = () => {
+      magnifierOn = !magnifierOn;
+      document.getElementById("btnMagToggle").classList.toggle("active", magnifierOn);
+      if (!magnifierOn) magEl.classList.remove("open");
+      else showToast("放大镜取色已开启：移动鼠标查看像素，点击或按 C 复制色值");
+    };
+
+    // Overlays
+    document.getElementById("btnGifStop").onclick = () => {
+      clearInterval(gifInterval);
+      document.getElementById("gifCapsule").classList.remove("open");
+      dockCluster.style.display = "flex";
+      recordHistory("GIF", `GIF 录屏 (${gifSeconds}s)`);
+      showToast(`GIF 编码完成 (15fps, ${gifSeconds}s) · 已写入剪贴板`);
+    };
+    document.getElementById("btnScrollAdd").onclick = () => {
+      scrollCount++;
+      const box = document.getElementById("scrollStripBox");
+      const seg = document.createElement("div");
+      seg.className = "scroll-seg"; seg.textContent = `Frame 0${scrollCount} · NCC 0.96`;
+      box.appendChild(seg); box.scrollTop = box.scrollHeight;
+      document.getElementById("scrollMeta").textContent = `${scrollCount} 段`;
+    };
+    document.getElementById("btnScrollDone").onclick = () => {
+      document.getElementById("scrollPreview").classList.remove("open");
+      recordHistory("长图", `滚动长截图 (${scrollCount}段)`);
+      showToast(`已无缝拼接 ${scrollCount} 段并复制`);
+    };
+    document.getElementById("btnOcrClose").onclick = () => document.getElementById("ocrSheet").classList.remove("open");
+    document.getElementById("btnOcrCopy").onclick = () => {
+      navigator.clipboard?.writeText(document.getElementById("ocrText").textContent).catch(() => {});
+      document.getElementById("ocrSheet").classList.remove("open");
+      showToast("已复制 OCR 识别文本");
+    };
+    ["qrBadge1","qrBadge2"].forEach((id) => {
+      document.getElementById(id).onclick = (e) => {
+        const url = e.currentTarget.dataset.url;
+        navigator.clipboard?.writeText(url).catch(() => {});
+        hideOverlays();
+        showToast("已复制二维码链接: " + url);
+      };
+    });
+
+    function renderHistoryList() {
+      const el = document.getElementById("histList");
+      const prev = document.getElementById("histLeftPreview");
+      el.innerHTML = "";
+      historyItems.forEach((it) => {
+        const row = document.createElement("div");
+        row.className = "hist-row";
+        row.innerHTML = `<img src="${it.url}" alt=""/><div style="font-size:11.5px;"><strong>${it.label}</strong><div style="font-family:var(--mono);font-size:10px;color:var(--dock-muted);">${it.kind} · ${it.w}×${it.h}</div></div>`;
+        row.onmouseenter = () => {
+          document.getElementById("histPrevImg").src = it.url;
+          document.getElementById("histPrevCap").textContent = `${it.label} · ${it.w} × ${it.h}`;
+          const rowTop = row.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+          prev.style.top = Math.max(20, Math.min(H - 180, rowTop - 24)) + "px";
+          prev.classList.add("open");
+        };
+        el.appendChild(row);
+      });
+      el.onmouseleave = () => prev.classList.remove("open");
+    }
+
+    document.getElementById("btnHistoryToggle").onclick = () => {
+      const d = document.getElementById("histDrawer");
+      const willOpen = !d.classList.contains("open");
+      hideOverlays();
+      if (willOpen) { renderHistoryList(); d.classList.add("open"); }
+    };
+    document.getElementById("btnHistClose").onclick = () => hideOverlays();
+    document.getElementById("btnSnapWin").onclick = () => {
+      isFullscreen = false;
+      document.getElementById("btnSnapWin").classList.add("active");
+      document.getElementById("btnSnapFull").classList.remove("active");
+      computeSelBounds(); drawFrame();
+    };
+    document.getElementById("btnSnapFull").onclick = () => {
+      isFullscreen = true;
+      document.getElementById("btnSnapFull").classList.add("active");
+      document.getElementById("btnSnapWin").classList.remove("active");
+      computeSelBounds(); drawFrame();
+    };
+    document.getElementById("btnClearAll").onclick = () => {
+      if (annotations.length) pushUndo();
+      annotations = []; selectedId = null; renderToolbar(); drawFrame();
+    };
+    // Theme picker (custom dock-styled menu)
+    const THEME_ORDER = [["classic","Classic"],["dracula","Dracula"],["tokyo","Tokyo Night"],["catppuccin","Catppuccin"],["nord","Nord"],["onedark","One Dark"]];
+    const themeMenu = document.getElementById("dockThemeMenu");
+    let currentTheme = "classic";
+    themeMenu.innerHTML = THEME_ORDER.map(([id, name]) =>
+      `<button role="menuitemradio" data-theme="${id}" aria-checked="${id === currentTheme}"><span class="theme-dot" data-dot="${id}"></span><span>${name}</span><svg class="theme-check" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.4 4.8 9.2 10 3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
+    ).join("");
+    themeMenu.querySelectorAll("[data-dot]").forEach((d) => { d.style.background = DOCK_THEMES[d.dataset.dot].accent; });
+    function applyDockTheme(id) {
+      currentTheme = id;
+      const th = DOCK_THEMES[id];
+      const r = document.documentElement.style;
+      r.setProperty("--dock-bg", th.bg); r.setProperty("--dock-subtle", th.subtle);
+      r.setProperty("--dock-border", th.border); r.setProperty("--dock-ink", th.ink);
+      r.setProperty("--dock-accent", th.accent);
+      r.setProperty("--dock-accent-soft", th.accentSoft);
+      r.setProperty("--dock-accent-border", th.accentBorder);
+      r.setProperty("--dock-cta-bg", th.ctaBg);
+      r.setProperty("--dock-cta-ink", th.ctaInk);
+      themeMenu.querySelectorAll("[data-theme]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.theme === id)));
+      document.getElementById("dockThemeName").textContent = THEME_ORDER.find(([k]) => k === id)[1];
+      drawFrame();
+    }
+    const BREW_COPY_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M15.2 7.6V3.6H3.6V15.2H7.6"/><rect x="8.8" y="8.8" width="11.6" height="11.6"/></svg>`;
+    const BREW_CHECK_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="4.5,12.5 9.5,17.5 19.5,6.5"/></svg>`;
+    document.querySelectorAll("[data-copy-cmd]").forEach((btn) => {
+      let resetTimer = null;
       btn.addEventListener("click", () => {
-        dockBtns.forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentTool = btn.dataset.tool;
-        renderSubbar();
+        const cmd = btn.getAttribute("data-copy-cmd") || "";
+        navigator.clipboard?.writeText(cmd).catch(() => {});
+        btn.classList.add("copied");
+        const icon = btn.querySelector(".brew-copy-icon");
+        if (icon) icon.innerHTML = BREW_CHECK_SVG;
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+          btn.classList.remove("copied");
+          if (icon) icon.innerHTML = BREW_COPY_SVG;
+        }, 1600);
+        const isEn = document.documentElement.getAttribute("data-lang") === "en";
+        showToast(isEn ? "Copied Homebrew command" : "已复制 Homebrew 安装命令");
       });
     });
+    const themeTrigger = document.getElementById("dockThemeTrigger");
+    function setThemeMenu(open) {
+      themeMenu.classList.toggle("open", open);
+      themeTrigger.setAttribute("aria-expanded", String(open));
+    }
+    themeTrigger.onclick = (e) => { e.stopPropagation(); setThemeMenu(!themeMenu.classList.contains("open")); };
+    themeMenu.onclick = (e) => {
+      const b = e.target.closest("[data-theme]");
+      if (!b) return;
+      applyDockTheme(b.dataset.theme);
+      setThemeMenu(false);
+    };
+    document.addEventListener("click", (e) => { if (!e.target.closest("#dockThemePicker")) setThemeMenu(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && themeMenu.classList.contains("open")) { setThemeMenu(false); themeTrigger.focus(); } });
+    document.getElementById("langToggle").onclick = (e) => {
+      const next = document.documentElement.getAttribute("data-lang") === "zh" ? "en" : "zh";
+      document.documentElement.setAttribute("data-lang", next);
+      e.target.textContent = next === "zh" ? "EN" : "中文";
+      syncSmartDownload();
+    };
 
-    themeBtn.addEventListener("click", () => {
-      const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      html.setAttribute("data-theme", next);
-      themeBtn.textContent = next === "dark" ? "☀︎" : "☾";
+    window.addEventListener("keydown", (e) => {
+      if (document.activeElement === inlineTextInput) return;
+      if (magnifierOn && e.key === "Tab") { e.preventDefault(); magFormat = magFormat === "hex" ? "rgb" : "hex"; showToast("取色格式已切换为 " + magFormat.toUpperCase()); return; }
+      if (magnifierOn && e.key.toLowerCase() === "c") { navigator.clipboard?.writeText(lastMagColor).catch(() => {}); showToast("已复制色值 " + lastMagColor); return; }
+      // ⌘+ / ⌘- / ⌘0 zoom the pinned image, exactly like the PinWindow.tsx keymap
+      if (pinEl.classList.contains("open") && (e.metaKey || e.ctrlKey) && ["=", "+", "-", "0"].includes(e.key)) {
+        e.preventDefault();
+        if (e.key === "0") setPinScale(1);
+        else if (e.key === "-") setPinScale(pinScale / 1.15);
+        else setPinScale(pinScale * 1.15);
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); handleToolClick("undo"); return; }
+      if ((e.key === "Backspace" || e.key === "Delete") && selectedId !== null) {
+        e.preventDefault(); pushUndo();
+        annotations = annotations.filter((a) => a.id !== selectedId);
+        selectedId = null; renderToolbar(); drawFrame(); return;
+      }
+      if (e.key.toLowerCase() === "f") { document.getElementById("btnSnapFull").click(); return; }
+      const map = { r:"shape", a:"arrow", h:"highlighter", l:"spotlight", n:"number", m:"mosaic", t:"text", e:"emoji", g:"scroll", v:"gif", o:"ocr", q:"qr", p:"pin", s:"save" };
+      if (!e.metaKey && !e.ctrlKey && map[e.key.toLowerCase()]) handleToolClick(map[e.key.toLowerCase()]);
     });
 
-    langBtn.addEventListener("click", () => {
-      const next = html.getAttribute("data-lang") === "zh" ? "en" : "zh";
-      html.setAttribute("data-lang", next);
-      langBtn.textContent = next === "zh" ? "EN" : "中";
-      renderSubbar();
-    });
-
-    renderSubbar();
+    function init() {
+      syncSmartDownload();
+      W = viewport.clientWidth || 1072;
+      H = viewport.clientHeight || 590;
+      DPR = window.devicePixelRatio || 1;
+      canvas.width = W * DPR; canvas.height = H * DPR;
+      renderMockDesktopScene();
+      computeSelBounds();
+      renderToolbar();
+      drawFrame();
+      if (historyItems.length === 0) recordHistory("PNG", "示例截图");
+    }
+    window.addEventListener("resize", init);
+    init();
   </script>
 </body>
 </html>

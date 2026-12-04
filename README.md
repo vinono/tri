@@ -5,6 +5,38 @@ Built with [Native Shell (`nsh`)](https://github.com/longbridge/nsh) (TSX UI + R
 
 ---
 
+## Install
+
+### macOS (Homebrew)
+
+```bash
+brew install --cask vinono/tap/tri
+```
+
+If Homebrew reports `untrusted tap`, trust the cask first and retry:
+
+```bash
+brew trust --cask vinono/tap/tri
+brew install --cask vinono/tap/tri
+```
+
+Upgrade or uninstall later:
+
+```bash
+brew upgrade --cask tri
+brew uninstall --cask tri
+```
+
+> If macOS Gatekeeper warns on first launch (ad-hoc signed build), run `xattr -dr com.apple.quarantine /Applications/TRI.app`.
+
+### Direct Downloads
+
+Download prebuilt installers from [GitHub Releases](https://github.com/vinono/tri/releases/latest):
+
+- **macOS (Apple Silicon)**: `TRI-<version>-macos-arm64.dmg` / `.app.zip`
+- **Windows (x64)**: `TRI-<version>-windows-x64.zip`
+- **Linux (x64)**: `TRI-<version>-linux-x64.deb` / `.tar.gz`
+
 ## Highlights
 
 - **Instant Window Snap & Direct Corner Radius**: Hover to snap any visible window or drag freely; pull inner corner handles (Figma-style) for real transparent rounded corners with seamless outer dimming.
@@ -44,6 +76,8 @@ tri/
 ├── assets/
 │   ├── app-icon.svg               # TRI Viewfinder + △ □ ○ vector app icon
 │   └── tray-icon.svg              # Monochrome menu bar icon
+├── Casks/
+│   └── tri.rb                     # Homebrew Cask definition (mirrored to vinono/homebrew-tap)
 ├── docs/
 │   └── landing/index.html         # Self-contained bilingual product landing page
 ├── src/
