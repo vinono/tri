@@ -77,6 +77,10 @@ jobs:
         shell: pwsh
         run: nsh check
 
+      - name: Run tests
+        shell: pwsh
+        run: nsh test
+
       - name: Package Windows bundle
         shell: pwsh
         run: |
@@ -111,7 +115,8 @@ jobs:
             pkg-config libclang-dev build-essential \
             libgtk-4-dev libpango1.0-dev libcairo2-dev \
             libxcb1-dev libxcb-randr0-dev libxcb-shm0-dev libxcb-xfixes0-dev \
-            libdbus-1-dev libpipewire-0.3-dev libgbm-dev libdrm-dev
+            libdbus-1-dev libpipewire-0.3-dev libgbm-dev libdrm-dev \
+            xvfb xauth
 
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -124,6 +129,9 @@ jobs:
 
       - name: Check project
         run: nsh check
+
+      - name: Run tests
+        run: xvfb-run -a nsh test
 
       - name: Package Linux (.deb & .tar.gz)
         run: |
