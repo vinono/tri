@@ -5,6 +5,7 @@ import {
   effect,
   locale,
   mount,
+  platform,
   setColorScheme,
   signal,
   Storage,
@@ -1598,6 +1599,7 @@ function App() {
           `[Vonono] opening capture window ${screenWidth}x${screenHeight} at (${originX},${originY}), windows=${session.windows.length}`,
         );
 
+        const isLinux = (platform.os ?? "").toLowerCase() === "linux";
         const win = Window.open(
           () => (
             <CaptureOverlay
@@ -1624,11 +1626,16 @@ function App() {
           ),
           {
             id: "capture",
-            kind: "panel",
+            // On Linux X11/Wayland (XFCE/GNOME/KDE), a frameless panel window gets pushed
+            // below the top desktop panel strut (e.g. +27px). True fullscreen mode covers
+            // struts cleanly at (0,0), while macOS/Windows keep non-activating panel mode.
+            kind: isLinux ? "normal" : "panel",
             frame: "none",
             level: "aboveDock",
+            defaultMode: isLinux ? "fullScreen" : "normal",
+            taskbar: false,
             focusable: true,
-            activate: false,
+            activate: isLinux,
             pointerEvents: "auto",
             transparent: true,
             shadow: false,

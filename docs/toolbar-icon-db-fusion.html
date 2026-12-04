@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TRI 全套图标 · D+B 融合初版预览（保留原 B / D 对照）</title>
+<style>
+  :root {
+    --page-bg: #0b0d13;
+    --page-glow-1: rgba(255, 202, 87, 0.08);
+    --page-glow-2: rgba(10, 132, 255, 0.10);
+    --card-bg: #131620;
+    --card-bg-2: #191d2a;
+    --card-border: rgba(255, 255, 255, 0.09);
+    --card-border-strong: rgba(255, 255, 255, 0.17);
+    --ink: #f4f6fb;
+    --ink-2: #a0a8bd;
+    --ink-3: #6c748a;
+
+    --dock-bg: rgba(26, 28, 36, 0.94);
+    --dock-border: rgba(255, 255, 255, 0.16);
+    --dock-ink: #f5f6fa;
+    --dock-ink-muted: #9aa2b5;
+    --dock-hover: rgba(255, 255, 255, 0.10);
+    --dock-divider: rgba(255, 255, 255, 0.14);
+    --dock-accent: #0a84ff;
+    --dock-accent-soft: rgba(10, 132, 255, 0.20);
+    --dock-accent-border: rgba(10, 132, 255, 0.54);
+    --dock-cta-bg: #0a84ff;
+    --dock-cta-ink: #ffffff;
+    --dock-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255,255,255,0.06) inset;
+
+    --c-red: #ff5564;
+    --c-gold: #ffca57;
+    --c-green: #50fa7b;
+    --c-purple: #bd93f9;
+
+    --stage-bg:
+      radial-gradient(circle at 20% 25%, rgba(88, 101, 242, 0.20), transparent 46%),
+      radial-gradient(circle at 82% 72%, rgba(80, 250, 123, 0.14), transparent 48%),
+      linear-gradient(135deg, #171a26 0%, #10131d 55%, #181726 100%);
+
+    --icon-size: 19px;
+    --btn-size: 34px;
+    --dock-height: 44px;
+  }
+
+  [data-theme="light"] {
+    --page-bg: #f3f4f7;
+    --page-glow-1: rgba(0, 122, 255, 0.06);
+    --page-glow-2: rgba(15, 23, 42, 0.04);
+    --card-bg: #ffffff;
+    --card-bg-2: #f6f7fa;
+    --card-border: rgba(15, 23, 42, 0.09);
+    --card-border-strong: rgba(15, 23, 42, 0.17);
+    --ink: #141824;
+    --ink-2: #525b70;
+    --ink-3: #838ca1;
+
+    --dock-bg: rgba(255, 255, 255, 0.95);
+    --dock-border: rgba(15, 23, 42, 0.13);
+    --dock-ink: #171a24;
+    --dock-ink-muted: #646d82;
+    --dock-hover: rgba(15, 23, 42, 0.07);
+    --dock-divider: rgba(15, 23, 42, 0.12);
+    --dock-accent: #007aff;
+    --dock-accent-soft: rgba(0, 122, 255, 0.13);
+    --dock-accent-border: rgba(0, 122, 255, 0.44);
+    --dock-cta-bg: #007aff;
+    --dock-cta-ink: #ffffff;
+    --dock-shadow: 0 12px 30px rgba(15, 23, 42, 0.14), 0 1px 0 rgba(255,255,255,0.8) inset;
+
+    --c-red: #e11d48;
+    --c-gold: #d97706;
+    --c-green: #16a34a;
+
+    --stage-bg:
+      radial-gradient(circle at 22% 28%, rgba(59, 130, 246, 0.13), transparent 48%),
+      radial-gradient(circle at 78% 75%, rgba(168, 85, 247, 0.10), transparent 50%),
+      linear-gradient(135deg, #e7ebf3 0%, #eff2f8 55%, #e5e8f2 100%);
+  }
+
+  [data-theme="dracula"] {
+    --dock-bg: rgba(34, 36, 52, 0.95);
+    --dock-border: rgba(189, 147, 249, 0.28);
+    --dock-ink: #f8f8f2;
+    --dock-ink-muted: #9aa2c4;
+    --dock-hover: rgba(189, 147, 249, 0.14);
+    --dock-divider: rgba(189, 147, 249, 0.20);
+    --dock-accent: #bd93f9;
+    --dock-accent-soft: rgba(189, 147, 249, 0.22);
+    --dock-accent-border: rgba(189, 147, 249, 0.58);
+    --dock-cta-bg: #bd93f9;
+    --dock-cta-ink: #161822;
+  }
+
+  [data-theme="nord"] {
+    --dock-bg: rgba(40, 46, 59, 0.95);
+    --dock-border: rgba(136, 192, 208, 0.24);
+    --dock-ink: #eceff4;
+    --dock-ink-muted: #9aa7bd;
+    --dock-hover: rgba(136, 192, 208, 0.14);
+    --dock-divider: rgba(136, 192, 208, 0.18);
+    --dock-accent: #88c0d0;
+    --dock-accent-soft: rgba(136, 192, 208, 0.20);
+    --dock-accent-border: rgba(136, 192, 208, 0.54);
+    --dock-cta-bg: #88c0d0;
+    --dock-cta-ink: #1f2430;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(940px 460px at 14% -6%, var(--page-glow-1), transparent 60%),
+      radial-gradient(840px 420px at 88% 4%, var(--page-glow-2), transparent 58%),
+      var(--page-bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 84px;
+  }
+  .wrap { max-width: 1260px; margin: 0 auto; padding: 0 24px; }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    background: color-mix(in srgb, var(--page-bg) 82%, transparent);
+    border-bottom: 1px solid var(--card-border);
+    padding: 14px 0;
+    margin-bottom: 28px;
+  }
+  .topbar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-logo {
+    width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.32);
+  }
+  .brand h1 { font-size: 16.5px; font-weight: 700; letter-spacing: -0.015em; }
+  .brand p { font-size: 12px; color: var(--ink-2); }
+
+  .controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .seg {
+    display: inline-flex; align-items: center; gap: 3px; padding: 3px;
+    border-radius: 9px; background: var(--card-bg); border: 1px solid var(--card-border);
+  }
+  .seg button {
+    border: 0; background: transparent; color: var(--ink-2);
+    font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 6px;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .seg button.active { background: var(--dock-accent); color: #fff; }
+  [data-theme="dracula"] .seg button.active,
+  [data-theme="nord"] .seg button.active { color: #131620; }
+
+  .slider-pill {
+    display: inline-flex; align-items: center; gap: 9px; padding: 6px 12px;
+    border-radius: 9px; background: var(--card-bg); border: 1px solid var(--card-border);
+    font-size: 12px; color: var(--ink-2);
+  }
+  .slider-pill input[type="range"] { width: 96px; accent-color: var(--dock-accent); cursor: pointer; }
+  .mono-val {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11.5px; font-weight: 700; color: var(--ink); min-width: 60px;
+  }
+
+  .section { margin-bottom: 42px; }
+  .sec-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+  }
+  .sec-title { display: flex; align-items: center; gap: 10px; }
+  .badge {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+    letter-spacing: 0.06em; color: var(--dock-accent);
+    background: var(--dock-accent-soft); border: 1px solid var(--dock-accent-border);
+  }
+  .sec-title h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.015em; }
+  .sec-desc { font-size: 12.5px; color: var(--ink-2); }
+
+  /* Formula banner */
+  .formula-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 860px) { .formula-bar { grid-template-columns: 1fr; } }
+  .formula-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 15px 17px;
+  }
+  .formula-card.featured {
+    border-color: var(--dock-accent-border);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--dock-accent-soft) 55%, var(--card-bg)), var(--card-bg));
+  }
+  .formula-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .formula-card p { font-size: 12.5px; color: var(--ink-2); }
+
+  /* Dock comparison stack */
+  .dock-stack { display: flex; flex-direction: column; gap: 16px; }
+  .proposal-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .proposal-card.featured {
+    border-color: var(--dock-accent-border);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--dock-accent) 28%, transparent);
+  }
+  .prop-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; padding: 15px 20px 12px;
+    border-bottom: 1px solid var(--card-border);
+  }
+  .prop-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .prop-tag {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 7px;
+  }
+  .tag-db { background: rgba(80,250,123,0.18); color: var(--c-green); border: 1px solid rgba(80,250,123,0.38); }
+  .tag-d { background: rgba(255,202,87,0.16); color: var(--c-gold); }
+  .tag-b { background: rgba(10,132,255,0.18); color: var(--dock-accent); }
+  .tag-base { background: rgba(148,163,184,0.16); color: var(--ink-2); }
+  .prop-title { font-size: 15px; font-weight: 700; }
+  .prop-sub { font-size: 12.5px; color: var(--ink-2); margin-top: 3px; max-width: 780px; }
+  .prop-traits { display: flex; gap: 6px; flex-wrap: wrap; }
+  .trait-chip {
+    font-size: 11px; color: var(--ink-2); background: var(--card-bg-2);
+    border: 1px solid var(--card-border); padding: 3px 8px; border-radius: 99px;
+  }
+
+  .dock-stage {
+    background: var(--stage-bg);
+    padding: 22px 20px 24px;
+    display: flex; flex-direction: column; align-items: center; gap: 11px;
+    overflow-x: auto;
+  }
+  .tri-dock {
+    display: inline-flex; align-items: center; gap: 2px; padding: 0 6px;
+    height: var(--dock-height); border-radius: 11px;
+    background: var(--dock-bg); border: 1px solid var(--dock-border);
+    box-shadow: var(--dock-shadow); flex-shrink: 0;
+  }
+  .tri-dock.baseline-dock { height: 38px; padding: 0 5px; border-radius: 10px; }
+
+  .dock-btn {
+    position: relative; width: var(--btn-size); height: var(--btn-size);
+    border: 1px solid transparent; border-radius: 7.5px; background: transparent;
+    color: var(--dock-ink); display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.14s ease;
+  }
+  .baseline-dock .dock-btn { width: 28px; height: 28px; border-radius: 6px; }
+  .dock-btn:hover { background: var(--dock-hover); }
+  .dock-btn:active { transform: scale(0.92); }
+  .dock-btn.active {
+    background: var(--dock-accent-soft);
+    border-color: var(--dock-accent-border);
+    color: var(--dock-accent);
+  }
+  .dock-btn.cta {
+    width: calc(var(--btn-size) + 6px); margin-left: 2px;
+    background: var(--dock-cta-bg); color: var(--dock-cta-ink);
+  }
+  .baseline-dock .dock-btn.cta { width: 32px; }
+  .dock-btn::after {
+    content: attr(data-tip);
+    position: absolute; bottom: calc(100% + 8px); left: 50%;
+    transform: translateX(-50%) translateY(4px); opacity: 0; pointer-events: none;
+    white-space: nowrap; font-size: 11px; font-weight: 500;
+    padding: 4px 8px; border-radius: 6px;
+    background: var(--dock-bg); color: var(--dock-ink);
+    border: 1px solid var(--dock-border); box-shadow: 0 6px 16px rgba(0,0,0,0.28);
+    transition: opacity 0.14s ease, transform 0.14s ease; z-index: 30;
+  }
+  .dock-btn:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .dock-div { width: 1px; height: 18px; background: var(--dock-divider); margin: 0 4px; }
+  .baseline-dock .dock-div { height: 16px; margin: 0 3px; }
+  .dock-svg { width: var(--icon-size); height: var(--icon-size); display: block; overflow: visible; }
+  .baseline-dock .dock-svg { width: 15px; height: 15px; }
+
+  .stage-hint {
+    font-size: 11.5px; color: var(--ink-3);
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .stage-hint button {
+    border: 1px solid var(--card-border); background: var(--card-bg); color: var(--ink-2);
+    font-size: 11px; padding: 2px 8px; border-radius: 6px; cursor: pointer;
+  }
+  .stage-hint button.active {
+    border-color: var(--dock-accent-border); color: var(--dock-accent);
+    background: var(--dock-accent-soft);
+  }
+
+  /* Matrix table */
+  .matrix-controls {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+  }
+  .matrix-table-wrap {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    overflow-x: auto;
+  }
+  table.matrix { width: 100%; border-collapse: collapse; min-width: 820px; }
+  table.matrix th, table.matrix td {
+    padding: 12px 14px; border-bottom: 1px solid var(--card-border);
+    text-align: center; vertical-align: middle;
+  }
+  table.matrix th {
+    font-size: 12px; font-weight: 700; color: var(--ink-2);
+    background: var(--card-bg-2);
+  }
+  table.matrix th.col-featured, table.matrix td.col-featured {
+    background: color-mix(in srgb, var(--dock-accent-soft) 26%, transparent);
+  }
+  table.matrix th:first-child, table.matrix td:first-child { text-align: left; width: 195px; }
+  table.matrix th:last-child, table.matrix td:last-child { text-align: left; width: 250px; }
+  table.matrix tr:last-child td { border-bottom: 0; }
+
+  .cell-tile {
+    width: 48px; height: 48px; border-radius: 11px;
+    background: var(--dock-bg); border: 1px solid var(--dock-border);
+    color: var(--dock-ink); display: inline-flex; align-items: center; justify-content: center;
+  }
+  .cell-tile svg { width: 28px; height: 28px; }
+  .cell-tile.base-tile svg { width: 18px; height: 18px; }
+  .cell-tile.active-tile {
+    background: var(--dock-accent-soft);
+    border-color: var(--dock-accent-border);
+    color: var(--dock-accent);
+  }
+  .cell-tile.cta-tile {
+    background: var(--dock-cta-bg);
+    border-color: transparent;
+    color: var(--dock-cta-ink);
+  }
+  .row-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .row-sub { font-size: 11px; color: var(--ink-3); font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .fusion-note { font-size: 12px; color: var(--ink-2); line-height: 1.45; }
+  .kbd {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 10px; font-weight: 600; padding: 1px 5px; border-radius: 4px;
+    background: var(--card-bg-2); border: 1px solid var(--card-border); color: var(--ink-2);
+  }
+
+  /* Auxiliary 10-icon grid */
+  .aux-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 980px) { .aux-grid { grid-template-columns: repeat(2, 1fr); } }
+  .aux-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 13px;
+    padding: 14px 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 9px;
+  }
+  .aux-pair {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .aux-zoom {
+    width: 54px; height: 54px; border-radius: 12px;
+    background: var(--dock-bg); border: 1px solid var(--dock-border);
+    color: var(--dock-ink); display: flex; align-items: center; justify-content: center;
+  }
+  .aux-zoom svg { width: 32px; height: 32px; }
+  .aux-real {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: var(--dock-bg); border: 1px solid var(--dock-border);
+    color: var(--dock-ink); display: flex; align-items: center; justify-content: center;
+  }
+  .aux-real svg { width: var(--icon-size); height: var(--icon-size); }
+  .aux-name { font-size: 13px; font-weight: 600; }
+  .aux-where { font-size: 11px; color: var(--ink-3); text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <svg class="brand-logo" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bgTriTop" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#30344a"/>
+            <stop offset="55%" stop-color="#1e2030"/>
+            <stop offset="100%" stop-color="#131520"/>
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="116" height="116" rx="28" fill="url(#bgTriTop)" stroke="rgba(189,147,249,0.45)" stroke-width="2"/>
+        <path d="M14 35 V23 Q14 14 23 14 H35 M85 14 H97 Q106 14 106 23 V35 M106 85 V97 Q106 106 97 106 H85 M35 106 H23 Q14 106 14 97 V85" fill="none" stroke="#bd93f9" stroke-width="5.2" stroke-linecap="round"/>
+        <path d="M60 29.8 L71.4 49.4 H48.6 Z" fill="rgba(80,250,123,0.24)" stroke="#50fa7b" stroke-width="4.8" stroke-linejoin="round"/>
+        <rect x="30.3" y="68.3" width="18.4" height="18.4" rx="4" fill="rgba(255,121,198,0.24)" stroke="#ff79c6" stroke-width="4.8"/>
+        <circle cx="80.5" cy="77.5" r="9.6" fill="rgba(139,233,253,0.24)" stroke="#8be9fd" stroke-width="4.8"/>
+      </svg>
+      <div>
+        <h1>TRI 全套图标 · D+B 融合初版（保留原 D / B 对照）</h1>
+        <p>70% 方案 D 精密工业骨架 + 30% 方案 B 实体负形体量 · 覆盖工具栏 18 枚 + 全应用辅助 10 枚</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="seg" id="themeSwitch">
+        <button data-theme="dark" class="active">深色</button>
+        <button data-theme="light">浅色</button>
+        <button data-theme="dracula">Dracula</button>
+        <button data-theme="nord">Nord</button>
+      </div>
+      <label class="slider-pill">
+        <span>图标 / 槽位</span>
+        <input id="sizeRange" type="range" min="16" max="22" step="1" value="19" />
+        <span class="mono-val" id="sizeLabel">19 / 34px</span>
+      </label>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- Formula Summary -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="badge">融合配方</span>
+        <h2>D+B Precision Solid：如何做到「既有工业锐度，又足够饱满」？</h2>
+      </div>
+      <span class="sec-desc">确认后再写入源码 icons.tsx，目前仅预览不改代码</span>
+    </div>
+
+    <div class="formula-bar">
+      <div class="formula-card">
+        <h3><span class="prop-tag tag-d">70% 取 D 之骨</span> 精密仪器结构</h3>
+        <p>保留方案 D 的 <strong>45° 机械切角、硬朗平直折边、十字准星/标尺刻度、实心锚点圆珠</strong>，让整套图标具备 Leica / Teenage Engineering 般冷静克制的工业气质。</p>
+      </div>
+      <div class="formula-card">
+        <h3><span class="prop-tag tag-b">30% 纳 B 之肉</span> 实体负形增重</h3>
+        <p>把方案 D 里偏细的图标（序号、箭头、荧光笔、表情、图钉、保存、复制、聚光灯）引入 <strong>实心体块 + 锐利负形镂空 + 24% 精密内壳叠色</strong>，小尺寸下绝不发虚。</p>
+      </div>
+      <div class="formula-card featured">
+        <h3><span class="prop-tag tag-db">尺寸同步升级</span> 34×34 槽位 / 19px 画布</h3>
+        <p>工具栏高度从 <code>38px → 44px</code>，槽位 <code>28 → 34px</code>，有效视觉图形从 <code>9.7px → ~16.2px</code>，同时覆盖历史、贴图、长截图、OCR 全应用 28 枚图标。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 1: 1:1 Toolbar Comparison -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="badge">01 · 整排实景 PK</span>
+        <h2>D+B 融合版 vs 原方案 D vs 原方案 B vs 现版</h2>
+      </div>
+      <span class="sec-desc">直接点击按钮测试选中高亮态，拖动顶部滑块体验 18 / 19 / 20px 手感</span>
+    </div>
+    <div class="dock-stack" id="dockStack"></div>
+  </section>
+
+  <!-- Section 2: 18-Icon Side-by-Side Comparison Matrix -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="badge">02 · 逐个细查 (18 枚)</span>
+        <h2>核心工具栏图标 2.5× 放大对照（保留 B / D 逐一比对）</h2>
+      </div>
+      <div class="seg" id="statePreviewSwitch">
+        <button data-state="normal" class="active">常规态</button>
+        <button data-state="active">激活高亮态</button>
+      </div>
+    </div>
+    <div class="matrix-table-wrap" id="matrixContainer"></div>
+  </section>
+
+  <!-- Section 3: Full-App Remaining 10 Auxiliary Icons in D+B Style -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="badge">03 · 全应用延伸 (10 枚)</span>
+        <h2>历史窗 / 贴图栏 / 长截图 / 设置页辅助图标（D+B 统一风格）</h2>
+      </div>
+      <span class="sec-desc">左：2.5× 放大细节 · 右：1:1 真实按钮尺寸</span>
+    </div>
+    <div class="aux-grid" id="auxGrid"></div>
+  </section>
+</div>
+
+<script>
+const CORE_ICONS = [
+  { key: "rect",        label: "矩形",   shortcut: "R",     fusionNote: "D 的 45° 切角框 + B 的加厚实感内腔 + 对角锚点" },
+  { key: "circle",      label: "圆形",   shortcut: "R",     fusionNote: "D 的四向精密准星刻度 + B 的加厚圆环与实心靶点" },
+  { key: "triangle",    label: "三角形", shortcut: "R",     fusionNote: "D 的锐利等边三角与中心定位点 + B 的 24% 实心内芯" },
+  { key: "arrow",       label: "箭头",   shortcut: "A",     fusionNote: "D 的起点实心锚点圆珠 + B 的实心雕塑箭矢头" },
+  { key: "highlighter", label: "荧光笔", shortcut: "H",     fusionNote: "D 的机械切角笔身与分段标尺线 + B 的实心笔杆与半透笔尖" },
+  { key: "spotlight",   label: "聚光灯", shortcut: "L",     fusionNote: "D 的直角取景框与准星刻度 + B 的半透暗幕挖空聚焦孔" },
+  { key: "number",      label: "序号",   shortcut: "N",     fusionNote: "D 的八角硬核键帽外形 + B 的实心章面与反白负形数字 1" },
+  { key: "mosaic",      label: "马赛克", shortcut: "M",     fusionNote: "D 的锐利直边方格秩序 + B 的实心/半透双阶棋盘体量" },
+  { key: "text",        label: "文字",   shortcut: "T",     fusionNote: "D 的工程制图 T 骨架 + B 的 20% 切角键帽底壳与粗壮字干" },
+  { key: "emoji",       label: "表情",   shortcut: "E",     fusionNote: "D 的八角硬核轮廓与几何方眼 + B 的实心面罩负形镂空笑脸" },
+  { key: "undo",        label: "撤销",   shortcut: "⌘Z",    fusionNote: "D 的 45° 切角折返轨迹与实心终点 + B 的饱满实心三角箭首" },
+  { key: "scroll",      label: "长截图", shortcut: "G",     fusionNote: "D 的左侧胶片标尺刻度 + B 的半透长画幅与饱满向下箭首" },
+  { key: "gif",         label: "录 GIF", shortcut: "V",     fusionNote: "D 的 45° 切角机身与机身指示灯 + B 的实心镂空镜头舱与红点" },
+  { key: "ocr",         label: "OCR",    shortcut: "O",     fusionNote: "D 的直角扫描括号与全宽激光线 + B 的厚实文字条与内底" },
+  { key: "qr",          label: "二维码", shortcut: "Q",     fusionNote: "D 的锋利直角定位框 + B 的高对比实心/半透双阶码点" },
+  { key: "pin",         label: "贴图",   shortcut: "P",     fusionNote: "D 的锐利几何切面与金属针尖 + B 的实心钉身轮廓与负形高光点" },
+  { key: "save",        label: "保存",   shortcut: "S",     fusionNote: "D 的硬朗直角托盘与顶部锚点 + B 的饱满实心落盘箭头" },
+  { key: "copy",        label: "复制",   shortcut: "Enter", fusionNote: "D 的阶梯切角双页轮廓 + B 的实心前景卡与镂空定位点" },
+];
+
+const AUX_ICONS = [
+  { key: "history", label: "历史记录", where: "⌘⇧H 历史浮窗 / 托盘" },
+  { key: "rounded", label: "圆角调节", where: "模糊与选区子工具栏" },
+  { key: "opacity", label: "透明度",   where: "贴图浮窗控制栏" },
+  { key: "trash",   label: "清空删除", where: "历史记录清理按钮" },
+  { key: "folder",  label: "打开目录", where: "历史条目定位文件" },
+  { key: "close",   label: "关闭",     where: "浮窗 / 贴图 / 长截图" },
+  { key: "check",   label: "完成确认", where: "长截图完成 / 菜单勾选" },
+  { key: "play",    label: "开始播放", where: "GIF 录屏开始" },
+  { key: "stop",    label: "停止录制", where: "GIF 录屏结束" },
+  { key: "plus",    label: "新增 / 更多", where: "表情面板展开 / 自定义色" },
+];
+
+const DOCK_SLOTS = [
+  { slot: "shape" }, { slot: "arrow" }, { slot: "highlighter" }, { slot: "spotlight" },
+  { slot: "number" }, { slot: "mosaic" }, { slot: "text" }, { slot: "emoji" },
+  "divider",
+  { slot: "undo" },
+  "divider",
+  { slot: "scroll" }, { slot: "gif" }, { slot: "ocr" }, { slot: "qr" },
+  "divider",
+  { slot: "pin" }, { slot: "save" }, { slot: "copy" },
+];
+
+const SCHEMES = [
+  {
+    id: "db",
+    tag: "推荐定稿 · D+B 融合版",
+    tagClass: "tag-db",
+    title: "Precision Solid（70% 方案 D 工业切角 + 30% 方案 B 实体负形）",
+    sub: "既有方案 D 独一无二的 45° 机械切角、准星标尺与实心锚点气质，又借助方案 B 的实心体块/负形镂空彻底补足体量感。",
+    traits: ["45° 机械切角", "实体体块+负形", "34×34 槽位 / 19px", "全应用 28 枚统一"],
+    featured: true,
+  },
+  {
+    id: "d",
+    tag: "原方案 D · 保留对照",
+    tagClass: "tag-d",
+    title: "Precision Hardware（纯精密仪器标尺风）",
+    sub: "纯 2.15px 硬朗等宽线条 + 45° 切角 + 实心锚点，无实心块或半透层，更轻盈骨感。",
+    traits: ["纯线性 2.15px", "45° 倒角", "极客工业风"],
+  },
+  {
+    id: "b",
+    tag: "原方案 B · 保留对照",
+    tagClass: "tag-b",
+    title: "Solid Tactile（纯实体微雕负形风）",
+    sub: "圆润厚重的实心剪影 + 负形镂空，偏 Apple Pro 现代圆角质感，体量最大。",
+    traits: ["圆润实心块", "高反差镂空", "体量最饱满"],
+  },
+  {
+    id: "baseline",
+    tag: "现版标尺 · v1.0.1",
+    tagClass: "tag-base",
+    title: "当前线上版本（15px 画布 / 28×28 槽位）",
+    sub: "用作尺寸与辨识度的真实基准对照。",
+    traits: ["槽位 28×28", "有效图形 ~9.7px"],
+    isBaseline: true,
+  },
+];
+
+function svgWrap(viewBox, body, cls = "dock-svg") {
+  return `<svg class="${cls}" viewBox="${viewBox}" fill="none" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+}
+
+/* ============================================================================
+ * BASELINE (Current v1.0.1 icons.tsx)
+ * ============================================================================ */
+function renderBaseline(name) {
+  const s = `stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"`;
+  const f = `fill="currentColor" fill-opacity="0.18"`;
+  const map = {
+    rect: `<rect x="3.2" y="4.4" width="13.6" height="11.2" rx="2.2" ${f} ${s}/>`,
+    circle: `<circle cx="10" cy="10" r="6.4" ${f} ${s}/>`,
+    triangle: `<path d="M10 3.8 L16.2 15.2 L3.8 15.2 Z" ${f} ${s}/>`,
+    arrow: `<path d="M4.8 15.2 L15.2 4.8 M8.4 4.8 L15.2 4.8 L15.2 11.6" ${s}/>`,
+    highlighter: `<path d="M7.4 13.4 L14.2 4.4 L16.8 6.4 L10 15.4 Z" ${f} ${s}/><path d="M7.4 13.4 L5.6 15.6 L10 15.4" ${s}/><rect x="3.4" y="15.8" width="13.2" height="2" fill="currentColor" fill-opacity="0.45"/>`,
+    spotlight: `<path d="M3.6 6.8 V4.6 Q3.6 3.6 4.6 3.6 H6.8 M13.2 3.6 H15.4 Q16.4 3.6 16.4 4.6 V6.8 M16.4 13.2 V15.4 Q16.4 16.4 15.4 16.4 H13.2 M6.8 16.4 H4.6 Q3.6 16.4 3.6 15.4 V13.2" ${s}/><circle cx="10" cy="10" r="3.2" ${f} ${s}/>`,
+    number: `<circle cx="10" cy="10" r="6.8" ${f} ${s}/><path d="M8.4 8.2 L10.3 6.6 V13.4 M8.3 13.4 H12.2" ${s}/>`,
+    mosaic: `<rect x="3.4" y="3.4" width="13.2" height="13.2" rx="2" ${f} ${s}/><rect x="5.2" y="5.2" width="3.2" height="3.2" fill="currentColor"/><rect x="11.6" y="5.2" width="3.2" height="3.2" fill="currentColor"/><rect x="8.4" y="8.4" width="3.2" height="3.2" fill="currentColor"/><rect x="5.2" y="11.6" width="3.2" height="3.2" fill="currentColor"/><rect x="11.6" y="11.6" width="3.2" height="3.2" fill="currentColor"/>`,
+    text: `<path d="M4.5 4.8 H15.5 M4.5 4.8 V7.1 M15.5 4.8 V7.1 M10 4.8 V15.4 M7.4 15.4 H12.6" ${s}/>`,
+    emoji: `<circle cx="10" cy="10" r="6.6" ${f} ${s}/><circle cx="7.6" cy="8.6" r="1" fill="currentColor"/><circle cx="12.4" cy="8.6" r="1" fill="currentColor"/><path d="M7.5 11.8 A3.1 3.1 0 0 0 12.5 11.8" ${s}/>`,
+    undo: `<path d="M4.2 8.2 L7.6 4.8 M4.2 8.2 L7.6 11.6 M4.4 8.2 H11.8 A3.8 3.8 0 0 1 11.8 15.8 H8.4" ${s}/>`,
+    scroll: `<rect x="4.2" y="2.8" width="11.6" height="14.4" rx="2.2" ${f} ${s}/><path d="M10 6.4 V13.6 M7.4 11.2 L10 13.8 L12.6 11.2" ${s}/>`,
+    gif: `<rect x="3.2" y="4.6" width="13.6" height="10.8" rx="2.8" ${f} ${s}/><circle cx="10" cy="10" r="2.45" fill="#ff5555"/>`,
+    ocr: `<path d="M3.4 6.6 V4.4 Q3.4 3.4 4.4 3.4 H6.6 M13.4 3.4 H15.6 Q16.6 3.4 16.6 4.4 V6.6 M16.6 13.4 V15.6 Q16.6 16.6 15.6 16.6 H13.4 M6.6 16.6 H4.4 Q3.4 16.6 3.4 15.6 V13.4 M6.6 7.6 H13.4 M6.6 10.2 H13.4 M6.6 12.8 H11.2" ${s}/>`,
+    qr: `<rect x="3.2" y="3.2" width="5.2" height="5.2" rx="1" ${f} ${s}/><rect x="11.6" y="3.2" width="5.2" height="5.2" rx="1" ${f} ${s}/><rect x="3.2" y="11.6" width="5.2" height="5.2" rx="1" ${f} ${s}/><rect x="5.1" y="5.1" width="1.5" height="1.5" fill="currentColor"/><rect x="13.5" y="5.1" width="1.5" height="1.5" fill="currentColor"/><rect x="5.1" y="13.5" width="1.5" height="1.5" fill="currentColor"/><rect x="11.4" y="11.4" width="2" height="2" fill="currentColor"/><rect x="14.8" y="11.4" width="2" height="2" fill="currentColor"/><rect x="11.4" y="14.8" width="2" height="2" fill="currentColor"/><rect x="14.8" y="14.8" width="2" height="2" fill="currentColor"/>`,
+    pin: `<path d="M12.2 3.4 L16.6 7.8 L15 9.4 L13.4 8.9 L10.6 11.7 L11.2 14.4 L9.6 16 L6.9 13.3 L3.8 16.4 M6.9 13.3 L4.2 10.6 L5.8 9 L8.5 9.6 L11.3 6.8 L10.8 5.2 Z" ${f} ${s}/>`,
+    save: `<path d="M10 3.4 V12.4 M6.5 9 L10 12.5 L13.5 9 M3.8 13 V14.8 Q3.8 16.3 5.3 16.3 H14.7 Q16.2 16.3 16.2 14.8 V13" ${s}/>`,
+    copy: `<path d="M12.4 7.2 V5.2 Q12.4 3.6 10.8 3.6 H5.2 Q3.6 3.6 3.6 5.2 V11.8 Q3.6 13.4 5.2 13.4 H7.6" ${s}/><rect x="7.6" y="7.2" width="8.8" height="9.2" rx="1.8" ${f} ${s}/>`,
+  };
+  return svgWrap("0 0 20 20", map[name] || "");
+}
+
+/* ============================================================================
+ * ORIGINAL SCHEME B · Solid Tactile (Preserved)
+ * ============================================================================ */
+function renderSchemeB(name) {
+  const s = `stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"`;
+  const map = {
+    rect: `<rect x="2.6" y="4.0" width="18.8" height="16.0" rx="3.8" fill="currentColor" fill-opacity="0.24"/><path fill-rule="evenodd" clip-rule="evenodd" d="M6.4 4.0 H17.6 A3.8 3.8 0 0 1 21.4 7.8 V16.2 A3.8 3.8 0 0 1 17.6 20.0 H6.4 A3.8 3.8 0 0 1 2.6 16.2 V7.8 A3.8 3.8 0 0 1 6.4 4.0 Z M6.6 7.0 A0.8 0.8 0 0 0 5.8 7.8 V16.2 A0.8 0.8 0 0 0 6.6 17.0 H17.4 A0.8 0.8 0 0 0 18.2 16.2 V7.8 A0.8 0.8 0 0 0 17.4 7.0 H6.6 Z" fill="currentColor"/>`,
+    circle: `<circle cx="12" cy="12" r="9.0" fill="currentColor" fill-opacity="0.24"/><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2.8 A9.2 9.2 0 1 0 12 21.2 A9.2 9.2 0 1 0 12 2.8 Z M12 6.1 A5.9 5.9 0 1 1 12 17.9 A5.9 5.9 0 1 1 12 6.1 Z" fill="currentColor"/>`,
+    triangle: `<path d="M12 3.2 L21.2 19.6 H2.8 Z" fill="currentColor" fill-opacity="0.24"/><path fill-rule="evenodd" clip-rule="evenodd" d="M10.4 4.1 C11.1 2.9 12.9 2.9 13.6 4.1 L21.1 17.5 C21.8 18.8 20.9 20.4 19.4 20.4 H4.6 C3.1 20.4 2.2 18.8 2.9 17.5 L10.4 4.1 Z M12 8.2 L7.1 17.1 H16.9 L12 8.2 Z" fill="currentColor"/>`,
+    arrow: `<path d="M20.4 3.6 C20.8 4.0 20.7 4.7 20.4 5.6 L17.3 14.8 C16.9 16.0 15.3 16.2 14.6 15.2 L12.6 12.3 L6.2 18.7 C5.5 19.4 4.4 19.4 3.7 18.7 C3.0 18.0 3.0 16.9 3.7 16.2 L10.1 9.8 L7.2 7.8 C6.2 7.1 6.4 5.5 7.6 5.1 L16.8 2.0 C17.7 1.7 19.8 3.0 20.4 3.6 Z" fill="currentColor" transform="translate(-0.4, 0.8) scale(0.96)"/>`,
+    highlighter: `<path d="M14.8 3.0 C15.4 2.3 16.5 2.2 17.2 2.8 L20.8 5.8 C21.5 6.4 21.6 7.5 21.0 8.2 L14.1 16.4 L8.0 11.2 L14.8 3.0 Z" fill="currentColor"/><path d="M7.6 12.1 L13.2 16.9 L9.8 18.4 L4.8 17.8 L7.6 12.1 Z" fill="currentColor" fill-opacity="0.48"/><rect x="3.0" y="19.2" width="18.0" height="2.6" rx="1.3" fill="currentColor" fill-opacity="0.45"/>`,
+    spotlight: `<path fill-rule="evenodd" clip-rule="evenodd" d="M5.4 3.0 H18.6 A2.4 2.4 0 0 1 21.0 5.4 V18.6 A2.4 2.4 0 0 1 18.6 21.0 H5.4 A2.4 2.4 0 0 1 3.0 18.6 V5.4 A2.4 2.4 0 0 1 5.4 3.0 Z M12 7.2 A4.8 4.8 0 1 0 12 16.8 A4.8 4.8 0 1 0 12 7.2 Z" fill="currentColor" fill-opacity="0.32"/><path d="M3.2 8.0 V5.4 A2.2 2.2 0 0 1 5.4 3.2 H8.0 M16.0 3.2 H18.6 A2.2 2.2 0 0 1 20.8 5.4 V8.0 M20.8 16.0 V18.6 A2.2 2.2 0 0 1 18.6 20.8 H16.0 M8.0 20.8 H5.4 A2.2 2.2 0 0 1 3.2 18.6 V16.0" ${s} stroke-width="2.3"/><circle cx="12" cy="12" r="4.3" fill="currentColor"/>`,
+    number: `<path fill-rule="evenodd" clip-rule="evenodd" d="M12 2.6 A9.4 9.4 0 1 0 12 21.4 A9.4 9.4 0 1 0 12 2.6 Z M13.4 7.0 V15.0 H15.2 V17.0 H9.2 V15.0 H11.0 V10.0 L9.2 11.1 L8.2 9.4 L11.5 7.0 H13.4 Z" fill="currentColor"/>`,
+    mosaic: `<rect x="3.2" y="3.2" width="5.2" height="5.2" rx="1.3" fill="currentColor"/><rect x="9.4" y="3.2" width="5.2" height="5.2" rx="1.3" fill="currentColor" fill-opacity="0.28"/><rect x="15.6" y="3.2" width="5.2" height="5.2" rx="1.3" fill="currentColor"/><rect x="3.2" y="9.4" width="5.2" height="5.2" rx="1.3" fill="currentColor" fill-opacity="0.28"/><rect x="9.4" y="9.4" width="5.2" height="5.2" rx="1.3" fill="currentColor"/><rect x="15.6" y="9.4" width="5.2" height="5.2" rx="1.3" fill="currentColor" fill-opacity="0.28"/><rect x="3.2" y="15.6" width="5.2" height="5.2" rx="1.3" fill="currentColor"/><rect x="9.4" y="15.6" width="5.2" height="5.2" rx="1.3" fill="currentColor" fill-opacity="0.28"/><rect x="15.6" y="15.6" width="5.2" height="5.2" rx="1.3" fill="currentColor"/>`,
+    text: `<rect x="3.0" y="3.0" width="18.0" height="18.0" rx="4.2" fill="currentColor" fill-opacity="0.20"/><path d="M6.4 6.6 H17.6 V9.4 H15.2 V8.8 H13.4 V15.6 H15.0 V17.8 H9.0 V15.6 H10.6 V8.8 H8.8 V9.4 H6.4 Z" fill="currentColor"/>`,
+    emoji: `<path fill-rule="evenodd" clip-rule="evenodd" d="M12 2.6 A9.4 9.4 0 1 0 12 21.4 A9.4 9.4 0 1 0 12 2.6 Z M8.8 8.7 A1.45 1.45 0 1 1 8.8 11.6 A1.45 1.45 0 1 1 8.8 8.7 Z M15.2 8.7 A1.45 1.45 0 1 1 15.2 11.6 A1.45 1.45 0 1 1 15.2 8.7 Z M7.8 13.7 C8.4 13.2 9.1 13.4 9.5 13.9 C10.2 14.8 11.0 15.2 12.0 15.2 C13.0 15.2 13.8 14.8 14.5 13.9 C14.9 13.4 15.6 13.2 16.2 13.7 C16.7 14.1 16.8 14.8 16.4 15.4 C15.3 16.8 13.8 17.6 12.0 17.6 C10.2 17.6 8.7 16.8 7.6 15.4 C7.2 14.8 7.3 14.1 7.8 13.7 Z" fill="currentColor"/>`,
+    undo: `<path d="M3.2 9.6 L9.6 4.0 V7.6 H14.0 C17.9 7.6 20.8 10.3 20.8 14.0 C20.8 17.7 17.9 20.4 14.0 20.4 H8.6 C7.7 20.4 7.0 19.7 7.0 18.8 C7.0 17.9 7.7 17.2 8.6 17.2 H14.0 C16.1 17.2 17.6 15.8 17.6 14.0 C17.6 12.2 16.1 10.8 14.0 10.8 H9.6 V14.6 L3.2 9.6 Z" fill="currentColor"/>`,
+    scroll: `<rect x="4.6" y="2.4" width="14.8" height="19.2" rx="3.4" fill="currentColor" fill-opacity="0.28"/><path d="M12 6.4 V15.4" ${s} stroke-width="2.6"/><path d="M8.0 12.2 L12 16.4 L16.0 12.2" ${s} stroke-width="2.6"/><rect x="8.2" y="4.2" width="7.6" height="1.8" rx="0.9" fill="currentColor"/><rect x="8.2" y="18.4" width="7.6" height="1.8" rx="0.9" fill="currentColor"/>`,
+    gif: `<path fill-rule="evenodd" clip-rule="evenodd" d="M5.6 4.4 H18.4 A3.2 3.2 0 0 1 21.6 7.6 V16.4 A3.2 3.2 0 0 1 18.4 19.6 H5.6 A3.2 3.2 0 0 1 2.4 16.4 V7.6 A3.2 3.2 0 0 1 5.6 4.4 Z M12 7.5 A4.5 4.5 0 1 0 12 16.5 A4.5 4.5 0 1 0 12 7.5 Z" fill="currentColor"/><circle cx="12" cy="12" r="3.1" fill="var(--c-red)"/>`,
+    ocr: `<rect x="3.2" y="3.2" width="17.6" height="17.6" rx="3.6" fill="currentColor" fill-opacity="0.18"/><path d="M3.2 8.4 V5.4 A2.2 2.2 0 0 1 5.4 3.2 H8.4 M15.6 3.2 H18.6 A2.2 2.2 0 0 1 20.8 5.4 V8.4 M20.8 15.6 V18.6 A2.2 2.2 0 0 1 18.6 20.8 H15.6 M8.4 20.8 H5.4 A2.2 2.2 0 0 1 3.2 18.6 V15.6" ${s} stroke-width="2.4"/><rect x="6.8" y="7.4" width="10.4" height="2.3" rx="1.15" fill="currentColor"/><rect x="6.8" y="11.0" width="10.4" height="2.3" rx="1.15" fill="currentColor"/><rect x="6.8" y="14.6" width="6.8" height="2.3" rx="1.15" fill="currentColor"/>`,
+    qr: `<path fill-rule="evenodd" clip-rule="evenodd" d="M4.6 2.8 H8.8 A1.8 1.8 0 0 1 10.6 4.6 V8.8 A1.8 1.8 0 0 1 8.8 10.6 H4.6 A1.8 1.8 0 0 1 2.8 8.8 V4.6 A1.8 1.8 0 0 1 4.6 2.8 Z M5.4 5.4 V8.0 H8.0 V5.4 H5.4 Z" fill="currentColor"/><path fill-rule="evenodd" clip-rule="evenodd" d="M15.2 2.8 H19.4 A1.8 1.8 0 0 1 21.2 4.6 V8.8 A1.8 1.8 0 0 1 19.4 10.6 H15.2 A1.8 1.8 0 0 1 13.4 8.8 V4.6 A1.8 1.8 0 0 1 15.2 2.8 Z M16.0 5.4 V8.0 H18.6 V5.4 H16.0 Z" fill="currentColor"/><path fill-rule="evenodd" clip-rule="evenodd" d="M4.6 13.4 H8.8 A1.8 1.8 0 0 1 10.6 15.2 V19.4 A1.8 1.8 0 0 1 8.8 21.2 H4.6 A1.8 1.8 0 0 1 2.8 19.4 V15.2 A1.8 1.8 0 0 1 4.6 13.4 Z M5.4 16.0 V18.6 H8.0 V16.0 H5.4 Z" fill="currentColor"/><rect x="13.4" y="13.4" width="3.5" height="3.5" rx="0.9" fill="currentColor"/><rect x="17.7" y="13.4" width="3.5" height="3.5" rx="0.9" fill="currentColor" fill-opacity="0.45"/><rect x="13.4" y="17.7" width="3.5" height="3.5" rx="0.9" fill="currentColor" fill-opacity="0.45"/><rect x="17.7" y="17.7" width="3.5" height="3.5" rx="0.9" fill="currentColor"/>`,
+    pin: `<path d="M14.2 2.6 C14.7 2.1 15.6 2.1 16.1 2.6 L21.4 7.9 C21.9 8.4 21.9 9.3 21.4 9.8 L19.6 11.6 C19.1 12.1 18.4 12.2 17.8 11.9 L14.6 15.1 L15.2 17.7 C15.3 18.2 15.1 18.8 14.7 19.2 L13.4 20.5 L3.5 10.6 L4.8 9.3 C5.2 8.9 5.8 8.7 6.3 8.8 L8.9 9.4 L12.1 6.2 C11.8 5.6 11.9 4.9 12.4 4.4 L14.2 2.6 Z" fill="currentColor"/><path d="M8.0 16.0 L3.0 21.0" ${s} stroke-width="2.5"/>`,
+    save: `<path d="M3.0 15.2 C3.0 14.4 3.6 13.8 4.4 13.8 H6.2 V17.2 H17.8 V13.8 H19.6 C20.4 13.8 21.0 14.4 21.0 15.2 V18.0 C21.0 19.8 19.6 21.2 17.8 21.2 H6.2 C4.4 21.2 3.0 19.8 3.0 18.0 V15.2 Z" fill="currentColor" fill-opacity="0.42"/><path d="M12 2.8 C12.9 2.8 13.6 3.5 13.6 4.4 V10.6 H16.2 C17.1 10.6 17.5 11.7 16.9 12.3 L12.8 16.4 C12.4 16.8 11.6 16.8 11.2 16.4 L7.1 12.3 C6.5 11.7 6.9 10.6 7.8 10.6 H10.4 V4.4 C10.4 3.5 11.1 2.8 12 2.8 Z" fill="currentColor"/>`,
+    copy: `<rect x="3.2" y="3.0" width="12.2" height="13.4" rx="2.8" fill="currentColor" fill-opacity="0.34"/><rect x="8.6" y="7.6" width="12.2" height="13.4" rx="2.8" fill="currentColor"/>`,
+  };
+  return svgWrap("0 0 24 24", map[name] || "");
+}
+
+/* ============================================================================
+ * ORIGINAL SCHEME D · Precision Hardware (Preserved)
+ * ============================================================================ */
+function renderSchemeD(name) {
+  const st = `stroke="currentColor" stroke-width="2.15" stroke-linecap="square" stroke-linejoin="miter"`;
+  const str = `stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"`;
+  const map = {
+    rect: `<path d="M6.0 4.2 H18.0 L20.8 7.0 V17.0 L18.0 19.8 H6.0 L3.2 17.0 V7.0 Z" ${st}/><circle cx="6.2" cy="7.2" r="1.25" fill="currentColor"/><circle cx="17.8" cy="16.8" r="1.25" fill="currentColor"/>`,
+    circle: `<circle cx="12" cy="12" r="8.4" ${str}/><path d="M12 1.8 V4.2 M12 19.8 V22.2 M1.8 12 H4.2 M19.8 12 H22.2" ${str}/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>`,
+    triangle: `<path d="M12 3.6 L20.6 19.4 H3.4 Z" ${str}/><circle cx="12" cy="14.2" r="1.6" fill="currentColor"/>`,
+    arrow: `<circle cx="5.2" cy="18.8" r="2.2" fill="currentColor"/><path d="M6.8 17.2 L19.2 4.8" ${str}/><path d="M11.2 4.4 H19.6 V12.8" ${st}/>`,
+    highlighter: `<path d="M9.0 14.0 L16.8 3.6 L20.4 6.4 L12.6 16.8 L6.2 18.0 Z" ${str}/><path d="M14.2 7.2 L17.6 9.8" ${str}/><path d="M3.2 20.6 H13.8 M16.8 20.6 H20.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/>`,
+    spotlight: `<path d="M3.2 7.8 V3.2 H7.8 M16.2 3.2 H20.8 V7.8 M20.8 16.2 V20.8 H16.2 M7.8 20.8 H3.2 V16.2" ${st}/><circle cx="12" cy="12" r="4.2" ${str}/><path d="M12 5.8 V7.6 M12 16.4 V18.2 M5.8 12 H7.6 M16.4 12 H18.2" ${str}/>`,
+    number: `<path d="M8.0 3.2 H16.0 L20.8 8.0 V16.0 L16.0 20.8 H8.0 L3.2 16.0 V8.0 Z" ${st}/><path d="M10.0 9.4 L12.4 7.4 V16.4 M9.6 16.4 H15.0" ${str}/>`,
+    mosaic: `<rect x="3.2" y="3.2" width="17.6" height="17.6" ${st}/><rect x="5.8" y="5.8" width="3.6" height="3.6" fill="currentColor"/><rect x="14.6" y="5.8" width="3.6" height="3.6" fill="currentColor"/><rect x="10.2" y="10.2" width="3.6" height="3.6" fill="currentColor"/><rect x="5.8" y="14.6" width="3.6" height="3.6" fill="currentColor"/><rect x="14.6" y="14.6" width="3.6" height="3.6" fill="currentColor"/>`,
+    text: `<path d="M4.2 7.2 V4.2 H19.8 V7.2 M12 4.2 V19.8 M8.0 19.8 H16.0" ${st}/><circle cx="4.2" cy="4.2" r="1.2" fill="currentColor"/><circle cx="19.8" cy="4.2" r="1.2" fill="currentColor"/>`,
+    emoji: `<path d="M7.6 3.2 H16.4 L20.8 7.6 V16.4 L16.4 20.8 H7.6 L3.2 16.4 V7.6 Z" ${st}/><rect x="7.6" y="8.8" width="2.4" height="2.4" fill="currentColor"/><rect x="14.0" y="8.8" width="2.4" height="2.4" fill="currentColor"/><path d="M8.2 14.8 L10.2 16.4 H13.8 L15.8 14.8" ${str}/>`,
+    undo: `<path d="M4.2 9.2 L8.8 4.6 M4.2 9.2 L8.8 13.8" ${str}/><path d="M5.0 9.2 H16.2 L19.8 12.8 V16.2 L16.2 19.8 H10.0" ${str}/><circle cx="6.2" cy="19.8" r="1.5" fill="currentColor"/>`,
+    scroll: `<rect x="4.0" y="2.8" width="16.0" height="18.4" ${st}/><path d="M4.0 7.4 H6.4 M4.0 12.0 H6.4 M4.0 16.6 H6.4" ${str}/><path d="M13.2 6.8 V16.6 M9.8 13.4 L13.2 16.8 L16.6 13.4" ${str}/>`,
+    gif: `<path d="M5.4 4.8 H18.6 L21.2 7.4 V16.6 L18.6 19.2 H5.4 L2.8 16.6 V7.4 Z" ${st}/><circle cx="12" cy="12" r="3.4" fill="var(--c-red)"/><circle cx="17.8" cy="8.4" r="1.15" fill="currentColor"/>`,
+    ocr: `<path d="M3.2 7.6 V3.2 H7.6 M16.4 3.2 H20.8 V7.6 M20.8 16.4 V20.8 H16.4 M7.6 20.8 H3.2 V16.4" ${st}/><path d="M6.8 8.0 H17.2 M6.8 16.0 H13.8" ${st}/><path d="M2.8 12.0 H21.2" ${str}/>`,
+    qr: `<rect x="3.2" y="3.2" width="6.6" height="6.6" ${st}/><rect x="14.2" y="3.2" width="6.6" height="6.6" ${st}/><rect x="3.2" y="14.2" width="6.6" height="6.6" ${st}/><rect x="5.5" y="5.5" width="2.0" height="2.0" fill="currentColor"/><rect x="16.5" y="5.5" width="2.0" height="2.0" fill="currentColor"/><rect x="5.5" y="16.5" width="2.0" height="2.0" fill="currentColor"/><rect x="13.8" y="13.8" width="2.6" height="2.6" fill="currentColor"/><rect x="18.2" y="13.8" width="2.6" height="2.6" fill="currentColor"/><rect x="16.0" y="16.0" width="2.6" height="2.6" fill="currentColor"/><rect x="13.8" y="18.2" width="2.6" height="2.6" fill="currentColor"/><rect x="18.2" y="18.2" width="2.6" height="2.6" fill="currentColor"/>`,
+    pin: `<path d="M14.2 3.2 L20.8 9.8 L18.2 12.4 L15.6 11.4 L12.0 15.0 L13.0 18.2 L11.2 20.0 L4.0 12.8 L5.8 11.0 L9.0 12.0 L12.6 8.4 L11.6 5.8 Z" ${str}/><path d="M7.6 16.4 L3.2 20.8" ${str}/><circle cx="15.8" cy="8.2" r="1.4" fill="currentColor"/>`,
+    save: `<path d="M3.6 14.4 V20.4 H20.4 V14.4" ${st}/><path d="M12 3.6 V15.0 M7.6 10.6 L12 15.2 L16.4 10.6" ${str}/><circle cx="12" cy="3.6" r="1.35" fill="currentColor"/>`,
+    copy: `<path d="M15.4 7.4 V3.4 H3.4 V15.4 H7.4" ${st}/><rect x="8.6" y="8.6" width="12.0" height="12.0" ${st}/><circle cx="14.6" cy="14.6" r="1.5" fill="currentColor"/>`,
+  };
+  return svgWrap("0 0 24 24", map[name] || "");
+}
+
+/* ============================================================================
+ * NEW D+B FUSION · Precision Solid (70% D industrial geometry + 30% B solid/knockout mass)
+ * Complete 28-icon set (18 core toolbar + 10 auxiliary app icons)
+ * ============================================================================ */
+function renderSchemeDB(name, isActive = false) {
+  const fillOp = isActive ? "0.34" : "0.24";
+  const st = `stroke="currentColor" stroke-width="2.25" stroke-linecap="square" stroke-linejoin="miter"`;
+  const str = `stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"`;
+  const map = {
+    // 1. Chamfered D rectangle with solid thickened rim + 24% inner plate + diagonal calibration anchors
+    rect: `
+      <path d="M6.0 4.0 H18.0 L21.0 7.0 V17.0 L18.0 20.0 H6.0 L3.0 17.0 V7.0 Z" fill="currentColor" fill-opacity="${fillOp}"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M6.0 3.8 H18.0 L21.2 7.0 V17.0 L18.0 20.2 H6.0 L2.8 17.0 V7.0 Z M7.0 6.6 L5.6 8.0 V16.0 L7.0 17.4 H17.0 L18.4 16.0 V8.0 L17.0 6.6 Z" fill="currentColor"/>
+      <rect x="7.4" y="8.2" width="2.2" height="2.2" fill="currentColor"/>
+      <rect x="14.4" y="13.6" width="2.2" height="2.2" fill="currentColor"/>
+    `,
+    // 2. Thick solid ring (B mass) + 4 precision compass ticks & solid center target (D DNA)
+    circle: `
+      <circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity="${fillOp}"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M12 3.4 A8.6 8.6 0 1 0 12 20.6 A8.6 8.6 0 1 0 12 3.4 Z M12 6.2 A5.8 5.8 0 1 1 12 17.8 A5.8 5.8 0 1 1 12 6.2 Z" fill="currentColor"/>
+      <path d="M12 1.6 V4.2 M12 19.8 V22.4 M1.6 12 H4.2 M19.8 12 H22.4" ${str}/>
+      <circle cx="12" cy="12" r="2.0" fill="currentColor"/>
+    `,
+    // 3. Sharp solid triangular rim (B thickness) + precision inner target (D)
+    triangle: `
+      <path d="M12 3.4 L21.0 19.8 H3.0 Z" fill="currentColor" fill-opacity="${fillOp}"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2.8 L21.6 20.0 H2.4 Z M12 8.2 L7.1 17.2 H16.9 Z" fill="currentColor"/>
+      <circle cx="12" cy="14.3" r="1.75" fill="currentColor"/>
+    `,
+    // 4. D origin calibration dot + stout shaft + B solid angular kite arrowhead
+    arrow: `
+      <circle cx="5.2" cy="18.8" r="2.4" fill="currentColor"/>
+      <path d="M6.8 17.2 L14.8 9.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/>
+      <path d="M20.4 3.6 L9.4 5.2 L13.4 9.2 L14.8 10.6 L18.8 14.6 Z" fill="currentColor"/>
+    `,
+    // 5. B solid chamfered marker body + translucent nib + D segmented ruler underline
+    highlighter: `
+      <path d="M15.8 2.8 L20.8 6.6 L13.4 16.4 L8.4 12.6 Z" fill="currentColor"/>
+      <path d="M8.4 12.6 L13.4 16.4 L9.6 18.2 L5.0 17.8 Z" fill="currentColor" fill-opacity="0.45"/>
+      <rect x="2.8" y="19.2" width="12.6" height="2.6" fill="currentColor" fill-opacity="0.50"/>
+      <rect x="17.2" y="19.2" width="4.0" height="2.6" fill="currentColor"/>
+    `,
+    // 6. B frosted dark veil with knocked-out aperture + D crisp corner brackets & crosshair ticks
+    spotlight: `
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M3.0 3.0 H21.0 V21.0 H3.0 Z M12 7.2 A4.8 4.8 0 1 0 12 16.8 A4.8 4.8 0 1 0 12 7.2 Z" fill="currentColor" fill-opacity="0.30"/>
+      <path d="M3.2 8.2 V3.2 H8.2 M15.8 3.2 H20.8 V8.2 M20.8 15.8 V20.8 H15.8 M8.2 20.8 H3.2 V15.8" ${st}/>
+      <circle cx="12" cy="12" r="4.0" fill="currentColor"/>
+      <path d="M12 5.4 V7.4 M12 16.6 V18.6 M5.4 12 H7.4 M16.6 12 H18.6" ${st}/>
+    `,
+    // 7. D octagonal hardware keycap + B solid fill with punched-out crisp numeral 1
+    number: `
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M7.6 2.8 H16.4 L21.2 7.6 V16.4 L16.4 21.2 H7.6 L2.8 16.4 V7.6 Z M13.4 6.8 V15.0 H15.4 V17.2 H9.0 V15.0 H10.8 V10.0 L9.0 11.1 L8.0 9.3 L11.4 6.8 H13.4 Z" fill="currentColor"/>
+    `,
+    // 8. D sharp square perimeter + B solid/frosted 3x3 mosaic blocks
+    mosaic: `
+      <rect x="3.0" y="3.0" width="5.4" height="5.4" fill="currentColor"/>
+      <rect x="9.3" y="3.0" width="5.4" height="5.4" fill="currentColor" fill-opacity="0.26"/>
+      <rect x="15.6" y="3.0" width="5.4" height="5.4" fill="currentColor"/>
+      <rect x="3.0" y="9.3" width="5.4" height="5.4" fill="currentColor" fill-opacity="0.26"/>
+      <rect x="9.3" y="9.3" width="5.4" height="5.4" fill="currentColor"/>
+      <rect x="15.6" y="9.3" width="5.4" height="5.4" fill="currentColor" fill-opacity="0.26"/>
+      <rect x="3.0" y="15.6" width="5.4" height="5.4" fill="currentColor"/>
+      <rect x="9.3" y="15.6" width="5.4" height="5.4" fill="currentColor" fill-opacity="0.26"/>
+      <rect x="15.6" y="15.6" width="5.4" height="5.4" fill="currentColor"/>
+    `,
+    // 9. D chamfered hardware keyplate (20%) + stout geometric architectural T with corner ticks
+    text: `
+      <path d="M5.6 2.8 H18.4 L21.2 5.6 V18.4 L18.4 21.2 H5.6 L2.8 18.4 V5.6 Z" fill="currentColor" fill-opacity="0.20"/>
+      <path d="M6.0 6.2 H18.0 V9.2 H15.6 V8.6 H13.4 V15.8 H15.2 V18.0 H8.8 V15.8 H10.6 V8.6 H8.4 V9.2 H6.0 Z" fill="currentColor"/>
+    `,
+    // 10. D octagonal robot keycap + B solid face with knocked-out square eyes & angular smile
+    emoji: `
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M7.6 2.8 H16.4 L21.2 7.6 V16.4 L16.4 21.2 H7.6 L2.8 16.4 V7.6 Z M7.4 8.2 V11.0 H10.2 V8.2 Z M13.8 8.2 V11.0 H16.6 V8.2 Z M7.2 13.6 L9.8 16.6 H14.2 L16.8 13.6 L15.2 12.2 L13.2 14.4 H10.8 L8.8 12.2 Z" fill="currentColor"/>
+    `,
+    // 11. D 45°-chamfered mechanical loop + terminal anchor dot + B solid bold arrowhead
+    undo: `
+      <path d="M3.0 9.4 L9.8 3.6 V7.8 H16.2 L20.4 12.0 V16.4 L16.2 20.6 H10.4 V17.6 H15.0 L17.4 15.2 V13.2 L15.0 10.8 H9.8 V15.2 Z" fill="currentColor"/>
+      <rect x="4.6" y="17.6" width="3.2" height="3.0" fill="currentColor" fill-opacity="0.55"/>
+    `,
+    // 12. D filmstrip ruler frame + B frosted strip & solid downward chevron arrow
+    scroll: `
+      <rect x="3.8" y="2.6" width="16.4" height="18.8" fill="currentColor" fill-opacity="0.22"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M3.6 2.4 H20.4 V21.6 H3.6 Z M6.2 5.0 V19.0 H17.8 V5.0 Z" fill="currentColor"/>
+      <rect x="5.8" y="7.4" width="2.6" height="2.0" fill="currentColor"/>
+      <rect x="5.8" y="11.0" width="2.6" height="2.0" fill="currentColor"/>
+      <rect x="5.8" y="14.6" width="2.6" height="2.0" fill="currentColor"/>
+      <path d="M13.6 6.6 V12.6 H16.4 L12.6 17.2 L8.8 12.6 H11.6 V6.6 Z" fill="currentColor"/>
+    `,
+    // 13. D 45°-chamfered camera body + B solid shell with knocked-out lens well & vivid ruby REC core + tally dot
+    gif: `
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M5.4 4.4 H18.6 L21.6 7.4 V16.6 L18.6 19.6 H5.4 L2.4 16.6 V7.4 Z M12 7.5 A4.5 4.5 0 1 0 12 16.5 A4.5 4.5 0 1 0 12 7.5 Z M17.4 7.0 V9.0 H19.4 V7.0 Z" fill="currentColor"/>
+      <circle cx="12" cy="12" r="3.1" fill="var(--c-red)"/>
+    `,
+    // 14. D sharp scanner brackets + full-width laser bar + B frosted body & bold text bars
+    ocr: `
+      <rect x="3.2" y="3.2" width="17.6" height="17.6" fill="currentColor" fill-opacity="0.16"/>
+      <path d="M3.2 8.0 V3.2 H8.0 M16.0 3.2 H20.8 V8.0 M20.8 16.0 V20.8 H16.0 M8.0 20.8 H3.2 V16.0" ${st}/>
+      <rect x="6.6" y="7.0" width="10.8" height="2.3" fill="currentColor"/>
+      <rect x="2.4" y="10.85" width="19.2" height="2.3" fill="currentColor"/>
+      <rect x="6.6" y="14.7" width="7.2" height="2.3" fill="currentColor"/>
+    `,
+    // 15. D sharp right-angle QR finder squares (solid knocked-out) + B 2-tone crisp data blocks
+    qr: `
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M2.8 2.8 H10.4 V10.4 H2.8 Z M5.2 5.2 V8.0 H8.0 V5.2 Z" fill="currentColor"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M13.6 2.8 H21.2 V10.4 H13.6 Z M16.0 5.2 V8.0 H18.8 V5.2 Z" fill="currentColor"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M2.8 13.6 H10.4 V21.2 H2.8 Z M5.2 16.0 V18.8 H8.0 V16.0 Z" fill="currentColor"/>
+      <rect x="13.6" y="13.6" width="3.4" height="3.4" fill="currentColor"/>
+      <rect x="17.8" y="13.6" width="3.4" height="3.4" fill="currentColor" fill-opacity="0.42"/>
+      <rect x="13.6" y="17.8" width="3.4" height="3.4" fill="currentColor" fill-opacity="0.42"/>
+      <rect x="17.8" y="17.8" width="3.4" height="3.4" fill="currentColor"/>
+    `,
+    // 16. D sharp architectural faceted pushpin + B solid silhouette with knocked-out center pinhead dot
+    pin: `
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M14.2 2.6 L21.4 9.8 L18.8 12.4 L16.2 11.4 L12.6 15.0 L13.4 18.2 L11.4 20.2 L3.8 12.6 L5.8 10.6 L9.0 11.4 L12.6 7.8 L11.6 5.2 Z M15.8 7.0 A1.4 1.4 0 1 0 15.8 9.8 A1.4 1.4 0 1 0 15.8 7.0 Z" fill="currentColor"/>
+      <path d="M7.6 16.4 L3.0 21.0" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+    `,
+    // 17. D sharp square docking tray (42% fill + crisp edges) + B solid downward arrow + top anchor
+    save: `
+      <path d="M3.0 13.8 H6.0 V17.8 H18.0 V13.8 H21.0 V20.8 H3.0 Z" fill="currentColor" fill-opacity="0.46"/>
+      <path d="M3.6 14.4 V20.4 H20.4 V14.4" ${st}/>
+      <path d="M10.4 3.0 H13.6 V10.2 H16.8 L12.0 15.6 L7.2 10.2 H10.4 Z" fill="currentColor"/>
+    `,
+    // 18. D sharp chamfered back frame + B solid front sheet with knocked-out registration dot
+    copy: `
+      <path d="M3.0 3.0 H15.4 V15.4 H3.0 Z" fill="currentColor" fill-opacity="0.34"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M8.6 7.8 H18.6 L21.0 10.2 V21.0 H8.6 Z M13.4 13.0 V15.8 H16.2 V13.0 Z" fill="currentColor"/>
+    `,
+
+    /* === Auxiliary 10 App Icons (D+B Precision Solid) === */
+    history: `
+      <circle cx="12.4" cy="12" r="8.0" fill="currentColor" fill-opacity="0.18"/>
+      <path d="M5.4 7.0 A8.4 8.4 0 1 1 6.4 17.6" ${str}/>
+      <path d="M2.6 5.4 L5.0 10.4 L10.0 8.2 Z" fill="currentColor"/>
+      <path d="M12.4 7.4 V12.4 L16.2 14.4" ${st}/>
+      <circle cx="12.4" cy="12.4" r="1.5" fill="currentColor"/>
+    `,
+    rounded: `
+      <path d="M4.0 11.4 V9.2 A5.2 5.2 0 0 1 9.2 4.0 H20.0 V20.0 H4.0 Z" fill="currentColor" fill-opacity="0.22"/>
+      <path d="M4.0 13.0 V9.4 A5.4 5.4 0 0 1 9.4 4.0 H20.0 V20.0 H4.0 V16.4" ${st}/>
+      <circle cx="10.0" cy="10.0" r="2.2" fill="currentColor"/>
+    `,
+    opacity: `
+      <path d="M7.6 3.0 H16.4 L21.0 7.6 V16.4 L16.4 21.0 H7.6 L3.0 16.4 V7.6 Z" fill="currentColor" fill-opacity="0.20" ${st}/>
+      <path d="M12.0 3.0 H16.4 L21.0 7.6 V16.4 L16.4 21.0 H12.0 Z" fill="currentColor"/>
+    `,
+    trash: `
+      <path d="M4.0 6.2 H20.0 V8.4 H4.0 Z" fill="currentColor"/>
+      <path d="M8.6 3.0 H15.4 L16.4 6.2 H7.6 Z" fill="currentColor"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M5.6 8.4 H18.4 L17.4 21.0 H6.6 Z M9.4 11.0 V18.0 H11.0 V11.0 Z M13.0 11.0 V18.0 H14.6 V11.0 Z" fill="currentColor" fill-opacity="0.88"/>
+    `,
+    folder: `
+      <path d="M2.8 5.2 H9.6 L11.8 7.8 H21.2 V19.4 H2.8 Z" fill="currentColor" fill-opacity="0.28"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M2.8 5.0 H9.6 L11.8 7.6 H21.2 V19.6 H2.8 Z M5.2 10.2 V17.2 H18.8 V10.2 Z" fill="currentColor"/>
+      <rect x="6.8" y="12.6" width="5.2" height="2.2" fill="currentColor"/>
+    `,
+    close: `
+      <path d="M5.6 5.6 L18.4 18.4 M18.4 5.6 L5.6 18.4" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/>
+    `,
+    check: `
+      <path d="M4.2 12.6 L9.4 17.8 L20.0 6.4" stroke="currentColor" stroke-width="2.8" stroke-linecap="square" stroke-linejoin="miter"/>
+    `,
+    play: `
+      <path d="M6.4 4.2 L19.6 12.0 L6.4 19.8 Z" fill="currentColor"/>
+    `,
+    stop: `
+      <path d="M6.6 4.8 H17.4 L19.2 6.6 V17.4 L17.4 19.2 H6.6 L4.8 17.4 V6.6 Z" fill="currentColor"/>
+    `,
+    plus: `
+      <path d="M12 4.6 V19.4 M4.6 12 H19.4" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/>
+    `,
+  };
+  return svgWrap("0 0 24 24", map[name] || "");
+}
+
+function renderIcon(schemeId, key, isActive = false) {
+  switch (schemeId) {
+    case "db": return renderSchemeDB(key, isActive);
+    case "d": return renderSchemeD(key);
+    case "b": return renderSchemeB(key);
+    case "baseline": return renderBaseline(key);
+    default: return renderSchemeDB(key, isActive);
+  }
+}
+
+const state = {
+  activeToolByScheme: { db: "spotlight", d: "spotlight", b: "spotlight", baseline: "spotlight" },
+  shapeKind: "rect",
+  previewState: "normal",
+};
+
+function iconMeta(key) {
+  return CORE_ICONS.find((i) => i.key === key);
+}
+
+function renderDockStack() {
+  const container = document.getElementById("dockStack");
+  container.innerHTML = SCHEMES.map((sc) => {
+    const activeKey = state.activeToolByScheme[sc.id];
+    const buttonsHtml = DOCK_SLOTS.map((item) => {
+      if (item === "divider") return `<div class="dock-div"></div>`;
+      const resolvedKey = item.slot === "shape" ? state.shapeKind : item.slot;
+      const meta = iconMeta(resolvedKey);
+      const isCta = item.slot === "copy";
+      const isActive = !isCta && activeKey === item.slot;
+      const tip = `${meta.label} (${meta.shortcut})`;
+      return `
+        <button
+          class="dock-btn ${isActive ? "active" : ""} ${isCta ? "cta" : ""}"
+          data-scheme="${sc.id}"
+          data-slot="${item.slot}"
+          data-tip="${tip}"
+        >
+          ${renderIcon(sc.id, resolvedKey, isActive)}
+        </button>
+      `;
+    }).join("");
+
+    return `
+      <div class="proposal-card ${sc.featured ? "featured" : ""}">
+        <div class="prop-header">
+          <div>
+            <div class="prop-meta">
+              <span class="prop-tag ${sc.tagClass}">${sc.tag}</span>
+              <span class="prop-title">${sc.title}</span>
+            </div>
+            <p class="prop-sub">${sc.sub}</p>
+          </div>
+          <div class="prop-traits">
+            ${sc.traits.map((t) => `<span class="trait-chip">${t}</span>`).join("")}
+          </div>
+        </div>
+        <div class="dock-stage">
+          <div class="tri-dock ${sc.isBaseline ? "baseline-dock" : ""}">
+            ${buttonsHtml}
+          </div>
+          ${sc.id === "db" ? `
+            <div class="stage-hint">
+              <span>首格「图形」三态切换：</span>
+              <button data-shape="rect" class="${state.shapeKind === "rect" ? "active" : ""}">□ 矩形</button>
+              <button data-shape="circle" class="${state.shapeKind === "circle" ? "active" : ""}">○ 圆形</button>
+              <button data-shape="triangle" class="${state.shapeKind === "triangle" ? "active" : ""}">△ 三角形</button>
+            </div>
+          ` : ""}
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  container.querySelectorAll(".dock-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sc = btn.dataset.scheme;
+      const slot = btn.dataset.slot;
+      if (slot === "copy") return;
+      state.activeToolByScheme[sc] = state.activeToolByScheme[sc] === slot ? null : slot;
+      renderDockStack();
+    });
+  });
+
+  container.querySelectorAll("[data-shape]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.shapeKind = btn.dataset.shape;
+      renderDockStack();
+    });
+  });
+}
+
+function renderMatrix() {
+  const isAct = state.previewState === "active";
+  const rows = CORE_ICONS.map((ic) => {
+    const tileClass = ic.key === "copy" ? "cta-tile" : (isAct ? "active-tile" : "");
+    return `
+      <tr>
+        <td>
+          <div class="row-title">${ic.label} <span class="kbd" style="margin-left:4px;">${ic.shortcut}</span></div>
+          <div class="row-sub">${ic.key}</div>
+        </td>
+        <td><div class="cell-tile base-tile ${tileClass}">${renderIcon("baseline", ic.key, isAct)}</div></td>
+        <td><div class="cell-tile ${tileClass}">${renderIcon("b", ic.key, isAct)}</div></td>
+        <td><div class="cell-tile ${tileClass}">${renderIcon("d", ic.key, isAct)}</div></td>
+        <td class="col-featured"><div class="cell-tile ${tileClass}">${renderIcon("db", ic.key, isAct)}</div></td>
+        <td class="col-featured"><div class="fusion-note">${ic.fusionNote}</div></td>
+      </tr>
+    `;
+  }).join("");
+
+  document.getElementById("matrixContainer").innerHTML = `
+    <table class="matrix">
+      <thead>
+        <tr>
+          <th>核心工具 (18 枚)</th>
+          <th>现版 (15px)</th>
+          <th>原方案 B (Solid)</th>
+          <th>原方案 D (Hardware)</th>
+          <th class="col-featured">D+B 融合初版</th>
+          <th class="col-featured">融合思路说明</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function renderAuxGrid() {
+  document.getElementById("auxGrid").innerHTML = AUX_ICONS.map((ic) => `
+    <div class="aux-card">
+      <div class="aux-pair">
+        <div class="aux-zoom">${renderSchemeDB(ic.key, false)}</div>
+        <div class="aux-real">${renderSchemeDB(ic.key, false)}</div>
+      </div>
+      <div class="aux-name">${ic.label}</div>
+      <div class="aux-where">${ic.where}</div>
+    </div>
+  `).join("");
+}
+
+document.querySelectorAll("#themeSwitch button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#themeSwitch button").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.documentElement.setAttribute("data-theme", btn.dataset.theme);
+  });
+});
+
+const sizeRange = document.getElementById("sizeRange");
+const sizeLabel = document.getElementById("sizeLabel");
+sizeRange.addEventListener("input", () => {
+  const iconPx = Number(sizeRange.value);
+  const btnPx = Math.round(iconPx + 15);
+  const dockH = btnPx + 10;
+  document.documentElement.style.setProperty("--icon-size", `${iconPx}px`);
+  document.documentElement.style.setProperty("--btn-size", `${btnPx}px`);
+  document.documentElement.style.setProperty("--dock-height", `${dockH}px`);
+  sizeLabel.textContent = `${iconPx} / ${btnPx}px`;
+});
+
+document.querySelectorAll("#statePreviewSwitch button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#statePreviewSwitch button").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.previewState = btn.dataset.state;
+    renderMatrix();
+  });
+});
+
+renderDockStack();
+renderMatrix();
+renderAuxGrid();
+</script>
+</body>
+</html>

@@ -323,7 +323,7 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                 cursor: "pointer",
               }}
             >
-              <AppIcon name="gif" size={13.5} color={pal().inkPrimary} />
+              <AppIcon name="gif" size={15.5} color={pal().inkPrimary} />
               <Text style={{ fontSize: 12, fontWeight: "600", color: pal().inkPrimary }}>
                 {t().btnRecord}
               </Text>
@@ -1263,7 +1263,7 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                           alignItems: "center",
                         }}
                       >
-                        <AppIcon name={m.icon} size={15} color={pal().inkPrimary} />
+                        <AppIcon name={m.icon} size={16.5} color={pal().inkPrimary} />
                       </View>
                     ))}
 
@@ -1288,7 +1288,7 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                         alignItems: "center",
                       }}
                     >
-                      <AppIcon name="undo" size={15} color={pal().inkPrimary} />
+                      <AppIcon name="undo" size={16.5} color={pal().inkPrimary} />
                     </View>
 
                     <If when={captureEnabled().length > 0}>
@@ -1313,7 +1313,7 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                           alignItems: "center",
                         }}
                       >
-                        <AppIcon name={m.icon} size={15} color={pal().inkPrimary} />
+                        <AppIcon name={m.icon} size={16.5} color={pal().inkPrimary} />
                       </View>
                     ))}
 
@@ -1328,7 +1328,7 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                           alignItems: "center",
                         }}
                       >
-                        <AppIcon name={m.icon} size={15} color={pal().inkPrimary} />
+                        <AppIcon name={m.icon} size={16.5} color={pal().inkPrimary} />
                       </View>
                     ))}
 
@@ -1344,7 +1344,7 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                         alignItems: "center",
                       }}
                     >
-                      <AppIcon name="copy" size={15} color={pal().ctaInk} />
+                      <AppIcon name="copy" size={16.5} color={pal().ctaInk} />
                     </View>
                   </View>
                 </View>

@@ -406,7 +406,7 @@ export function AnnotationSubBar(props: AnnotationSubBarProps) {
                 >
                   <AppIcon
                     name={sk}
-                    size={12.5}
+                    size={14.5}
                     active={active()}
                     color={active() ? pal().accent : pal().inkPrimary}
                   />
@@ -580,9 +580,9 @@ export function AnnotationSubBar(props: AnnotationSubBarProps) {
             >
               <AppIcon
                 name="plus"
-                size={12}
+                size={13.5}
                 color={emojiOpen() ? pal().accent : pal().inkPrimary}
-                strokeWidth={2}
+                strokeWidth={2.4}
               />
             </View>
 
@@ -711,7 +711,7 @@ export function AnnotationSubBar(props: AnnotationSubBarProps) {
                 marginHorizontal: 1,
               }}
             />
-            <AppIcon name="rounded" size={12} color={pal().inkSecondary} />
+            <AppIcon name="rounded" size={14} color={pal().inkSecondary} />
             <Slider
               testID="mosaic-radius-slider"
               accessibilityLabel="打码圆角"

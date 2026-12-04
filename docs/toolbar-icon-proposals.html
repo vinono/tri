@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TRI 工具栏图标重设计 · 4 套原创风格发散对比</title>
+<style>
+  :root {
+    --page-bg: #0b0d13;
+    --page-glow-1: rgba(189, 147, 249, 0.12);
+    --page-glow-2: rgba(80, 250, 123, 0.08);
+    --card-bg: #131620;
+    --card-bg-2: #191d2a;
+    --card-border: rgba(255, 255, 255, 0.09);
+    --card-border-strong: rgba(255, 255, 255, 0.16);
+    --ink: #f4f6fb;
+    --ink-2: #a0a8bd;
+    --ink-3: #6c748a;
+
+    /* Simulated TRI Dock theme tokens */
+    --dock-bg: rgba(26, 28, 36, 0.94);
+    --dock-border: rgba(255, 255, 255, 0.16);
+    --dock-ink: #f5f6fa;
+    --dock-ink-muted: #9aa2b5;
+    --dock-hover: rgba(255, 255, 255, 0.10);
+    --dock-divider: rgba(255, 255, 255, 0.14);
+    --dock-accent: #0a84ff;
+    --dock-accent-soft: rgba(10, 132, 255, 0.20);
+    --dock-accent-border: rgba(10, 132, 255, 0.52);
+    --dock-cta-bg: #0a84ff;
+    --dock-cta-ink: #ffffff;
+    --dock-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255,255,255,0.06) inset;
+
+    /* Triad semantic accents (dark-tuned) */
+    --c-green: #50fa7b;
+    --c-pink: #ff79c6;
+    --c-cyan: #6ce5ff;
+    --c-purple: #bd93f9;
+    --c-amber: #ffca57;
+    --c-red: #ff5564;
+
+    /* Stage wallpaper */
+    --stage-bg:
+      radial-gradient(circle at 20% 25%, rgba(88, 101, 242, 0.22), transparent 46%),
+      radial-gradient(circle at 82% 72%, rgba(80, 250, 123, 0.16), transparent 48%),
+      linear-gradient(135deg, #171a26 0%, #10131d 55%, #181726 100%);
+
+    --icon-size: 19px;
+    --btn-size: 34px;
+    --dock-height: 44px;
+  }
+
+  [data-theme="light"] {
+    --page-bg: #f3f4f7;
+    --page-glow-1: rgba(0, 122, 255, 0.06);
+    --page-glow-2: rgba(142, 97, 255, 0.05);
+    --card-bg: #ffffff;
+    --card-bg-2: #f6f7fa;
+    --card-border: rgba(15, 23, 42, 0.09);
+    --card-border-strong: rgba(15, 23, 42, 0.16);
+    --ink: #141824;
+    --ink-2: #525b70;
+    --ink-3: #838ca1;
+
+    --dock-bg: rgba(255, 255, 255, 0.94);
+    --dock-border: rgba(15, 23, 42, 0.13);
+    --dock-ink: #171a24;
+    --dock-ink-muted: #646d82;
+    --dock-hover: rgba(15, 23, 42, 0.07);
+    --dock-divider: rgba(15, 23, 42, 0.12);
+    --dock-accent: #007aff;
+    --dock-accent-soft: rgba(0, 122, 255, 0.13);
+    --dock-accent-border: rgba(0, 122, 255, 0.42);
+    --dock-cta-bg: #007aff;
+    --dock-cta-ink: #ffffff;
+    --dock-shadow: 0 12px 30px rgba(15, 23, 42, 0.14), 0 1px 0 rgba(255,255,255,0.8) inset;
+
+    /* Triad semantic accents (light-tuned for crisp contrast) */
+    --c-green: #16a34a;
+    --c-pink: #db2777;
+    --c-cyan: #0284c7;
+    --c-purple: #7c3aed;
+    --c-amber: #d97706;
+    --c-red: #e11d48;
+
+    --stage-bg:
+      radial-gradient(circle at 22% 28%, rgba(59, 130, 246, 0.14), transparent 48%),
+      radial-gradient(circle at 78% 75%, rgba(168, 85, 247, 0.11), transparent 50%),
+      linear-gradient(135deg, #e7ebf3 0%, #eff2f8 55%, #e5e8f2 100%);
+  }
+
+  [data-theme="dracula"] {
+    --dock-bg: rgba(34, 36, 52, 0.95);
+    --dock-border: rgba(189, 147, 249, 0.28);
+    --dock-ink: #f8f8f2;
+    --dock-ink-muted: #9aa2c4;
+    --dock-hover: rgba(189, 147, 249, 0.14);
+    --dock-divider: rgba(189, 147, 249, 0.20);
+    --dock-accent: #bd93f9;
+    --dock-accent-soft: rgba(189, 147, 249, 0.22);
+    --dock-accent-border: rgba(189, 147, 249, 0.58);
+    --dock-cta-bg: #bd93f9;
+    --dock-cta-ink: #161822;
+  }
+
+  [data-theme="nord"] {
+    --dock-bg: rgba(40, 46, 59, 0.95);
+    --dock-border: rgba(136, 192, 208, 0.24);
+    --dock-ink: #eceff4;
+    --dock-ink-muted: #9aa7bd;
+    --dock-hover: rgba(136, 192, 208, 0.14);
+    --dock-divider: rgba(136, 192, 208, 0.18);
+    --dock-accent: #88c0d0;
+    --dock-accent-soft: rgba(136, 192, 208, 0.20);
+    --dock-accent-border: rgba(136, 192, 208, 0.54);
+    --dock-cta-bg: #88c0d0;
+    --dock-cta-ink: #1f2430;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background:
+      radial-gradient(960px 480px at 12% -6%, var(--page-glow-1), transparent 60%),
+      radial-gradient(840px 420px at 88% 4%, var(--page-glow-2), transparent 58%),
+      var(--page-bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 84px;
+  }
+
+  .wrap { max-width: 1260px; margin: 0 auto; padding: 0 24px; }
+
+  /* Sticky Top Control Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    background: color-mix(in srgb, var(--page-bg) 82%, transparent);
+    border-bottom: 1px solid var(--card-border);
+    padding: 14px 0;
+    margin-bottom: 30px;
+  }
+  .topbar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.32);
+  }
+  .brand h1 {
+    font-size: 16.5px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  .brand p {
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .seg {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 9px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .seg button.active {
+    background: var(--dock-accent);
+    color: #fff;
+  }
+  [data-theme="dracula"] .seg button.active,
+  [data-theme="nord"] .seg button.active {
+    color: #131620;
+  }
+
+  .slider-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 6px 12px;
+    border-radius: 9px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .slider-pill input[type="range"] {
+    width: 96px;
+    accent-color: var(--dock-accent);
+    cursor: pointer;
+  }
+  .mono-val {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink);
+    min-width: 58px;
+  }
+
+  /* Section Headers */
+  .section { margin-bottom: 44px; }
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .sec-title { display: flex; align-items: center; gap: 10px; }
+  .badge {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 99px;
+    letter-spacing: 0.06em;
+    color: var(--dock-accent);
+    background: var(--dock-accent-soft);
+    border: 1px solid var(--dock-accent-border);
+  }
+  .sec-title h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.015em; }
+  .sec-desc { font-size: 12.5px; color: var(--ink-2); }
+
+  /* Diagnosis Callout */
+  .diag-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 20px 22px;
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 22px;
+    align-items: center;
+  }
+  @media (max-width: 900px) { .diag-card { grid-template-columns: 1fr; } }
+  .diag-points {
+    display: grid;
+    gap: 10px;
+  }
+  .diag-points h3 { font-size: 15px; font-weight: 700; }
+  .diag-points p { font-size: 13px; color: var(--ink-2); }
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .stat-box {
+    background: var(--card-bg-2);
+    border: 1px solid var(--card-border);
+    border-radius: 11px;
+    padding: 10px 12px;
+  }
+  .stat-box .k { font-size: 11px; color: var(--ink-3); }
+  .stat-box .v {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 14px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .stat-box .v em {
+    font-style: normal;
+    color: var(--c-green);
+    font-size: 12px;
+    margin-left: 4px;
+  }
+
+  /* Optical Box Compare Widget */
+  .optical-demo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 18px;
+    border-radius: 12px;
+    background: var(--stage-bg);
+    border: 1px solid var(--card-border);
+  }
+  .opt-sample {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .opt-slot {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--dock-bg);
+    border: 1px solid var(--dock-border);
+    box-shadow: var(--dock-shadow);
+    color: var(--dock-ink);
+  }
+  .opt-slot.old { width: 56px; height: 56px; border-radius: 12px; }
+  .opt-slot.new { width: 68px; height: 68px; border-radius: 14px; }
+  .opt-guide {
+    position: absolute;
+    border: 1px dashed rgba(255, 121, 198, 0.55);
+    pointer-events: none;
+  }
+  .opt-caption { font-size: 11.5px; color: var(--ink-2); text-align: center; }
+  .opt-caption strong { color: var(--ink); display: block; font-size: 12px; }
+
+  /* Full-width Toolbar Comparison Cards */
+  .dock-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .proposal-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+  .proposal-card:hover {
+    border-color: var(--card-border-strong);
+  }
+  .proposal-card.is-baseline {
+    opacity: 0.92;
+  }
+  .prop-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--card-border);
+  }
+  .prop-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .prop-tag {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 7px;
+    letter-spacing: 0.04em;
+  }
+  .tag-base { background: rgba(148,163,184,0.16); color: var(--ink-2); }
+  .tag-a { background: rgba(189,147,249,0.18); color: var(--c-purple); }
+  .tag-b { background: rgba(10,132,255,0.18); color: var(--dock-accent); }
+  .tag-c { background: rgba(80,250,123,0.16); color: var(--c-green); }
+  .tag-d { background: rgba(255,202,87,0.16); color: var(--c-amber); }
+
+  .prop-title { font-size: 15.5px; font-weight: 700; }
+  .prop-sub { font-size: 12.5px; color: var(--ink-2); margin-top: 3px; max-width: 760px; }
+  .prop-traits {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .trait-chip {
+    font-size: 11px;
+    color: var(--ink-2);
+    background: var(--card-bg-2);
+    border: 1px solid var(--card-border);
+    padding: 3px 8px;
+    border-radius: 99px;
+  }
+
+  /* Realistic Screenshot Selection Stage */
+  .dock-stage {
+    background: var(--stage-bg);
+    padding: 24px 20px 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    overflow-x: auto;
+  }
+  .mock-selection-edge {
+    width: 100%;
+    max-width: 720px;
+    height: 16px;
+    border-left: 1.5px solid var(--dock-accent);
+    border-right: 1.5px solid var(--dock-accent);
+    border-bottom: 1.5px solid var(--dock-accent);
+    border-radius: 0 0 8px 8px;
+    position: relative;
+    opacity: 0.55;
+  }
+  .mock-selection-edge::after {
+    content: "960 × 540";
+    position: absolute;
+    left: 8px;
+    top: -10px;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--dock-bg);
+    color: var(--dock-ink-muted);
+    border: 1px solid var(--dock-border);
+  }
+
+  /* Actual TRI Floating Dock */
+  .tri-dock {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 6px;
+    height: var(--dock-height);
+    border-radius: 11px;
+    background: var(--dock-bg);
+    border: 1px solid var(--dock-border);
+    box-shadow: var(--dock-shadow);
+    flex-shrink: 0;
+  }
+  .tri-dock.baseline-dock {
+    height: 38px;
+    padding: 0 5px;
+    border-radius: 10px;
+  }
+
+  .dock-btn {
+    position: relative;
+    width: var(--btn-size);
+    height: var(--btn-size);
+    border: 1px solid transparent;
+    border-radius: 7.5px;
+    background: transparent;
+    color: var(--dock-ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease, color 0.14s ease;
+  }
+  .baseline-dock .dock-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+  }
+  .dock-btn:hover {
+    background: var(--dock-hover);
+  }
+  .dock-btn:active {
+    transform: scale(0.92);
+  }
+  .dock-btn.active {
+    background: var(--dock-accent-soft);
+    border-color: var(--dock-accent-border);
+    color: var(--dock-accent);
+  }
+  .dock-btn.cta {
+    width: calc(var(--btn-size) + 6px);
+    margin-left: 2px;
+    background: var(--dock-cta-bg);
+    color: var(--dock-cta-ink);
+  }
+  .baseline-dock .dock-btn.cta {
+    width: 32px;
+  }
+  .dock-btn.cta:hover {
+    filter: brightness(1.08);
+  }
+
+  /* Hover tooltip */
+  .dock-btn::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--dock-bg);
+    color: var(--dock-ink);
+    border: 1px solid var(--dock-border);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.28);
+    transition: opacity 0.14s ease, transform 0.14s ease;
+    z-index: 30;
+  }
+  .dock-btn:hover::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .dock-div {
+    width: 1px;
+    height: 18px;
+    background: var(--dock-divider);
+    margin: 0 4px;
+  }
+  .baseline-dock .dock-div {
+    height: 16px;
+    margin: 0 3px;
+  }
+
+  .dock-svg {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    display: block;
+    overflow: visible;
+  }
+  .baseline-dock .dock-svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  /* Interactive Shape Switcher Hint */
+  .stage-hint {
+    font-size: 11.5px;
+    color: var(--ink-3);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .stage-hint button {
+    border: 1px solid var(--card-border);
+    background: var(--card-bg);
+    color: var(--ink-2);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .stage-hint button.active {
+    border-color: var(--dock-accent-border);
+    color: var(--dock-accent);
+    background: var(--dock-accent-soft);
+  }
+
+  /* Matrix Section */
+  .matrix-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  /* 18-icon Detail Grid (single selected scheme) */
+  .detail-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 1080px) { .detail-grid { grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 720px) { .detail-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .icon-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 13px;
+    padding: 14px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    transition: border-color 0.16s ease, transform 0.16s ease;
+  }
+  .icon-card:hover {
+    border-color: var(--dock-accent-border);
+    transform: translateY(-2px);
+  }
+  .icon-card-top {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10.5px;
+    color: var(--ink-3);
+  }
+  .kbd {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--card-bg-2);
+    border: 1px solid var(--card-border);
+    color: var(--ink-2);
+  }
+  .zoom-stage {
+    width: 66px;
+    height: 66px;
+    border-radius: 14px;
+    background: var(--dock-bg);
+    border: 1px solid var(--dock-border);
+    color: var(--dock-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .zoom-stage svg { width: 38px; height: 38px; }
+  .icon-card-name { font-size: 13px; font-weight: 600; }
+  .icon-card-note { font-size: 11px; color: var(--ink-3); text-align: center; min-height: 28px; }
+
+  /* Full 18 x 5 Side-by-Side Comparison Matrix Table */
+  .matrix-table-wrap {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    overflow-x: auto;
+  }
+  table.matrix {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 780px;
+  }
+  table.matrix th, table.matrix td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--card-border);
+    text-align: center;
+    vertical-align: middle;
+  }
+  table.matrix th {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-2);
+    background: var(--card-bg-2);
+    position: sticky;
+    top: 0;
+  }
+  table.matrix th:first-child, table.matrix td:first-child {
+    text-align: left;
+    width: 185px;
+  }
+  table.matrix tr:last-child td { border-bottom: 0; }
+  table.matrix tbody tr:hover { background: color-mix(in srgb, var(--dock-accent-soft) 35%, transparent); }
+
+  .cell-icon-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .cell-tile {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--dock-bg);
+    border: 1px solid var(--dock-border);
+    color: var(--dock-ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cell-tile svg { width: 26px; height: 26px; }
+  .cell-tile.base-tile svg { width: 17px; height: 17px; }
+  .cell-tile.active-tile {
+    background: var(--dock-accent-soft);
+    border-color: var(--dock-accent-border);
+    color: var(--dock-accent);
+  }
+  .cell-tile.cta-tile {
+    background: var(--dock-cta-bg);
+    border-color: transparent;
+    color: var(--dock-cta-ink);
+  }
+  .row-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .row-sub { font-size: 11px; color: var(--ink-3); font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+
+  /* Decision Cards */
+  .decision-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+  @media (max-width: 1000px) { .decision-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { .decision-grid { grid-template-columns: 1fr; } }
+  .dec-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .dec-card h4 { font-size: 14px; font-weight: 700; }
+  .dec-card p { font-size: 12px; color: var(--ink-2); }
+  .dec-card .fit {
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid var(--card-border);
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
+  .dec-card .fit strong { color: var(--ink); }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <!-- TRI App Icon inline -->
+      <svg class="brand-logo" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bgTriTop" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#30344a"/>
+            <stop offset="55%" stop-color="#1e2030"/>
+            <stop offset="100%" stop-color="#131520"/>
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="116" height="116" rx="28" fill="url(#bgTriTop)" stroke="rgba(189,147,249,0.45)" stroke-width="2"/>
+        <path d="M14 35 V23 Q14 14 23 14 H35 M85 14 H97 Q106 14 106 23 V35 M106 85 V97 Q106 106 97 106 H85 M35 106 H23 Q14 106 14 97 V85" fill="none" stroke="#bd93f9" stroke-width="5.2" stroke-linecap="round"/>
+        <path d="M60 29.8 L71.4 49.4 H48.6 Z" fill="rgba(80,250,123,0.24)" stroke="#50fa7b" stroke-width="4.8" stroke-linejoin="round"/>
+        <rect x="30.3" y="68.3" width="18.4" height="18.4" rx="4" fill="rgba(255,121,198,0.24)" stroke="#ff79c6" stroke-width="4.8"/>
+        <circle cx="80.5" cy="77.5" r="9.6" fill="rgba(139,233,253,0.24)" stroke="#8be9fd" stroke-width="4.8"/>
+      </svg>
+      <div>
+        <h1>TRI 工具栏图标 · 4 套原创风格发散</h1>
+        <p>18 枚工具图标逐个重绘 × 4 套专属体系 + 现版对照 · 支持主题切换与尺寸实时调节</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="seg" id="themeSwitch" aria-label="切换主题">
+        <button data-theme="dark" class="active">深色</button>
+        <button data-theme="light">浅色</button>
+        <button data-theme="dracula">Dracula</button>
+        <button data-theme="nord">Nord</button>
+      </div>
+
+      <label class="slider-pill">
+        <span>新图标尺寸</span>
+        <input id="sizeRange" type="range" min="16" max="22" step="1" value="19" />
+        <span class="mono-val" id="sizeLabel">19 / 34px</span>
+      </label>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- Section 0: Root Cause Diagnosis -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="badge">00 · 诊断</span>
+        <h2>为什么旧版图标显得「偏小 + 没风格」？</h2>
+      </div>
+      <span class="sec-desc">先解决视觉占比硬伤，再注入 TRI 专属识别度</span>
+    </div>
+
+    <div class="diag-card">
+      <div class="diag-points">
+        <h3>双重缩水：名义 15px，实际可见图形仅 ~9.7px</h3>
+        <p>
+          旧版按钮槽位 <strong>28×28px</strong>、画布 <strong>15px</strong>，同时 <code>icons.tsx</code> 内部 20×20 坐标系四边又留了 3.2~4.8 单位留白，实际图案在按钮里的面积占比不到 <strong>35%</strong>。
+          新版将槽位提升到 <strong>34×34px</strong>（工具栏高 44px）、画布提升到 <strong>19px</strong> 并收紧外边距到 2px 内，光学覆盖率跃升至 <strong>~84%</strong>，视觉饱满度提升约 <strong>+65%</strong>。
+        </p>
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="k">按钮槽位</div>
+            <div class="v">28 → 34px <em>+21%</em></div>
+          </div>
+          <div class="stat-box">
+            <div class="k">图标实际视觉宽高</div>
+            <div class="v">9.7 → 16.0px <em>+65%</em></div>
+          </div>
+          <div class="stat-box">
+            <div class="k">笔触体量</div>
+            <div class="v">1.55 → 2.1px+ <em>饱满</em></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="optical-demo" id="opticalDemo">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 1: 4 Real-Size Interactive Floating Toolbars -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="badge">01 · 整排实景</span>
+        <h2>1:1 真实工具栏同屏 PK（可直接点击按钮测试选中态）</h2>
+      </div>
+      <span class="sec-desc">悬停查看快捷键提示，点击图形按钮可切换 矩形 / 圆形 / 三角形 三态</span>
+    </div>
+
+    <div class="dock-stack" id="dockStack">
+      <!-- Populated by JS -->
+    </div>
+  </section>
+
+  <!-- Section 2: 18-Icon Enlarged Detail Inspector & Side-by-Side Matrix -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="badge">02 · 逐个细看</span>
+        <h2>全 18 枚图标 2.5× 放大细览 & 五列对照矩阵</h2>
+      </div>
+      <span class="sec-desc">包含图形三态（矩形/圆/三角）+ 全部标注、抓取与导出按钮</span>
+    </div>
+
+    <div class="matrix-controls">
+      <div class="seg" id="viewModeSwitch">
+        <button data-view="matrix" class="active">五列同屏对照表（推荐）</button>
+        <button data-view="grid-a">只看方案 A 宫格</button>
+        <button data-view="grid-b">只看方案 B 宫格</button>
+        <button data-view="grid-c">只看方案 C 宫格</button>
+        <button data-view="grid-d">只看方案 D 宫格</button>
+      </div>
+      <div class="seg" id="statePreviewSwitch">
+        <button data-state="normal" class="active">常规态</button>
+        <button data-state="active">高亮激活态</button>
+      </div>
+    </div>
+
+    <div id="matrixContainer" class="matrix-table-wrap"></div>
+    <div id="gridContainer" class="detail-grid hidden"></div>
+  </section>
+
+  <!-- Section 3: Decision Guide -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="badge">03 · 选型参考</span>
+        <h2>4 套方案气质速览</h2>
+      </div>
+      <span class="sec-desc">可直接挑一套，或指定「主方案 + 借用某方案的个别图标 / 尺寸」</span>
+    </div>
+
+    <div class="decision-grid">
+      <div class="dec-card">
+        <span class="prop-tag tag-a" style="width:fit-content">方案 A · Optical Cut</span>
+        <h4>取景器几何切口</h4>
+        <p>和 TRI 主图标（取景框 + △□○）血统最一致。粗线条 + 标志性光学断口，既有辨识度又不抢截图画面风头。</p>
+        <div class="fit"><strong>最适合：</strong>想要强品牌统一感、克制高级的相机工具气质。</div>
+      </div>
+
+      <div class="dec-card">
+        <span class="prop-tag tag-b" style="width:fit-content">方案 B · Solid Tactile</span>
+        <h4>实体微雕负形</h4>
+        <p>彻底告别“细线感”。用实心体块 + 精准镂空负形和半透叠层塑造重量感，高分屏下最清晰饱满、最显大。</p>
+        <div class="fit"><strong>最适合：</strong>觉得线性图标永远显瘦，喜欢 Apple/现代实体感。</div>
+      </div>
+
+      <div class="dec-card">
+        <span class="prop-tag tag-c" style="width:fit-content">方案 C · Triad Studio</span>
+        <h4>手柄键帽微彩工作台</h4>
+        <p>直接把主标 △绿 / □粉 / ○青 / 紫罗兰 点缀到每个工具的“发力点”上，零思考视觉索引，辨识度拉满。</p>
+        <div class="fit"><strong>最适合：</strong>想要过目不忘的独创风格、扫一眼就盲点到工具。</div>
+      </div>
+
+      <div class="dec-card">
+        <span class="prop-tag tag-d" style="width:fit-content">方案 D · Precision Hardware</span>
+        <h4>精密仪器标尺</h4>
+        <p>Leica / Teenage Engineering 工业风。等宽厚骨线条 + 45° 机械切角 + 实心锚点圆珠，冷峻、硬核、极耐看。</p>
+        <div class="fit"><strong>最适合：</strong>偏爱极客/工业相机质感，适配任意配色主题。</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const ICONS = [
+  { key: "rect",        group: "annotate", label: "矩形",   shortcut: "R", note: "图形工具默认态" },
+  { key: "circle",      group: "annotate", label: "圆形",   shortcut: "R", note: "图形子项 · 椭圆/圆" },
+  { key: "triangle",    group: "annotate", label: "三角形", shortcut: "R", note: "图形子项 · TRI 基因" },
+  { key: "arrow",       group: "annotate", label: "箭头",   shortcut: "A", note: "方向指示标注" },
+  { key: "highlighter", group: "annotate", label: "荧光笔", shortcut: "H", note: "半透斜头马克笔" },
+  { key: "spotlight",   group: "annotate", label: "聚光灯", shortcut: "L", note: "压暗背景突出焦点" },
+  { key: "number",      group: "annotate", label: "序号",   shortcut: "N", note: "步骤编号 ①②③" },
+  { key: "mosaic",      group: "annotate", label: "马赛克", shortcut: "M", note: "像素/模糊脱敏" },
+  { key: "text",        group: "annotate", label: "文字",   shortcut: "T", note: "直接输入文本标注" },
+  { key: "emoji",       group: "annotate", label: "表情",   shortcut: "E", note: "全分类 Emoji 贴图" },
+  { key: "undo",        group: "edit",     label: "撤销",   shortcut: "⌘Z", note: "回退上一步标注" },
+  { key: "scroll",      group: "capture",  label: "长截图", shortcut: "G", note: "双向滚动拼接" },
+  { key: "gif",         group: "capture",  label: "录 GIF", shortcut: "V", note: "区域动图录制" },
+  { key: "ocr",         group: "capture",  label: "OCR",    shortcut: "O", note: "离线文字识别" },
+  { key: "qr",          group: "capture",  label: "二维码", shortcut: "Q", note: "多码扫描复制链接" },
+  { key: "pin",         group: "export",   label: "贴图",   shortcut: "P", note: "悬浮置顶参考图" },
+  { key: "save",        group: "export",   label: "保存",   shortcut: "S", note: "导出到本地文件" },
+  { key: "copy",        group: "cta",      label: "复制",   shortcut: "Enter", note: "写入剪贴板并完成" },
+];
+
+// Toolbar slot order (16 slots; first slot dynamically shows rect/circle/triangle)
+const DOCK_SLOTS = [
+  { slot: "shape", group: "annotate" },
+  { slot: "arrow", group: "annotate" },
+  { slot: "highlighter", group: "annotate" },
+  { slot: "spotlight", group: "annotate" },
+  { slot: "number", group: "annotate" },
+  { slot: "mosaic", group: "annotate" },
+  { slot: "text", group: "annotate" },
+  { slot: "emoji", group: "annotate" },
+  "divider",
+  { slot: "undo", group: "edit" },
+  "divider",
+  { slot: "scroll", group: "capture" },
+  { slot: "gif", group: "capture" },
+  { slot: "ocr", group: "capture" },
+  { slot: "qr", group: "capture" },
+  "divider",
+  { slot: "pin", group: "export" },
+  { slot: "save", group: "export" },
+  { slot: "copy", group: "cta" },
+];
+
+const SCHEMES = [
+  {
+    id: "baseline",
+    tag: "现版对照 · v1.0.1",
+    tagClass: "tag-base",
+    title: "当前线上版本（15px 画布 / 28×28 槽位 / 通用细线）",
+    sub: "实际视觉图形约 9.7px，1.55px 细线 + 18% 浅填色。用作直观对比标尺。",
+    traits: ["槽位 28×28", "画布 15px", "有效图形 ~9.7px"],
+    isBaseline: true,
+  },
+  {
+    id: "a",
+    tag: "方案 A · Optical Cut",
+    tagClass: "tag-a",
+    title: "取景器几何切口风 — 强品牌统一感",
+    sub: "将 TRI 主标的「相机取景框断口 + 利落几何」注入每一枚图标：2.1px 饱满笔触 + 标志性留白切口 + 柔光内芯，一眼认出是 TRI 出品。",
+    traits: ["2.1px 饱满轮廓", "光学切口签名", "24% 柔光内芯", "高品牌辨识度"],
+  },
+  {
+    id: "b",
+    tag: "方案 B · Solid Tactile",
+    tagClass: "tag-b",
+    title: "实体微雕负形风 — 最饱满、最显大",
+    sub: "彻底告别细线单薄感。以实心剪影 + 双层半透叠块 + 锐利负形镂空构成每枚图标，在任何壁纸与浅/深毛玻璃上都有极强的实体重量感。",
+    traits: ["实心体块 + 负形镂空", "双层立体叠色", "小尺寸最醒目", "类 Apple Pro 质感"],
+  },
+  {
+    id: "c",
+    tag: "方案 C · Triad Studio",
+    tagClass: "tag-c",
+    title: "键帽微彩工作台 — 主标三原色基因",
+    sub: "呼应 TRI 主标 △绿 / □粉 / ○青 / 紫罗兰 的手柄键帽语言：2.0px 厚实圆润骨架 + 每枚工具最核心的“发力点”缀以一抹语义微彩，0.2 秒盲点。",
+    traits: ["手柄键帽厚润骨架", "语义微彩锚点", "浅/深色自动调校", "独一无二辨识度"],
+  },
+  {
+    id: "d",
+    tag: "方案 D · Precision Hardware",
+    tagClass: "tag-d",
+    title: "精密仪器标尺风 — 工业相机硬核美学",
+    sub: "致敬 Leica 光学菜单与 Teenage Engineering：2.15px 硬朗等宽骨线 + 45° 机械切角 + 实心锚点圆珠与刻度线，不依赖透明度，极度锐利耐看。",
+    traits: ["2.15px 硬朗骨线", "45° 机械切角", "实心几何锚点", "零发虚高锐度"],
+  },
+];
+
+// Helper to wrap SVG content cleanly
+function svgWrap(viewBox, body, cls = "dock-svg") {
+  return `<svg class="${cls}" viewBox="${viewBox}" fill="none" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+}
+
+/* ============================================================================
+ * 0. BASELINE (Exact faithful reproduction of current src/icons.tsx 20x20 grid)
+ * ============================================================================ */
+function renderBaseline(name) {
+  const s = `stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"`;
+  const f = `fill="currentColor" fill-opacity="0.18"`;
+  const map = {
+    rect: `<rect x="3.2" y="4.4" width="13.6" height="11.2" rx="2.2" ${f} ${s}/>`,
+    circle: `<circle cx="10" cy="10" r="6.4" ${f} ${s}/>`,
+    triangle: `<path d="M10 3.8 L16.2 15.2 L3.8 15.2 Z" ${f} ${s}/>`,
+    arrow: `<path d="M4.8 15.2 L15.2 4.8 M8.4 4.8 L15.2 4.8 L15.2 11.6" ${s}/>`,
+    highlighter: `<path d="M7.4 13.4 L14.2 4.4 L16.8 6.4 L10 15.4 Z" ${f} ${s}/><path d="M7.4 13.4 L5.6 15.6 L10 15.4" ${s}/><rect x="3.4" y="15.8" width="13.2" height="2" fill="currentColor" fill-opacity="0.45"/>`,
+    spotlight: `<path d="M3.6 6.8 V4.6 Q3.6 3.6 4.6 3.6 H6.8 M13.2 3.6 H15.4 Q16.4 3.6 16.4 4.6 V6.8 M16.4 13.2 V15.4 Q16.4 16.4 15.4 16.4 H13.2 M6.8 16.4 H4.6 Q3.6 16.4 3.6 15.4 V13.2" ${s}/><circle cx="10" cy="10" r="3.2" ${f} ${s}/>`,
+    number: `<circle cx="10" cy="10" r="6.8" ${f} ${s}/><path d="M8.4 8.2 L10.3 6.6 V13.4 M8.3 13.4 H12.2" ${s}/>`,
+    mosaic: `<rect x="3.4" y="3.4" width="13.2" height="13.2" rx="2" ${f} ${s}/><rect x="5.2" y="5.2" width="3.2" height="3.2" fill="currentColor"/><rect x="11.6" y="5.2" width="3.2" height="3.2" fill="currentColor"/><rect x="8.4" y="8.4" width="3.2" height="3.2" fill="currentColor"/><rect x="5.2" y="11.6" width="3.2" height="3.2" fill="currentColor"/><rect x="11.6" y="11.6" width="3.2" height="3.2" fill="currentColor"/>`,
+    text: `<path d="M4.5 4.8 H15.5 M4.5 4.8 V7.1 M15.5 4.8 V7.1 M10 4.8 V15.4 M7.4 15.4 H12.6" ${s}/>`,
+    emoji: `<circle cx="10" cy="10" r="6.6" ${f} ${s}/><circle cx="7.6" cy="8.6" r="1" fill="currentColor"/><circle cx="12.4" cy="8.6" r="1" fill="currentColor"/><path d="M7.5 11.8 A3.1 3.1 0 0 0 12.5 11.8" ${s}/>`,
+    undo: `<path d="M4.2 8.2 L7.6 4.8 M4.2 8.2 L7.6 11.6 M4.4 8.2 H11.8 A3.8 3.8 0 0 1 11.8 15.8 H8.4" ${s}/>`,
+    scroll: `<rect x="4.2" y="2.8" width="11.6" height="14.4" rx="2.2" ${f} ${s}/><path d="M10 6.4 V13.6 M7.4 11.2 L10 13.8 L12.6 11.2" ${s}/>`,
+    gif: `<rect x="3.2" y="4.6" width="13.6" height="10.8" rx="2.8" ${f} ${s}/><circle cx="10" cy="10" r="2.45" fill="#ff5555"/>`,
+    ocr: `<path d="M3.4 6.6 V4.4 Q3.4 3.4 4.4 3.4 H6.6 M13.4 3.4 H15.6 Q16.6 3.4 16.6 4.4 V6.6 M16.6 13.4 V15.6 Q16.6 16.6 15.6 16.6 H13.4 M6.6 16.6 H4.4 Q3.4 16.6 3.4 15.6 V13.4 M6.6 7.6 H13.4 M6.6 10.2 H13.4 M6.6 12.8 H11.2" ${s}/>`,
+    qr: `<rect x="3.2" y="3.2" width="5.2" height="5.2" rx="1" ${f} ${s}/><rect x="11.6" y="3.2" width="5.2" height="5.2" rx="1" ${f} ${s}/><rect x="3.2" y="11.6" width="5.2" height="5.2" rx="1" ${f} ${s}/><rect x="5.1" y="5.1" width="1.5" height="1.5" fill="currentColor"/><rect x="13.5" y="5.1" width="1.5" height="1.5" fill="currentColor"/><rect x="5.1" y="13.5" width="1.5" height="1.5" fill="currentColor"/><rect x="11.4" y="11.4" width="2" height="2" fill="currentColor"/><rect x="14.8" y="11.4" width="2" height="2" fill="currentColor"/><rect x="11.4" y="14.8" width="2" height="2" fill="currentColor"/><rect x="14.8" y="14.8" width="2" height="2" fill="currentColor"/>`,
+    pin: `<path d="M12.2 3.4 L16.6 7.8 L15 9.4 L13.4 8.9 L10.6 11.7 L11.2 14.4 L9.6 16 L6.9 13.3 L3.8 16.4 M6.9 13.3 L4.2 10.6 L5.8 9 L8.5 9.6 L11.3 6.8 L10.8 5.2 Z" ${f} ${s}/>`,
+    save: `<path d="M10 3.4 V12.4 M6.5 9 L10 12.5 L13.5 9 M3.8 13 V14.8 Q3.8 16.3 5.3 16.3 H14.7 Q16.2 16.3 16.2 14.8 V13" ${s}/>`,
+    copy: `<path d="M12.4 7.2 V5.2 Q12.4 3.6 10.8 3.6 H5.2 Q3.6 3.6 3.6 5.2 V11.8 Q3.6 13.4 5.2 13.4 H7.6" ${s}/><rect x="7.6" y="7.2" width="8.8" height="9.2" rx="1.8" ${f} ${s}/>`,
+  };
+  return svgWrap("0 0 20 20", map[name] || "");
+}
+
+/* ============================================================================
+ * SCHEME A · TRI Optical Cut (24x24 tight grid, 2.15px stroke + aperture cuts + soft glow core)
+ * Signature: optical viewfinder notch / intentional aperture break + crisp geometry
+ * ============================================================================ */
+function renderSchemeA(name, isActive) {
+  const op = isActive ? "0.34" : "0.20";
+  const st = `stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"`;
+  const fl = `fill="currentColor" fill-opacity="${op}"`;
+  const map = {
+    // Broken-corner viewfinder rectangle with inner frame glow
+    rect: `
+      <rect x="4.5" y="5.5" width="15" height="13" rx="2.8" ${fl}/>
+      <path d="M15.5 4.2 H5.8 A2.6 2.6 0 0 0 3.2 6.8 V17.2 A2.6 2.6 0 0 0 5.8 19.8 H18.2 A2.6 2.6 0 0 0 20.8 17.2 V9.4" ${st}/>
+      <circle cx="19.8" cy="5.2" r="1.5" fill="currentColor"/>
+    `,
+    // Aperture-notched circle with orbital focus dot
+    circle: `
+      <circle cx="12" cy="12" r="8.2" ${fl}/>
+      <path d="M18.6 7.1 A8.6 8.6 0 1 0 20.5 12.6" ${st}/>
+      <circle cx="19.6" cy="8.2" r="1.45" fill="currentColor"/>
+    `,
+    // TRI signature equilateral triangle with notched right edge
+    triangle: `
+      <path d="M12 4.2 L20.4 18.8 H3.6 Z" ${fl}/>
+      <path d="M14.2 7.2 L12 3.5 L3.2 18.8 Q2.6 19.8 3.8 19.8 H20.2 Q21.4 19.8 20.8 18.8 L16.8 11.8" ${st}/>
+      <circle cx="15.8" cy="9.2" r="1.4" fill="currentColor"/>
+    `,
+    // Faceted dart arrow (sculpted optical pointer)
+    arrow: `
+      <path d="M19.8 4.2 L11.4 6.2 L14.4 9.6 L17.8 12.6 Z" ${fl}/>
+      <path d="M4.2 19.8 L14.8 9.2" ${st}/>
+      <path d="M9.6 4.4 L19.8 4.2 L19.6 14.4 L14.8 9.2 Z" ${st}/>
+    `,
+    // Chisel highlighter with split glow beam underneath
+    highlighter: `
+      <path d="M8.8 14.2 L16.2 3.6 L20.4 6.6 L13 17.2 Z" ${fl} ${st}/>
+      <path d="M8.8 14.2 L5.4 17.6 L10.2 18.2 L13 17.2" ${st}/>
+      <path d="M3.2 20.6 H16.8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-opacity="0.42"/>
+      <path d="M19.5 20.6 H21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+    `,
+    // Bold camera viewfinder corners + glowing aperture iris
+    spotlight: `
+      <path d="M3 8.2 V5.2 A2.2 2.2 0 0 1 5.2 3 H8.2 M15.8 3 H18.8 A2.2 2.2 0 0 1 21 5.2 V8.2 M21 15.8 V18.8 A2.2 2.2 0 0 1 18.8 21 H15.8 M8.2 21 H5.2 A2.2 2.2 0 0 1 3 18.8 V15.8" ${st}/>
+      <circle cx="12" cy="12" r="4.6" ${fl} ${st}/>
+      <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+    `,
+    // Optical dial ring (with aperture break) + bold geometric 1
+    number: `
+      <circle cx="12" cy="12" r="8.6" ${fl}/>
+      <path d="M17.8 5.6 A8.8 8.8 0 1 0 20.7 10.6" ${st}/>
+      <path d="M10.2 9.4 L12.4 7.4 V16.4 M9.8 16.4 H14.8" ${st}/>
+      <circle cx="19.8" cy="7.2" r="1.35" fill="currentColor"/>
+    `,
+    // Optical mosaic matrix with chamfered frame & crisp 3x3 diagonal blocks
+    mosaic: `
+      <rect x="3.2" y="3.2" width="17.6" height="17.6" rx="3.4" ${fl} ${st}/>
+      <rect x="6.1" y="6.1" width="3.8" height="3.8" rx="0.9" fill="currentColor"/>
+      <rect x="14.1" y="6.1" width="3.8" height="3.8" rx="0.9" fill="currentColor"/>
+      <rect x="10.1" y="10.1" width="3.8" height="3.8" rx="0.9" fill="currentColor"/>
+      <rect x="6.1" y="14.1" width="3.8" height="3.8" rx="0.9" fill="currentColor"/>
+      <rect x="14.1" y="14.1" width="3.8" height="3.8" rx="0.9" fill="currentColor"/>
+    `,
+    // Architectural serif T with subtle optical bounding cap
+    text: `
+      <rect x="4.5" y="4.2" width="15" height="3.4" rx="1.2" ${fl}/>
+      <path d="M4.2 7.2 V4.2 H19.8 V7.2" ${st}/>
+      <path d="M12 4.2 V19.8" ${st}/>
+      <path d="M8.2 19.8 H15.8" ${st}/>
+      <circle cx="12" cy="19.8" r="1.1" fill="currentColor"/>
+    `,
+    // Aperture-cut expressive face with joyful curved eyes
+    emoji: `
+      <circle cx="12" cy="12" r="8.6" ${fl}/>
+      <path d="M18.2 6.0 A8.8 8.8 0 1 0 20.6 10.8" ${st}/>
+      <circle cx="8.8" cy="10.2" r="1.35" fill="currentColor"/>
+      <circle cx="15.2" cy="10.2" r="1.35" fill="currentColor"/>
+      <path d="M8.2 14.2 Q12 17.6 15.8 14.2" ${st}/>
+      <circle cx="19.7" cy="7.5" r="1.3" fill="currentColor"/>
+    `,
+    // Clean geometric rewind arc with bold dart head
+    undo: `
+      <path d="M4.2 9.4 L8.6 5.0 M4.2 9.4 L8.6 13.8" ${st}/>
+      <path d="M4.8 9.4 H14.2 A5.2 5.2 0 0 1 14.2 19.8 H9.4" ${st}/>
+      <circle cx="6.4" cy="19.8" r="1.25" fill="currentColor" fill-opacity="0.55"/>
+    `,
+    // Tall stitched frame with double scroll chevrons & top/bottom film ticks
+    scroll: `
+      <rect x="4.8" y="2.8" width="14.4" height="18.4" rx="3" ${fl}/>
+      <path d="M15.8 2.8 H7.6 A2.8 2.8 0 0 0 4.8 5.6 V18.4 A2.8 2.8 0 0 0 7.6 21.2 H16.4 A2.8 2.8 0 0 0 19.2 18.4 V7.4" ${st}/>
+      <path d="M12 7.2 V16.4 M8.8 13.4 L12 16.6 L15.2 13.4" ${st}/>
+      <circle cx="18.6" cy="4.2" r="1.3" fill="currentColor"/>
+    `,
+    // Camera cinema frame with corner notch & vivid ruby REC core
+    gif: `
+      <rect x="2.8" y="5.0" width="18.4" height="14" rx="3.4" ${fl}/>
+      <path d="M16.2 5.0 H6.0 A3.2 3.2 0 0 0 2.8 8.2 V15.8 A3.2 3.2 0 0 0 6.0 19.0 H18.0 A3.2 3.2 0 0 0 21.2 15.8 V10.2" ${st}/>
+      <circle cx="12" cy="12" r="3.4" fill="var(--c-red)"/>
+      <circle cx="19.6" cy="6.6" r="1.4" fill="currentColor"/>
+    `,
+    // Viewfinder brackets + glowing horizontal scan bar & text bars
+    ocr: `
+      <path d="M3 8 V5.2 A2.2 2.2 0 0 1 5.2 3 H8 M16 3 H18.8 A2.2 2.2 0 0 1 21 5.2 V8 M21 16 V18.8 A2.2 2.2 0 0 1 18.8 21 H16 M8 21 H5.2 A2.2 2.2 0 0 1 3 18.8 V16" ${st}/>
+      <rect x="6.5" y="10.4" width="11" height="3.2" rx="1.6" ${fl}/>
+      <path d="M7.2 8.2 H16.8 M7.2 12 H16.8 M7.2 15.8 H13.4" ${st}/>
+    `,
+    // Crisp 3-finder QR blocks with bold geometric data cluster
+    qr: `
+      <rect x="3.2" y="3.2" width="6.8" height="6.8" rx="1.6" ${fl} ${st}/>
+      <rect x="14" y="3.2" width="6.8" height="6.8" rx="1.6" ${fl} ${st}/>
+      <rect x="3.2" y="14" width="6.8" height="6.8" rx="1.6" ${fl} ${st}/>
+      <rect x="5.6" y="5.6" width="2" height="2" rx="0.4" fill="currentColor"/>
+      <rect x="16.4" y="5.6" width="2" height="2" rx="0.4" fill="currentColor"/>
+      <rect x="5.6" y="16.4" width="2" height="2" rx="0.4" fill="currentColor"/>
+      <path d="M14.2 14.2 H16.8 V16.8 M20.4 14.2 V20.4 H14.2" ${st}/>
+    `,
+    // Precision diagonal pushpin with sculpted collar & sharp needle
+    pin: `
+      <path d="M14.4 3.4 L20.6 9.6 L18.4 11.8 L16.2 11.0 L12.4 14.8 L13.2 17.6 L11.2 19.6 L7.6 16.0 L4.4 12.8 L6.4 10.8 L9.2 11.6 L13.0 7.8 L12.2 5.6 Z" ${fl} ${st}/>
+      <path d="M7.6 16.0 L3.4 20.6" ${st}/>
+    `,
+    // Bold downward arrow docking into notched tray
+    save: `
+      <path d="M3.6 15.4 V18.2 A2.4 2.4 0 0 0 6.0 20.6 H18.0 A2.4 2.4 0 0 0 20.4 18.2 V15.4" ${st}/>
+      <rect x="5.8" y="15.8" width="12.4" height="4.4" rx="1.4" ${fl}/>
+      <path d="M12 3.2 V14.2 M7.6 10.2 L12 14.6 L16.4 10.2" ${st}/>
+    `,
+    // Layered optical copy cards with clean overlap cut
+    copy: `
+      <path d="M15.2 7.8 V5.6 A2.4 2.4 0 0 0 12.8 3.2 H5.6 A2.4 2.4 0 0 0 3.2 5.6 V13.6 A2.4 2.4 0 0 0 5.6 16.0 H7.8" ${st}/>
+      <rect x="8.8" y="8.4" width="11.8" height="12.4" rx="2.6" ${fl} ${st}/>
+      <path d="M12.4 14.6 H17.0" ${st}/>
+    `,
+  };
+  return svgWrap("0 0 24 24", map[name] || "");
+}
+
+/* ============================================================================
+ * SCHEME B · Solid Tactile (24x24, bold solid masses + layered 34% duotone + crisp knockouts)
+ * Signature: substantial volume & silhouette, never looks thin or tiny
+ * ============================================================================ */
+function renderSchemeB(name) {
+  const s = `stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"`;
+  const map = {
+    // Thick rounded frame with solid inner card shadow
+    rect: `
+      <rect x="2.6" y="4.0" width="18.8" height="16.0" rx="3.8" fill="currentColor" fill-opacity="0.24"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M6.4 4.0 H17.6 A3.8 3.8 0 0 1 21.4 7.8 V16.2 A3.8 3.8 0 0 1 17.6 20.0 H6.4 A3.8 3.8 0 0 1 2.6 16.2 V7.8 A3.8 3.8 0 0 1 6.4 4.0 Z M6.6 7.0 A0.8 0.8 0 0 0 5.8 7.8 V16.2 A0.8 0.8 0 0 0 6.6 17.0 H17.4 A0.8 0.8 0 0 0 18.2 16.2 V7.8 A0.8 0.8 0 0 0 17.4 7.0 H6.6 Z" fill="currentColor"/>
+    `,
+    // Sculpted solid donut ring with soft depth core
+    circle: `
+      <circle cx="12" cy="12" r="9.0" fill="currentColor" fill-opacity="0.24"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2.8 A9.2 9.2 0 1 0 12 21.2 A9.2 9.2 0 1 0 12 2.8 Z M12 6.1 A5.9 5.9 0 1 1 12 17.9 A5.9 5.9 0 1 1 12 6.1 Z" fill="currentColor"/>
+    `,
+    // Thick solid triangle ring with interior depth
+    triangle: `
+      <path d="M12 3.2 L21.2 19.6 H2.8 Z" fill="currentColor" fill-opacity="0.24"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M10.4 4.1 C11.1 2.9 12.9 2.9 13.6 4.1 L21.1 17.5 C21.8 18.8 20.9 20.4 19.4 20.4 H4.6 C3.1 20.4 2.2 18.8 2.9 17.5 L10.4 4.1 Z M12 8.2 L7.1 17.1 H16.9 L12 8.2 Z" fill="currentColor"/>
+    `,
+    // Bold sculpted solid dart arrow with tapered tail
+    arrow: `
+      <path d="M20.4 3.6 C20.8 4.0 20.7 4.7 20.4 5.6 L17.3 14.8 C16.9 16.0 15.3 16.2 14.6 15.2 L12.6 12.3 L6.2 18.7 C5.5 19.4 4.4 19.4 3.7 18.7 C3.0 18.0 3.0 16.9 3.7 16.2 L10.1 9.8 L7.2 7.8 C6.2 7.1 6.4 5.5 7.6 5.1 L16.8 2.0 C17.7 1.7 19.8 3.0 20.4 3.6 Z" fill="currentColor" transform="translate(-0.4, 0.8) scale(0.96)"/>
+    `,
+    // Solid chunky marker barrel + bright chisel tip + solid highlight bar
+    highlighter: `
+      <path d="M14.8 3.0 C15.4 2.3 16.5 2.2 17.2 2.8 L20.8 5.8 C21.5 6.4 21.6 7.5 21.0 8.2 L14.1 16.4 L8.0 11.2 L14.8 3.0 Z" fill="currentColor"/>
+      <path d="M7.6 12.1 L13.2 16.9 L9.8 18.4 L4.8 17.8 L7.6 12.1 Z" fill="currentColor" fill-opacity="0.48"/>
+      <rect x="3.0" y="19.2" width="18.0" height="2.6" rx="1.3" fill="currentColor" fill-opacity="0.45"/>
+    `,
+    // Solid dimmed frame with crisp knocked-out circular spotlight beam
+    spotlight: `
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M5.4 3.0 H18.6 A2.4 2.4 0 0 1 21.0 5.4 V18.6 A2.4 2.4 0 0 1 18.6 21.0 H5.4 A2.4 2.4 0 0 1 3.0 18.6 V5.4 A2.4 2.4 0 0 1 5.4 3.0 Z M12 7.2 A4.8 4.8 0 1 0 12 16.8 A4.8 4.8 0 1 0 12 7.2 Z" fill="currentColor" fill-opacity="0.32"/>
+      <path d="M3.2 8.0 V5.4 A2.2 2.2 0 0 1 5.4 3.2 H8.0 M16.0 3.2 H18.6 A2.2 2.2 0 0 1 20.8 5.4 V8.0 M20.8 16.0 V18.6 A2.2 2.2 0 0 1 18.6 20.8 H16.0 M8.0 20.8 H5.4 A2.2 2.2 0 0 1 3.2 18.6 V16.0" ${s} stroke-width="2.3"/>
+      <circle cx="12" cy="12" r="4.3" fill="currentColor"/>
+    `,
+    // Solid filled badge with knocked-out bold "1"
+    number: `
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2.6 A9.4 9.4 0 1 0 12 21.4 A9.4 9.4 0 1 0 12 2.6 Z M13.4 7.0 V15.0 H15.2 V17.0 H9.2 V15.0 H11.0 V10.0 L9.2 11.1 L8.2 9.4 L11.5 7.0 H13.4 Z" fill="currentColor"/>
+    `,
+    // Tactile 3x3 mosaic tiles with alternating solid & frosted depth
+    mosaic: `
+      <rect x="3.2" y="3.2" width="5.2" height="5.2" rx="1.3" fill="currentColor"/>
+      <rect x="9.4" y="3.2" width="5.2" height="5.2" rx="1.3" fill="currentColor" fill-opacity="0.28"/>
+      <rect x="15.6" y="3.2" width="5.2" height="5.2" rx="1.3" fill="currentColor"/>
+      <rect x="3.2" y="9.4" width="5.2" height="5.2" rx="1.3" fill="currentColor" fill-opacity="0.28"/>
+      <rect x="9.4" y="9.4" width="5.2" height="5.2" rx="1.3" fill="currentColor"/>
+      <rect x="15.6" y="9.4" width="5.2" height="5.2" rx="1.3" fill="currentColor" fill-opacity="0.28"/>
+      <rect x="3.2" y="15.6" width="5.2" height="5.2" rx="1.3" fill="currentColor"/>
+      <rect x="9.4" y="15.6" width="5.2" height="5.2" rx="1.3" fill="currentColor" fill-opacity="0.28"/>
+      <rect x="15.6" y="15.6" width="5.2" height="5.2" rx="1.3" fill="currentColor"/>
+    `,
+    // Bold editorial solid T on soft keycap pill
+    text: `
+      <rect x="3.0" y="3.0" width="18.0" height="18.0" rx="4.2" fill="currentColor" fill-opacity="0.20"/>
+      <path d="M6.4 6.6 H17.6 V9.4 H15.2 V8.8 H13.4 V15.6 H15.0 V17.8 H9.0 V15.6 H10.6 V8.8 H8.8 V9.4 H6.4 Z" fill="currentColor"/>
+    `,
+    // Solid friendly circle with crisp punched-out eyes and grin
+    emoji: `
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2.6 A9.4 9.4 0 1 0 12 21.4 A9.4 9.4 0 1 0 12 2.6 Z M8.8 8.7 A1.45 1.45 0 1 1 8.8 11.6 A1.45 1.45 0 1 1 8.8 8.7 Z M15.2 8.7 A1.45 1.45 0 1 1 15.2 11.6 A1.45 1.45 0 1 1 15.2 8.7 Z M7.8 13.7 C8.4 13.2 9.1 13.4 9.5 13.9 C10.2 14.8 11.0 15.2 12.0 15.2 C13.0 15.2 13.8 14.8 14.5 13.9 C14.9 13.4 15.6 13.2 16.2 13.7 C16.7 14.1 16.8 14.8 16.4 15.4 C15.3 16.8 13.8 17.6 12.0 17.6 C10.2 17.6 8.7 16.8 7.6 15.4 C7.2 14.8 7.3 14.1 7.8 13.7 Z" fill="currentColor"/>
+    `,
+    // Chunky sculpted undo arrow with solid arrowhead
+    undo: `
+      <path d="M3.2 9.6 L9.6 4.0 V7.6 H14.0 C17.9 7.6 20.8 10.3 20.8 14.0 C20.8 17.7 17.9 20.4 14.0 20.4 H8.6 C7.7 20.4 7.0 19.7 7.0 18.8 C7.0 17.9 7.7 17.2 8.6 17.2 H14.0 C16.1 17.2 17.6 15.8 17.6 14.0 C17.6 12.2 16.1 10.8 14.0 10.8 H9.6 V14.6 L3.2 9.6 Z" fill="currentColor"/>
+    `,
+    // Solid tall document strip + knocked-out scroll arrow
+    scroll: `
+      <rect x="4.6" y="2.4" width="14.8" height="19.2" rx="3.4" fill="currentColor" fill-opacity="0.28"/>
+      <path d="M12 6.4 V15.4" ${s} stroke-width="2.6"/>
+      <path d="M8.0 12.2 L12 16.4 L16.0 12.2" ${s} stroke-width="2.6"/>
+      <rect x="8.2" y="4.2" width="7.6" height="1.8" rx="0.9" fill="currentColor"/>
+      <rect x="8.2" y="18.4" width="7.6" height="1.8" rx="0.9" fill="currentColor"/>
+    `,
+    // Solid cinema camera body with knocked-out lens well & vivid red dot
+    gif: `
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M5.6 4.4 H18.4 A3.2 3.2 0 0 1 21.6 7.6 V16.4 A3.2 3.2 0 0 1 18.4 19.6 H5.6 A3.2 3.2 0 0 1 2.4 16.4 V7.6 A3.2 3.2 0 0 1 5.6 4.4 Z M12 7.5 A4.5 4.5 0 1 0 12 16.5 A4.5 4.5 0 1 0 12 7.5 Z" fill="currentColor"/>
+      <circle cx="12" cy="12" r="3.1" fill="var(--c-red)"/>
+    `,
+    // Solid scan corners + bold high-contrast text bars
+    ocr: `
+      <rect x="3.2" y="3.2" width="17.6" height="17.6" rx="3.6" fill="currentColor" fill-opacity="0.18"/>
+      <path d="M3.2 8.4 V5.4 A2.2 2.2 0 0 1 5.4 3.2 H8.4 M15.6 3.2 H18.6 A2.2 2.2 0 0 1 20.8 5.4 V8.4 M20.8 15.6 V18.6 A2.2 2.2 0 0 1 18.6 20.8 H15.6 M8.4 20.8 H5.4 A2.2 2.2 0 0 1 3.2 18.6 V15.6" ${s} stroke-width="2.4"/>
+      <rect x="6.8" y="7.4" width="10.4" height="2.3" rx="1.15" fill="currentColor"/>
+      <rect x="6.8" y="11.0" width="10.4" height="2.3" rx="1.15" fill="currentColor"/>
+      <rect x="6.8" y="14.6" width="6.8" height="2.3" rx="1.15" fill="currentColor"/>
+    `,
+    // Solid high-contrast QR finder squares with knocked-out centers
+    qr: `
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M4.6 2.8 H8.8 A1.8 1.8 0 0 1 10.6 4.6 V8.8 A1.8 1.8 0 0 1 8.8 10.6 H4.6 A1.8 1.8 0 0 1 2.8 8.8 V4.6 A1.8 1.8 0 0 1 4.6 2.8 Z M5.4 5.4 V8.0 H8.0 V5.4 H5.4 Z" fill="currentColor"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M15.2 2.8 H19.4 A1.8 1.8 0 0 1 21.2 4.6 V8.8 A1.8 1.8 0 0 1 19.4 10.6 H15.2 A1.8 1.8 0 0 1 13.4 8.8 V4.6 A1.8 1.8 0 0 1 15.2 2.8 Z M16.0 5.4 V8.0 H18.6 V5.4 H16.0 Z" fill="currentColor"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M4.6 13.4 H8.8 A1.8 1.8 0 0 1 10.6 15.2 V19.4 A1.8 1.8 0 0 1 8.8 21.2 H4.6 A1.8 1.8 0 0 1 2.8 19.4 V15.2 A1.8 1.8 0 0 1 4.6 13.4 Z M5.4 16.0 V18.6 H8.0 V16.0 H5.4 Z" fill="currentColor"/>
+      <rect x="13.4" y="13.4" width="3.5" height="3.5" rx="0.9" fill="currentColor"/>
+      <rect x="17.7" y="13.4" width="3.5" height="3.5" rx="0.9" fill="currentColor" fill-opacity="0.45"/>
+      <rect x="13.4" y="17.7" width="3.5" height="3.5" rx="0.9" fill="currentColor" fill-opacity="0.45"/>
+      <rect x="17.7" y="17.7" width="3.5" height="3.5" rx="0.9" fill="currentColor"/>
+    `,
+    // Solid tactile pushpin silhouette + crisp metal needle
+    pin: `
+      <path d="M14.2 2.6 C14.7 2.1 15.6 2.1 16.1 2.6 L21.4 7.9 C21.9 8.4 21.9 9.3 21.4 9.8 L19.6 11.6 C19.1 12.1 18.4 12.2 17.8 11.9 L14.6 15.1 L15.2 17.7 C15.3 18.2 15.1 18.8 14.7 19.2 L13.4 20.5 L3.5 10.6 L4.8 9.3 C5.2 8.9 5.8 8.7 6.3 8.8 L8.9 9.4 L12.1 6.2 C11.8 5.6 11.9 4.9 12.4 4.4 L14.2 2.6 Z" fill="currentColor"/>
+      <path d="M8.0 16.0 L3.0 21.0" ${s} stroke-width="2.5"/>
+    `,
+    // Solid download tray + plump solid downward arrow
+    save: `
+      <path d="M3.0 15.2 C3.0 14.4 3.6 13.8 4.4 13.8 H6.2 V17.2 H17.8 V13.8 H19.6 C20.4 13.8 21.0 14.4 21.0 15.2 V18.0 C21.0 19.8 19.6 21.2 17.8 21.2 H6.2 C4.4 21.2 3.0 19.8 3.0 18.0 V15.2 Z" fill="currentColor" fill-opacity="0.42"/>
+      <path d="M12 2.8 C12.9 2.8 13.6 3.5 13.6 4.4 V10.6 H16.2 C17.1 10.6 17.5 11.7 16.9 12.3 L12.8 16.4 C12.4 16.8 11.6 16.8 11.2 16.4 L7.1 12.3 C6.5 11.7 6.9 10.6 7.8 10.6 H10.4 V4.4 C10.4 3.5 11.1 2.8 12 2.8 Z" fill="currentColor"/>
+    `,
+    // Solid front sheet + frosted back sheet (layered tactile copy)
+    copy: `
+      <rect x="3.2" y="3.0" width="12.2" height="13.4" rx="2.8" fill="currentColor" fill-opacity="0.34"/>
+      <rect x="8.6" y="7.6" width="12.2" height="13.4" rx="2.8" fill="currentColor"/>
+    `,
+  };
+  return svgWrap("0 0 24 24", map[name] || "");
+}
+
+/* ============================================================================
+ * SCHEME C · Triad Studio (24x24, plush 2.05px console-keycap geometry + restrained TRI semantic accents)
+ * Signature: △ green, □ pink, ○ cyan, viewfinder purple, highlight amber, rec red
+ * ============================================================================ */
+function renderSchemeC(name) {
+  const st = `stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"`;
+  const map = {
+    // □ Pink accent inner corner
+    rect: `
+      <rect x="3.2" y="4.6" width="17.6" height="14.8" rx="3.4" fill="var(--c-pink)" fill-opacity="0.16" ${st}/>
+      <rect x="7.4" y="8.6" width="9.2" height="6.8" rx="1.6" fill="var(--c-pink)" fill-opacity="0.72"/>
+    `,
+    // ○ Cyan accent inner orb
+    circle: `
+      <circle cx="12" cy="12" r="8.6" fill="var(--c-cyan)" fill-opacity="0.16" ${st}/>
+      <circle cx="12" cy="12" r="3.8" fill="var(--c-cyan)"/>
+    `,
+    // △ Green accent TRI core
+    triangle: `
+      <path d="M12 3.8 L20.6 19.2 H3.4 Z" fill="var(--c-green)" fill-opacity="0.18" ${st}/>
+      <path d="M12 10.2 L15.4 16.2 H8.6 Z" fill="var(--c-green)"/>
+    `,
+    // Arrow with vivid pink-coral arrowhead accent
+    arrow: `
+      <path d="M4.6 19.4 L16.2 7.8" ${st}/>
+      <path d="M19.8 4.2 L11.4 5.8 L18.2 12.6 Z" fill="var(--c-pink)" stroke="var(--c-pink)" stroke-width="1.6" stroke-linejoin="round"/>
+    `,
+    // Highlighter with glowing amber ink nib & glowing underline
+    highlighter: `
+      <path d="M9.0 13.8 L16.0 4.0 L20.0 6.8 L13.0 16.6 Z" fill="currentColor" fill-opacity="0.14" ${st}/>
+      <path d="M9.0 13.8 L5.6 17.4 L10.2 17.8 L13.0 16.6 Z" fill="var(--c-amber)" stroke="var(--c-amber)" stroke-width="1.2" stroke-linejoin="round"/>
+      <rect x="3.2" y="19.2" width="17.6" height="2.6" rx="1.3" fill="var(--c-amber)"/>
+    `,
+    // Viewfinder brackets + glowing cyan spotlight orb
+    spotlight: `
+      <path d="M3.2 8.2 V5.4 A2.2 2.2 0 0 1 5.4 3.2 H8.2 M15.8 3.2 H18.6 A2.2 2.2 0 0 1 20.8 5.4 V8.2 M20.8 15.8 V18.6 A2.2 2.2 0 0 1 18.6 20.8 H15.8 M8.2 20.8 H5.4 A2.2 2.2 0 0 1 3.2 18.6 V15.8" ${st}/>
+      <circle cx="12" cy="12" r="4.6" fill="var(--c-cyan)" fill-opacity="0.28" stroke="var(--c-cyan)" stroke-width="2.0"/>
+      <circle cx="12" cy="12" r="1.8" fill="var(--c-cyan)"/>
+    `,
+    // Purple Triad badge with crisp white/ink number 1
+    number: `
+      <circle cx="12" cy="12" r="8.8" fill="var(--c-purple)" fill-opacity="0.22" stroke="var(--c-purple)" stroke-width="2.05"/>
+      <path d="M10.2 9.4 L12.3 7.5 V16.4 M9.8 16.4 H14.8" ${st}/>
+    `,
+    // Mosaic with purple & cyan pixel blocks
+    mosaic: `
+      <rect x="3.2" y="3.2" width="17.6" height="17.6" rx="3.8" fill="currentColor" fill-opacity="0.08" ${st}/>
+      <rect x="6.0" y="6.0" width="3.8" height="3.8" rx="1.0" fill="var(--c-purple)"/>
+      <rect x="14.2" y="6.0" width="3.8" height="3.8" rx="1.0" fill="currentColor"/>
+      <rect x="10.1" y="10.1" width="3.8" height="3.8" rx="1.0" fill="var(--c-cyan)"/>
+      <rect x="6.0" y="14.2" width="3.8" height="3.8" rx="1.0" fill="currentColor"/>
+      <rect x="14.2" y="14.2" width="3.8" height="3.8" rx="1.0" fill="var(--c-purple)"/>
+    `,
+    // Bold T with subtle violet cursor bar
+    text: `
+      <path d="M4.6 7.4 V4.8 H17.8 V7.4 M11.2 4.8 V19.2 M7.8 19.2 H14.6" ${st}/>
+      <rect x="18.6" y="11.2" width="2.4" height="8.2" rx="1.2" fill="var(--c-purple)"/>
+    `,
+    // Warm amber smile badge
+    emoji: `
+      <circle cx="12" cy="12" r="8.8" fill="var(--c-amber)" fill-opacity="0.22" ${st}/>
+      <circle cx="8.8" cy="10.2" r="1.4" fill="currentColor"/>
+      <circle cx="15.2" cy="10.2" r="1.4" fill="currentColor"/>
+      <path d="M8.2 14.0 Q12 17.6 15.8 14.0" stroke="var(--c-amber)" stroke-width="2.2" stroke-linecap="round"/>
+    `,
+    // Clean rounded undo with crisp stroke
+    undo: `
+      <path d="M4.2 9.4 L8.8 4.8 M4.2 9.4 L8.8 14.0" ${st}/>
+      <path d="M4.8 9.4 H14.0 A5.2 5.2 0 0 1 14.0 19.8 H9.0" ${st}/>
+    `,
+    // Tall scroll strip with green downward motion arrow
+    scroll: `
+      <rect x="4.8" y="2.8" width="14.4" height="18.4" rx="3.4" fill="var(--c-green)" fill-opacity="0.14" ${st}/>
+      <path d="M12 6.8 V16.4 M8.8 13.2 L12 16.6 L15.2 13.2" stroke="var(--c-green)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    `,
+    // Camera capsule with pulsing coral-red REC dot & lens ring
+    gif: `
+      <rect x="2.8" y="4.8" width="18.4" height="14.4" rx="3.8" fill="var(--c-red)" fill-opacity="0.12" ${st}/>
+      <circle cx="12" cy="12" r="4.6" fill="var(--c-red)" fill-opacity="0.24"/>
+      <circle cx="12" cy="12" r="3.0" fill="var(--c-red)"/>
+    `,
+    // Viewfinder frame + neon green laser scan beam across text lines
+    ocr: `
+      <path d="M3.2 8 V5.4 A2.2 2.2 0 0 1 5.4 3.2 H8 M16 3.2 H18.6 A2.2 2.2 0 0 1 20.8 5.4 V8 M20.8 16 V18.6 A2.2 2.2 0 0 1 18.6 20.8 H16 M8 20.8 H5.4 A2.2 2.2 0 0 1 3.2 18.6 V16" ${st}/>
+      <path d="M7.4 8.2 H16.6 M7.4 15.8 H13.4" ${st}/>
+      <rect x="5.4" y="10.8" width="13.2" height="2.4" rx="1.2" fill="var(--c-green)"/>
+    `,
+    // QR with vibrant cyan center finder dots
+    qr: `
+      <rect x="3.2" y="3.2" width="6.8" height="6.8" rx="1.8" fill="currentColor" fill-opacity="0.10" ${st}/>
+      <rect x="14.0" y="3.2" width="6.8" height="6.8" rx="1.8" fill="currentColor" fill-opacity="0.10" ${st}/>
+      <rect x="3.2" y="14.0" width="6.8" height="6.8" rx="1.8" fill="currentColor" fill-opacity="0.10" ${st}/>
+      <rect x="5.4" y="5.4" width="2.4" height="2.4" rx="0.6" fill="var(--c-cyan)"/>
+      <rect x="16.2" y="5.4" width="2.4" height="2.4" rx="0.6" fill="var(--c-cyan)"/>
+      <rect x="5.4" y="16.2" width="2.4" height="2.4" rx="0.6" fill="var(--c-cyan)"/>
+      <rect x="13.8" y="13.8" width="2.8" height="2.8" rx="0.7" fill="currentColor"/>
+      <rect x="18.0" y="13.8" width="2.8" height="2.8" rx="0.7" fill="var(--c-purple)"/>
+      <rect x="13.8" y="18.0" width="2.8" height="2.8" rx="0.7" fill="var(--c-purple)"/>
+      <rect x="18.0" y="18.0" width="2.8" height="2.8" rx="0.7" fill="currentColor"/>
+    `,
+    // Pushpin with pink keycap head + sleek needle
+    pin: `
+      <path d="M14.2 3.2 L20.8 9.8 L18.6 12.0 L16.2 11.2 L12.4 15.0 L13.0 17.8 L11.0 19.8 L4.2 13.0 L6.2 11.0 L9.0 11.6 L12.8 7.8 L12.0 5.4 Z" fill="var(--c-pink)" fill-opacity="0.24" ${st}/>
+      <circle cx="15.8" cy="8.2" r="2.1" fill="var(--c-pink)"/>
+      <path d="M7.6 16.4 L3.4 20.6" ${st}/>
+    `,
+    // Save tray with green drop arrow
+    save: `
+      <path d="M3.6 14.8 V18.0 A2.6 2.6 0 0 0 6.2 20.6 H17.8 A2.6 2.6 0 0 0 20.4 18.0 V14.8" ${st}/>
+      <path d="M12 3.4 V14.4 M7.8 10.4 L12 14.8 L16.2 10.4" stroke="var(--c-green)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    `,
+    // Copy cards (uses currentColor on CTA button so contrast stays 100% crisp)
+    copy: `
+      <path d="M15.0 7.6 V5.6 A2.4 2.4 0 0 0 12.6 3.2 H5.6 A2.4 2.4 0 0 0 3.2 5.6 V13.6 A2.4 2.4 0 0 0 5.6 16.0 H7.8" ${st} opacity="0.7"/>
+      <rect x="8.6" y="8.2" width="12.0" height="12.6" rx="2.8" fill="currentColor" fill-opacity="0.22" ${st}/>
+      <path d="M12.2 14.5 L14.1 16.4 L17.4 12.6" ${st}/>
+    `,
+  };
+  return svgWrap("0 0 24 24", map[name] || "");
+}
+
+/* ============================================================================
+ * SCHEME D · Precision Hardware (24x24, 2.15px crisp miter/chamfer geometry + solid calibration dots)
+ * Signature: Leica / Teenage Engineering industrial instrument aesthetic, zero muddiness
+ * ============================================================================ */
+function renderSchemeD(name) {
+  const st = `stroke="currentColor" stroke-width="2.15" stroke-linecap="square" stroke-linejoin="miter"`;
+  const str = `stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"`;
+  const map = {
+    // Chamfered 45° industrial rectangle with corner calibration nodes
+    rect: `
+      <path d="M6.0 4.2 H18.0 L20.8 7.0 V17.0 L18.0 19.8 H6.0 L3.2 17.0 V7.0 Z" ${st}/>
+      <circle cx="6.2" cy="7.2" r="1.25" fill="currentColor"/>
+      <circle cx="17.8" cy="16.8" r="1.25" fill="currentColor"/>
+    `,
+    // Technical circle with crosshair ticks & center point
+    circle: `
+      <circle cx="12" cy="12" r="8.4" ${str}/>
+      <path d="M12 1.8 V4.2 M12 19.8 V22.2 M1.8 12 H4.2 M19.8 12 H22.2" ${str}/>
+      <circle cx="12" cy="12" r="1.6" fill="currentColor"/>
+    `,
+    // Precision geometric triangle with base calibration ticks
+    triangle: `
+      <path d="M12 3.6 L20.6 19.4 H3.4 Z" ${str}/>
+      <circle cx="12" cy="14.2" r="1.6" fill="currentColor"/>
+    `,
+    // Vector arrow with origin anchor node + crisp 90° mechanical head
+    arrow: `
+      <circle cx="5.2" cy="18.8" r="2.2" fill="currentColor"/>
+      <path d="M6.8 17.2 L19.2 4.8" ${str}/>
+      <path d="M11.2 4.4 H19.6 V12.8" ${st}/>
+    `,
+    // Industrial chisel stylus + segmented ruler stroke
+    highlighter: `
+      <path d="M9.0 14.0 L16.8 3.6 L20.4 6.4 L12.6 16.8 L6.2 18.0 Z" ${str}/>
+      <path d="M14.2 7.2 L17.6 9.8" ${str}/>
+      <path d="M3.2 20.6 H13.8 M16.8 20.6 H20.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/>
+    `,
+    // Rangefinder reticle with precision crosshairs & central ring
+    spotlight: `
+      <path d="M3.2 7.8 V3.2 H7.8 M16.2 3.2 H20.8 V7.8 M20.8 16.2 V20.8 H16.2 M7.8 20.8 H3.2 V16.2" ${st}/>
+      <circle cx="12" cy="12" r="4.2" ${str}/>
+      <path d="M12 5.8 V7.6 M12 16.4 V18.2 M5.8 12 H7.6 M16.4 12 H18.2" ${str}/>
+    `,
+    // Octagonal hardware keycap with crisp numeral 1
+    number: `
+      <path d="M8.0 3.2 H16.0 L20.8 8.0 V16.0 L16.0 20.8 H8.0 L3.2 16.0 V8.0 Z" ${st}/>
+      <path d="M10.0 9.4 L12.4 7.4 V16.4 M9.6 16.4 H15.0" ${str}/>
+    `,
+    // Precision 3x3 pixel grid with solid corner anchors
+    mosaic: `
+      <rect x="3.2" y="3.2" width="17.6" height="17.6" ${st}/>
+      <rect x="5.8" y="5.8" width="3.6" height="3.6" fill="currentColor"/>
+      <rect x="14.6" y="5.8" width="3.6" height="3.6" fill="currentColor"/>
+      <rect x="10.2" y="10.2" width="3.6" height="3.6" fill="currentColor"/>
+      <rect x="5.8" y="14.6" width="3.6" height="3.6" fill="currentColor"/>
+      <rect x="14.6" y="14.6" width="3.6" height="3.6" fill="currentColor"/>
+    `,
+    // Technical drafting T with baseline registration ticks
+    text: `
+      <path d="M4.2 7.2 V4.2 H19.8 V7.2 M12 4.2 V19.8 M8.0 19.8 H16.0" ${st}/>
+      <circle cx="4.2" cy="4.2" r="1.2" fill="currentColor"/>
+      <circle cx="19.8" cy="4.2" r="1.2" fill="currentColor"/>
+    `,
+    // Geometric squircle emoticon (hardware robot smile)
+    emoji: `
+      <path d="M7.6 3.2 H16.4 L20.8 7.6 V16.4 L16.4 20.8 H7.6 L3.2 16.4 V7.6 Z" ${st}/>
+      <rect x="7.6" y="8.8" width="2.4" height="2.4" fill="currentColor"/>
+      <rect x="14.0" y="8.8" width="2.4" height="2.4" fill="currentColor"/>
+      <path d="M8.2 14.8 L10.2 16.4 H13.8 L15.8 14.8" ${str}/>
+    `,
+    // Mechanical 90°-chamfered undo loop with terminal dot
+    undo: `
+      <path d="M4.2 9.2 L8.8 4.6 M4.2 9.2 L8.8 13.8" ${str}/>
+      <path d="M5.0 9.2 H16.2 L19.8 12.8 V16.2 L16.2 19.8 H10.0" ${str}/>
+      <circle cx="6.2" cy="19.8" r="1.5" fill="currentColor"/>
+    `,
+    // Filmstrip scroll gauge with side ruler notches & bold down arrow
+    scroll: `
+      <rect x="4.0" y="2.8" width="16.0" height="18.4" ${st}/>
+      <path d="M4.0 7.4 H6.4 M4.0 12.0 H6.4 M4.0 16.6 H6.4" ${str}/>
+      <path d="M13.2 6.8 V16.6 M9.8 13.4 L13.2 16.8 L16.6 13.4" ${str}/>
+    `,
+    // Industrial cinema viewfinder with top tally tick + crisp red REC button
+    gif: `
+      <path d="M5.4 4.8 H18.6 L21.2 7.4 V16.6 L18.6 19.2 H5.4 L2.8 16.6 V7.4 Z" ${st}/>
+      <circle cx="12" cy="12" r="3.4" fill="var(--c-red)"/>
+      <circle cx="17.8" cy="8.4" r="1.15" fill="currentColor"/>
+    `,
+    // Precision laser scanner brackets + full-width laser line + text ticks
+    ocr: `
+      <path d="M3.2 7.6 V3.2 H7.6 M16.4 3.2 H20.8 V7.6 M20.8 16.4 V20.8 H16.4 M7.6 20.8 H3.2 V16.4" ${st}/>
+      <path d="M6.8 8.0 H17.2 M6.8 16.0 H13.8" ${st}/>
+      <path d="M2.8 12.0 H21.2" ${str}/>
+    `,
+    // Sharp square QR finder boxes + crisp data modules
+    qr: `
+      <rect x="3.2" y="3.2" width="6.6" height="6.6" ${st}/>
+      <rect x="14.2" y="3.2" width="6.6" height="6.6" ${st}/>
+      <rect x="3.2" y="14.2" width="6.6" height="6.6" ${st}/>
+      <rect x="5.5" y="5.5" width="2.0" height="2.0" fill="currentColor"/>
+      <rect x="16.5" y="5.5" width="2.0" height="2.0" fill="currentColor"/>
+      <rect x="5.5" y="16.5" width="2.0" height="2.0" fill="currentColor"/>
+      <rect x="13.8" y="13.8" width="2.6" height="2.6" fill="currentColor"/>
+      <rect x="18.2" y="13.8" width="2.6" height="2.6" fill="currentColor"/>
+      <rect x="16.0" y="16.0" width="2.6" height="2.6" fill="currentColor"/>
+      <rect x="13.8" y="18.2" width="2.6" height="2.6" fill="currentColor"/>
+      <rect x="18.2" y="18.2" width="2.6" height="2.6" fill="currentColor"/>
+    `,
+    // Angular architectural pushpin with solid pinhead
+    pin: `
+      <path d="M14.2 3.2 L20.8 9.8 L18.2 12.4 L15.6 11.4 L12.0 15.0 L13.0 18.2 L11.2 20.0 L4.0 12.8 L5.8 11.0 L9.0 12.0 L12.6 8.4 L11.6 5.8 Z" ${str}/>
+      <path d="M7.6 16.4 L3.2 20.8" ${str}/>
+      <circle cx="15.8" cy="8.2" r="1.4" fill="currentColor"/>
+    `,
+    // Crisp mechanical dock tray + arrow with top anchor bar
+    save: `
+      <path d="M3.6 14.4 V20.4 H20.4 V14.4" ${st}/>
+      <path d="M12 3.6 V15.0 M7.6 10.6 L12 15.2 L16.4 10.6" ${str}/>
+      <circle cx="12" cy="3.6" r="1.35" fill="currentColor"/>
+    `,
+    // Sharp stepped dual-sheet industrial copy
+    copy: `
+      <path d="M15.4 7.4 V3.4 H3.4 V15.4 H7.4" ${st}/>
+      <rect x="8.6" y="8.6" width="12.0" height="12.0" ${st}/>
+      <circle cx="14.6" cy="14.6" r="1.5" fill="currentColor"/>
+    `,
+  };
+  return svgWrap("0 0 24 24", map[name] || "");
+}
+
+function renderIcon(schemeId, iconKey, isActive = false) {
+  switch (schemeId) {
+    case "baseline": return renderBaseline(iconKey);
+    case "a": return renderSchemeA(iconKey, isActive);
+    case "b": return renderSchemeB(iconKey, isActive);
+    case "c": return renderSchemeC(iconKey, isActive);
+    case "d": return renderSchemeD(iconKey, isActive);
+    default: return renderSchemeA(iconKey, isActive);
+  }
+}
+
+/* ============================================================================
+ * Interactive State & Rendering
+ * ============================================================================ */
+const state = {
+  activeToolByScheme: { baseline: "rect", a: "rect", b: "spotlight", c: "highlighter", d: "ocr" },
+  shapeKind: "rect", // rect | circle | triangle
+  viewMode: "matrix", // matrix | grid-a | grid-b | grid-c | grid-d
+  previewState: "normal", // normal | active
+};
+
+function iconMeta(key) {
+  return ICONS.find((i) => i.key === key);
+}
+
+function renderOpticalDemo() {
+  const el = document.getElementById("opticalDemo");
+  el.innerHTML = `
+    <div class="opt-sample">
+      <div class="opt-slot old">
+        <div class="opt-guide" style="width:19px;height:19px;"></div>
+        <div style="width:30px;height:30px;display:flex;align-items:center;justify-content:center;">
+          ${renderBaseline("spotlight").replace('class="dock-svg"', 'style="width:30px;height:30px"')}
+        </div>
+      </div>
+      <div class="opt-caption">
+        <strong>旧版 (2× 放大示意)</strong>
+        虚线框 = 实际图案仅 9.7px
+      </div>
+    </div>
+    <div style="font-size:20px;color:var(--ink-3);font-weight:700;">→</div>
+    <div class="opt-sample">
+      <div class="opt-slot new">
+        <div class="opt-guide" style="width:34px;height:34px;border-color:rgba(80,250,123,0.75);"></div>
+        <div style="width:38px;height:38px;display:flex;align-items:center;justify-content:center;">
+          ${renderSchemeA("spotlight", false).replace('class="dock-svg"', 'style="width:38px;height:38px"')}
+        </div>
+      </div>
+      <div class="opt-caption">
+        <strong>新版 (2× 放大示意)</strong>
+        绿框 = 实际图案达 16.0px
+      </div>
+    </div>
+  `;
+}
+
+function renderDockStack() {
+  const container = document.getElementById("dockStack");
+  container.innerHTML = SCHEMES.map((sc) => {
+    const activeKey = state.activeToolByScheme[sc.id];
+    const buttonsHtml = DOCK_SLOTS.map((item) => {
+      if (item === "divider") return `<div class="dock-div"></div>`;
+      const resolvedKey = item.slot === "shape" ? state.shapeKind : item.slot;
+      const meta = iconMeta(resolvedKey);
+      const isCta = item.slot === "copy";
+      const isActive = !isCta && activeKey === item.slot;
+      const tip = `${meta.label} (${meta.shortcut})`;
+      return `
+        <button
+          class="dock-btn ${isActive ? "active" : ""} ${isCta ? "cta" : ""}"
+          data-scheme="${sc.id}"
+          data-slot="${item.slot}"
+          data-tip="${tip}"
+          aria-label="${tip}"
+        >
+          ${renderIcon(sc.id, resolvedKey, isActive)}
+        </button>
+      `;
+    }).join("");
+
+    return `
+      <div class="proposal-card ${sc.isBaseline ? "is-baseline" : ""}">
+        <div class="prop-header">
+          <div>
+            <div class="prop-meta">
+              <span class="prop-tag ${sc.tagClass}">${sc.tag}</span>
+              <span class="prop-title">${sc.title}</span>
+            </div>
+            <p class="prop-sub">${sc.sub}</p>
+          </div>
+          <div class="prop-traits">
+            ${sc.traits.map((t) => `<span class="trait-chip">${t}</span>`).join("")}
+          </div>
+        </div>
+        <div class="dock-stage">
+          <div class="mock-selection-edge"></div>
+          <div class="tri-dock ${sc.isBaseline ? "baseline-dock" : ""}">
+            ${buttonsHtml}
+          </div>
+          ${sc.id === "a" ? `
+            <div class="stage-hint">
+              <span>切换首格「图形」图标三态：</span>
+              <button data-shape="rect" class="${state.shapeKind === "rect" ? "active" : ""}">□ 矩形</button>
+              <button data-shape="circle" class="${state.shapeKind === "circle" ? "active" : ""}">○ 圆形</button>
+              <button data-shape="triangle" class="${state.shapeKind === "triangle" ? "active" : ""}">△ 三角形</button>
+            </div>
+          ` : ""}
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  // Bind dock button active toggles
+  container.querySelectorAll(".dock-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sc = btn.dataset.scheme;
+      const slot = btn.dataset.slot;
+      if (slot === "copy") return;
+      state.activeToolByScheme[sc] = state.activeToolByScheme[sc] === slot ? null : slot;
+      renderDockStack();
+    });
+  });
+
+  // Bind shape switcher
+  container.querySelectorAll("[data-shape]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.shapeKind = btn.dataset.shape;
+      renderDockStack();
+    });
+  });
+}
+
+function renderMatrixAndGrid() {
+  const matrixEl = document.getElementById("matrixContainer");
+  const gridEl = document.getElementById("gridContainer");
+  const isAct = state.previewState === "active";
+
+  if (state.viewMode === "matrix") {
+    matrixEl.classList.remove("hidden");
+    gridEl.classList.add("hidden");
+
+    const rowsHtml = ICONS.map((ic) => {
+      const tileClass = ic.key === "copy" ? "cta-tile" : (isAct ? "active-tile" : "");
+      return `
+        <tr>
+          <td>
+            <div class="row-title">${ic.label} <span class="kbd" style="margin-left:4px;">${ic.shortcut}</span></div>
+            <div class="row-sub">${ic.key} · ${ic.note}</div>
+          </td>
+          <td>
+            <div class="cell-tile base-tile ${tileClass}">${renderIcon("baseline", ic.key, isAct)}</div>
+          </td>
+          <td>
+            <div class="cell-tile ${tileClass}">${renderIcon("a", ic.key, isAct)}</div>
+          </td>
+          <td>
+            <div class="cell-tile ${tileClass}">${renderIcon("b", ic.key, isAct)}</div>
+          </td>
+          <td>
+            <div class="cell-tile ${tileClass}">${renderIcon("c", ic.key, isAct)}</div>
+          </td>
+          <td>
+            <div class="cell-tile ${tileClass}">${renderIcon("d", ic.key, isAct)}</div>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    matrixEl.innerHTML = `
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th>工具图标 (18 枚)</th>
+            <th>现版 (15px)</th>
+            <th>方案 A · Optical Cut</th>
+            <th>方案 B · Solid Tactile</th>
+            <th>方案 C · Triad Studio</th>
+            <th>方案 D · Precision HW</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    `;
+  } else {
+    matrixEl.classList.add("hidden");
+    gridEl.classList.remove("hidden");
+    const scId = state.viewMode.replace("grid-", "");
+    gridEl.innerHTML = ICONS.map((ic) => {
+      const tileStyle = ic.key === "copy"
+        ? `background:var(--dock-cta-bg);color:var(--dock-cta-ink);border-color:transparent;`
+        : (isAct ? `background:var(--dock-accent-soft);color:var(--dock-accent);border-color:var(--dock-accent-border);` : "");
+      return `
+        <div class="icon-card">
+          <div class="icon-card-top">
+            <span>${ic.key}</span>
+            <span class="kbd">${ic.shortcut}</span>
+          </div>
+          <div class="zoom-stage" style="${tileStyle}">
+            ${renderIcon(scId, ic.key, isAct)}
+          </div>
+          <div class="icon-card-name">${ic.label}</div>
+          <div class="icon-card-note">${ic.note}</div>
+        </div>
+      `;
+    }).join("");
+  }
+}
+
+// Theme switch
+document.querySelectorAll("#themeSwitch button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#themeSwitch button").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.documentElement.setAttribute("data-theme", btn.dataset.theme);
+  });
+});
+
+// Size slider
+const sizeRange = document.getElementById("sizeRange");
+const sizeLabel = document.getElementById("sizeLabel");
+sizeRange.addEventListener("input", () => {
+  const iconPx = Number(sizeRange.value);
+  const btnPx = Math.round(iconPx + 15);
+  const dockH = btnPx + 10;
+  document.documentElement.style.setProperty("--icon-size", `${iconPx}px`);
+  document.documentElement.style.setProperty("--btn-size", `${btnPx}px`);
+  document.documentElement.style.setProperty("--dock-height", `${dockH}px`);
+  sizeLabel.textContent = `${iconPx} / ${btnPx}px`;
+});
+
+// View mode switch
+document.querySelectorAll("#viewModeSwitch button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#viewModeSwitch button").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.viewMode = btn.dataset.view;
+    renderMatrixAndGrid();
+  });
+});
+
+// Normal / active state switch
+document.querySelectorAll("#statePreviewSwitch button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#statePreviewSwitch button").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.previewState = btn.dataset.state;
+    renderMatrixAndGrid();
+  });
+});
+
+// Initial render
+renderOpticalDemo();
+renderDockStack();
+renderMatrixAndGrid();
+</script>
+</body>
+</html>
