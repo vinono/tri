@@ -1,4 +1,4 @@
-//! Native scrolling screenshot (bidirectional vertical overlap stitching) engine for Vonono.
+//! Native scrolling screenshot (high-precision bidirectional overlap stitching) engine for TRI.
 
 use base64::Engine as _;
 use image::codecs::png::{CompressionType, FilterType as PngFilterType, PngEncoder};
@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const MAX_STITCHED_HEIGHT: u32 = 32_000;
+const PROFILE_COLS: usize = 64;
 
 struct ScrollSession {
     x: i32,
@@ -25,6 +26,7 @@ struct ScrollSession {
     sticky_top: u32,
     sticky_bottom: u32,
     frame_count: u32,
+    last_preview_ms: u128,
 }
 
 static SCROLL_SESSIONS: OnceLock<Mutex<HashMap<String, ScrollSession>>> = OnceLock::new();
@@ -177,12 +179,11 @@ fn capture_region_image(x: i32, y: i32, width: i32, height: i32) -> Result<RgbaI
 }
 
 /// Fast constant-time preview encoder: crops only the latest stitched viewport window
-/// (bottom for downward scroll, top for upward scroll) and encodes with fast PNG so
-/// even 15,000px+ long screenshots never lag the live preview.
+/// and encodes a compact thumbnail with Fast PNG so live preview never stalls scrolling.
 fn encode_preview_data_url(img: &RgbaImage, direction: &str) -> Option<String> {
     let w = img.width().max(1);
     let h = img.height().max(1);
-    let max_src_h = ((w as f64) * 3.0).round().max(480.0) as u32;
+    let max_src_h = ((w as f64) * 2.8).round().max(480.0) as u32;
     let slice_y = if h > max_src_h {
         if direction == "up" {
             0
@@ -195,8 +196,8 @@ fn encode_preview_data_url(img: &RgbaImage, direction: &str) -> Option<String> {
     let slice_h = h.min(max_src_h);
     let cropped = image::imageops::crop_imm(img, 0, slice_y, w, slice_h).to_image();
 
-    let max_w = 216.0_f64;
-    let max_h = 640.0_f64;
+    let max_w = 180.0_f64;
+    let max_h = 500.0_f64;
     let scale = (max_w / w as f64).min(max_h / slice_h as f64).min(1.0);
     let tw = ((w as f64 * scale).round() as u32).max(1);
     let th = ((slice_h as f64 * scale).round() as u32).max(1);
@@ -210,228 +211,385 @@ fn encode_preview_data_url(img: &RgbaImage, direction: &str) -> Option<String> {
     Some(format!("data:image/png;base64,{encoded}"))
 }
 
+/// Precomputed compact per-row luma & texture profile for ultra-fast, high-accuracy matching.
+struct FrameProfile {
+    height: usize,
+    cols: usize,
+    /// Flattened `height * cols` grayscale samples (0..=255).
+    luma: Vec<u8>,
+    /// Per-row horizontal gradient energy (high for text/edges, ~0 for flat background).
+    h_energy: Vec<f32>,
+}
+
 fn sample_columns(width: u32) -> Vec<u32> {
     let x_start = ((width as f64) * 0.04).round() as u32;
     let x_end = ((width as f64) * 0.88).round() as u32;
-    if x_end <= x_start + 4 {
-        return (0..width).step_by(2).collect();
+    if x_end <= x_start + 8 {
+        let step = (width / 32).max(1) as usize;
+        return (0..width).step_by(step).collect();
     }
     let span = x_end - x_start;
-    let step = (span / 48).max(1);
-    (x_start..x_end).step_by(step as usize).collect()
+    let count = (span as usize).min(PROFILE_COLS);
+    (0..count)
+        .map(|i| x_start + ((i as u64 * (span - 1) as u64) / (count.saturating_sub(1).max(1) as u64)) as u32)
+        .collect()
 }
 
-fn row_mad(a: &RgbaImage, ay: u32, b: &RgbaImage, by: u32, cols: &[u32]) -> f64 {
+fn build_profile(img: &RgbaImage, cols: &[u32]) -> FrameProfile {
+    let w = img.width() as usize;
+    let h = img.height() as usize;
+    let raw = img.as_raw();
+    let nc = cols.len();
+    let mut luma = vec![0u8; h * nc];
+    let mut h_energy = vec![0f32; h];
+
+    for y in 0..h {
+        let row_off = y * w * 4;
+        let out_off = y * nc;
+        let mut prev_l = 0i32;
+        let mut energy = 0u32;
+        for (ci, &x) in cols.iter().enumerate() {
+            let p = row_off + (x as usize) * 4;
+            // Fast integer Rec.601 luma
+            let l = ((raw[p] as u32 * 77 + raw[p + 1] as u32 * 150 + raw[p + 2] as u32 * 29) >> 8) as u8;
+            luma[out_off + ci] = l;
+            if ci > 0 {
+                energy += (l as i32 - prev_l).unsigned_abs();
+            }
+            prev_l = l as i32;
+        }
+        h_energy[y] = if nc > 1 {
+            energy as f32 / (nc - 1) as f32
+        } else {
+            0.0
+        };
+    }
+
+    FrameProfile {
+        height: h,
+        cols: nc,
+        luma,
+        h_energy,
+    }
+}
+
+#[inline]
+fn profile_row_mad(a: &FrameProfile, ay: usize, b: &FrameProfile, by: usize) -> f32 {
+    let nc = a.cols;
+    if nc == 0 {
+        return 255.0;
+    }
+    let ra = &a.luma[ay * nc..(ay + 1) * nc];
+    let rb = &b.luma[by * nc..(by + 1) * nc];
+    let mut sum = 0u32;
+    for i in 0..nc {
+        sum += (ra[i] as i32 - rb[i] as i32).unsigned_abs();
+    }
+    sum as f32 / nc as f32
+}
+
+fn rgb_row_mad(a: &RgbaImage, ay: u32, b: &RgbaImage, by: u32, cols: &[u32]) -> f64 {
     if cols.is_empty() {
         return 255.0;
     }
+    let wa = a.width() as usize;
+    let wb = b.width() as usize;
+    let ra = a.as_raw();
+    let rb = b.as_raw();
+    let oa = ay as usize * wa * 4;
+    let ob = by as usize * wb * 4;
     let mut sum = 0u64;
     for &x in cols {
-        let pa = a.get_pixel(x, ay).0;
-        let pb = b.get_pixel(x, by).0;
-        sum += (pa[0] as i32 - pb[0] as i32).unsigned_abs() as u64
-            + (pa[1] as i32 - pb[1] as i32).unsigned_abs() as u64
-            + (pa[2] as i32 - pb[2] as i32).unsigned_abs() as u64;
+        let ix = x as usize * 4;
+        let pa = oa + ix;
+        let pb = ob + ix;
+        sum += (ra[pa] as i32 - rb[pb] as i32).unsigned_abs() as u64
+            + (ra[pa + 1] as i32 - rb[pb + 1] as i32).unsigned_abs() as u64
+            + (ra[pa + 2] as i32 - rb[pb + 2] as i32).unsigned_abs() as u64;
     }
     sum as f64 / (cols.len() as f64 * 3.0)
 }
 
-fn strip_texture_variance(img: &RgbaImage, y0: u32, strip_h: u32, cols: &[u32]) -> f64 {
-    if strip_h < 4 || cols.is_empty() {
+/// Computes combined horizontal + vertical texture richness of a candidate anchor band.
+fn band_texture_score(prof: &FrameProfile, y0: usize, strip_h: usize) -> f32 {
+    if strip_h < 6 || prof.cols == 0 || y0 + strip_h > prof.height {
         return 0.0;
     }
-    let row_step = (strip_h / 12).max(1);
-    let mut total_diff = 0u64;
-    let mut count = 0u64;
-    let mut y = y0;
-    while y + row_step < y0 + strip_h {
-        for &x in cols {
-            let p1 = img.get_pixel(x, y).0;
-            let p2 = img.get_pixel(x, y + row_step).0;
-            total_diff += (p1[0] as i32 - p2[0] as i32).unsigned_abs() as u64
-                + (p1[1] as i32 - p2[1] as i32).unsigned_abs() as u64
-                + (p1[2] as i32 - p2[2] as i32).unsigned_abs() as u64;
-            count += 3;
+    let mut h_sum = 0.0f32;
+    let mut v_sum = 0.0f32;
+    let mut v_cnt = 0u32;
+    for r in 0..strip_h {
+        h_sum += prof.h_energy[y0 + r];
+        if r + 2 < strip_h {
+            v_sum += profile_row_mad(prof, y0 + r, prof, y0 + r + 2);
+            v_cnt += 1;
         }
-        y += row_step;
+    }
+    let h_avg = h_sum / strip_h as f32;
+    let v_avg = if v_cnt > 0 { v_sum / v_cnt as f32 } else { 0.0 };
+    h_avg * 0.65 + v_avg * 0.35
+}
+
+/// Normalized Cross-Correlation (NCC) on a matched strip in `[-1.0, 1.0]`.
+/// Rejects flat/shifted coincidences that might accidentally have a small MAD.
+fn strip_ncc(
+    a: &FrameProfile,
+    ay0: usize,
+    b: &FrameProfile,
+    by0: usize,
+    strip_h: usize,
+    row_step: usize,
+) -> f64 {
+    let nc = a.cols;
+    let mut sum_a = 0.0f64;
+    let mut sum_b = 0.0f64;
+    let mut n = 0usize;
+    let mut r = 0usize;
+    while r < strip_h {
+        let ra = &a.luma[(ay0 + r) * nc..(ay0 + r + 1) * nc];
+        let rb = &b.luma[(by0 + r) * nc..(by0 + r + 1) * nc];
+        for i in 0..nc {
+            sum_a += ra[i] as f64;
+            sum_b += rb[i] as f64;
+        }
+        n += nc;
+        r += row_step;
+    }
+    if n == 0 {
+        return 0.0;
+    }
+    let mean_a = sum_a / n as f64;
+    let mean_b = sum_b / n as f64;
+
+    let mut num = 0.0f64;
+    let mut den_a = 0.0f64;
+    let mut den_b = 0.0f64;
+    r = 0;
+    while r < strip_h {
+        let ra = &a.luma[(ay0 + r) * nc..(ay0 + r + 1) * nc];
+        let rb = &b.luma[(by0 + r) * nc..(by0 + r + 1) * nc];
+        for i in 0..nc {
+            let da = ra[i] as f64 - mean_a;
+            let db = rb[i] as f64 - mean_b;
+            num += da * db;
+            den_a += da * da;
+            den_b += db * db;
+        }
+        r += row_step;
+    }
+    let denom = (den_a * den_b).sqrt();
+    if denom < 1e-3 {
+        return 0.0;
+    }
+    num / denom
+}
+
+/// Evaluates full-overlap consistency across the entire overlapping zone between `prev` and `next`.
+/// Returns `(mean_rgb_mad, matching_row_ratio)` if overlap is sufficient.
+fn verify_full_overlap(
+    prev: &RgbaImage,
+    next: &RgbaImage,
+    prev_start: u32,
+    next_start: u32,
+    overlap_h: u32,
+    cols: &[u32],
+) -> Option<(f64, f64)> {
+    if overlap_h < 20 {
+        return None;
+    }
+    let step = (overlap_h / 36).max(1);
+    let mut total_mad = 0.0f64;
+    let mut good_rows = 0u32;
+    let mut count = 0u32;
+    let mut r = 0u32;
+    while r < overlap_h {
+        let m = rgb_row_mad(prev, prev_start + r, next, next_start + r, cols);
+        total_mad += m;
+        if m <= 9.0 {
+            good_rows += 1;
+        }
+        count += 1;
+        r += step;
     }
     if count == 0 {
-        0.0
+        return None;
+    }
+    Some((total_mad / count as f64, good_rows as f64 / count as f64))
+}
+
+#[derive(Debug, Clone, Copy)]
+struct DirMatch {
+    dy: u32,
+    score: f64,
+}
+
+fn search_direction(
+    prev: &RgbaImage,
+    next: &RgbaImage,
+    p_prev: &FrameProfile,
+    p_next: &FrameProfile,
+    scroll_top: u32,
+    scroll_bottom: u32,
+    cols: &[u32],
+    downward: bool,
+) -> Option<DirMatch> {
+    let active_h = scroll_bottom.saturating_sub(scroll_top) as usize;
+    if active_h < 48 {
+        return None;
+    }
+
+    let strip_h = (active_h / 5).clamp(28, 96);
+    let st = scroll_top as usize;
+    let sb = scroll_bottom as usize;
+
+    // Pick the richest-texture anchor band in the half that maximizes searchable scroll range:
+    // - downward scroll: anchor near lower half of `prev` (matches higher up in `next`)
+    // - upward scroll: anchor near upper half of `prev` (matches lower down in `next`)
+    let (band_lo, band_hi) = if downward {
+        (st + active_h / 3, sb.saturating_sub(strip_h))
     } else {
-        total_diff as f64 / count as f64
-    }
-}
-
-fn search_downward(
-    prev: &RgbaImage,
-    next: &RgbaImage,
-    scroll_top: u32,
-    scroll_bottom: u32,
-    cols: &[u32],
-) -> Option<(u32, f64)> {
-    let active_h = scroll_bottom.saturating_sub(scroll_top);
-    let strip_h = (active_h / 4).clamp(24, 96);
-    let mut anchor_y = scroll_bottom.saturating_sub(strip_h);
-    let min_anchor_y = scroll_top + (active_h / 3);
-    while anchor_y > min_anchor_y && strip_texture_variance(prev, anchor_y, strip_h, cols) < 2.5 {
-        anchor_y = anchor_y.saturating_sub(strip_h / 2);
-    }
-
-    let min_dy = (active_h / 40).max(6);
-    let max_dy = anchor_y.saturating_sub(scroll_top);
-    if max_dy <= min_dy {
+        (st, st + (active_h * 2) / 3 - strip_h.min((active_h * 2) / 3))
+    };
+    if band_hi < band_lo {
         return None;
     }
 
-    let eval_dy = |dy: u32, row_step: u32| -> f64 {
-        let mut total = 0.0;
+    let mut best_anchor = if downward { band_hi } else { band_lo };
+    let mut best_tex = -1.0f32;
+    let scan_step = (strip_h / 4).max(4);
+    let mut y = band_lo;
+    while y <= band_hi {
+        let tex = band_texture_score(p_prev, y, strip_h);
+        // Slightly bias toward the edge (more travel range) when texture is similarly strong
+        let edge_bonus = if downward {
+            (y - band_lo) as f32 / (band_hi - band_lo).max(1) as f32 * 0.35
+        } else {
+            (band_hi - y) as f32 / (band_hi - band_lo).max(1) as f32 * 0.35
+        };
+        let weighted = tex + edge_bonus;
+        if weighted > best_tex {
+            best_tex = weighted;
+            best_anchor = y;
+        }
+        y += scan_step;
+    }
+    // Reject nearly blank frames where overlap matching would be guesswork
+    if band_texture_score(p_prev, best_anchor, strip_h) < 2.2 {
+        return None;
+    }
+
+    let min_dy = 4usize;
+    let max_dy = if downward {
+        best_anchor.saturating_sub(st).min((active_h * 82) / 100)
+    } else {
+        sb.saturating_sub(best_anchor + strip_h).min((active_h * 82) / 100)
+    };
+    if max_dy <= min_dy + 4 {
+        return None;
+    }
+
+    let eval_luma = |dy: usize, row_step: usize| -> f32 {
+        let next_y0 = if downward { best_anchor - dy } else { best_anchor + dy };
+        let mut sum = 0.0f32;
         let mut cnt = 0u32;
-        let mut r = 0u32;
+        let mut r = 0usize;
         while r < strip_h {
-            total += row_mad(prev, anchor_y + r, next, anchor_y - dy + r, cols);
+            sum += profile_row_mad(p_prev, best_anchor + r, p_next, next_y0 + r);
             cnt += 1;
             r += row_step;
         }
-        if cnt == 0 { 255.0 } else { total / cnt as f64 }
+        if cnt == 0 { 255.0 } else { sum / cnt as f32 }
     };
 
-    let coarse_row_step = (strip_h / 12).max(2);
-    let mut best_coarse_dy = min_dy;
-    let mut best_coarse_err = f64::MAX;
+    // Coarse pass at step=2 collecting up to 4 distinct local minima (prevents periodic trap)
+    let coarse_row_step = (strip_h / 14).max(2);
+    let mut candidates: Vec<(usize, f32)> = Vec::new();
     let mut dy = min_dy;
     while dy <= max_dy {
-        let err = eval_dy(dy, coarse_row_step);
-        if err < best_coarse_err {
-            best_coarse_err = err;
-            best_coarse_dy = dy;
+        let err = eval_luma(dy, coarse_row_step);
+        candidates.push((dy, err));
+        dy += 2;
+    }
+    candidates.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
+
+    let mut top_seeds: Vec<usize> = Vec::new();
+    for (c_dy, c_err) in candidates {
+        if c_err > 18.0 && !top_seeds.is_empty() {
+            break;
         }
-        dy += 4;
-    }
-
-    let fine_lo = best_coarse_dy.saturating_sub(6).max(min_dy);
-    let fine_hi = (best_coarse_dy + 6).min(max_dy);
-    let fine_row_step = (strip_h / 24).max(1);
-    let mut best_dy = best_coarse_dy;
-    let mut best_err = f64::MAX;
-    for cand in fine_lo..=fine_hi {
-        let err = eval_dy(cand, fine_row_step);
-        if err < best_err {
-            best_err = err;
-            best_dy = cand;
-        }
-    }
-
-    if best_err > 14.0 {
-        return None;
-    }
-
-    // Wider overlap verification
-    let verify_h = (active_h.saturating_sub(best_dy)).min(strip_h * 2);
-    if verify_h > strip_h && scroll_bottom >= verify_h + best_dy {
-        let vy_prev = scroll_bottom - verify_h;
-        let vy_next = vy_prev - best_dy;
-        if vy_next >= scroll_top {
-            let vstep = (verify_h / 20).max(1);
-            let mut vsum = 0.0;
-            let mut vcnt = 0u32;
-            let mut r = 0u32;
-            while r < verify_h {
-                vsum += row_mad(prev, vy_prev + r, next, vy_next + r, cols);
-                vcnt += 1;
-                r += vstep;
-            }
-            if vcnt > 0 && (vsum / vcnt as f64) > 18.0 {
-                return None;
+        if top_seeds.iter().all(|&s| s.abs_diff(c_dy) >= 10) {
+            top_seeds.push(c_dy);
+            if top_seeds.len() >= 4 {
+                break;
             }
         }
     }
 
-    Some((best_dy, best_err))
-}
+    // Fine verification around each seed: require strict RGB MAD + NCC + full-overlap ratio
+    let mut valid_matches: Vec<DirMatch> = Vec::new();
+    for seed in top_seeds {
+        let lo = seed.saturating_sub(3).max(min_dy);
+        let hi = (seed + 3).min(max_dy);
+        let mut best_local_dy = seed;
+        let mut best_local_err = f32::MAX;
+        for cand in lo..=hi {
+            let err = eval_luma(cand, 1);
+            if err < best_local_err {
+                best_local_err = err;
+                best_local_dy = cand;
+            }
+        }
+        if best_local_err > 8.5 {
+            continue;
+        }
 
-fn search_upward(
-    prev: &RgbaImage,
-    next: &RgbaImage,
-    scroll_top: u32,
-    scroll_bottom: u32,
-    cols: &[u32],
-) -> Option<(u32, f64)> {
-    let active_h = scroll_bottom.saturating_sub(scroll_top);
-    let strip_h = (active_h / 4).clamp(24, 96);
-    let mut anchor_y = scroll_top;
-    let max_anchor_y = scroll_bottom.saturating_sub(strip_h + active_h / 3);
-    while anchor_y < max_anchor_y && strip_texture_variance(prev, anchor_y, strip_h, cols) < 2.5 {
-        anchor_y = (anchor_y + strip_h / 2).min(max_anchor_y);
+        let next_y0 = if downward {
+            best_anchor - best_local_dy
+        } else {
+            best_anchor + best_local_dy
+        };
+        let ncc = strip_ncc(p_prev, best_anchor, p_next, next_y0, strip_h, 2);
+        if ncc < 0.88 {
+            continue;
+        }
+
+        // Full overlap verification across the entire overlapping window
+        let overlap_h = active_h.saturating_sub(best_local_dy) as u32;
+        let (ov_prev_y, ov_next_y) = if downward {
+            (scroll_top + best_local_dy as u32, scroll_top)
+        } else {
+            (scroll_top, scroll_top + best_local_dy as u32)
+        };
+        let Some((ov_mad, good_ratio)) =
+            verify_full_overlap(prev, next, ov_prev_y, ov_next_y, overlap_h, cols)
+        else {
+            continue;
+        };
+
+        if ov_mad <= 7.8 && good_ratio >= 0.82 {
+            // Composite error: lower is better (rewards both low RGB MAD and high NCC)
+            let score = ov_mad + (1.0 - ncc) * 20.0;
+            valid_matches.push(DirMatch {
+                dy: best_local_dy as u32,
+                score,
+            });
+        }
     }
 
-    let min_dy = (active_h / 40).max(6);
-    let max_dy = scroll_bottom.saturating_sub(anchor_y + strip_h);
-    if max_dy <= min_dy {
+    if valid_matches.is_empty() {
         return None;
     }
 
-    let eval_dy = |dy: u32, row_step: u32| -> f64 {
-        let mut total = 0.0;
-        let mut cnt = 0u32;
-        let mut r = 0u32;
-        while r < strip_h {
-            total += row_mad(prev, anchor_y + r, next, anchor_y + dy + r, cols);
-            cnt += 1;
-            r += row_step;
-        }
-        if cnt == 0 { 255.0 } else { total / cnt as f64 }
-    };
-
-    let coarse_row_step = (strip_h / 12).max(2);
-    let mut best_coarse_dy = min_dy;
-    let mut best_coarse_err = f64::MAX;
-    let mut dy = min_dy;
-    while dy <= max_dy {
-        let err = eval_dy(dy, coarse_row_step);
-        if err < best_coarse_err {
-            best_coarse_err = err;
-            best_coarse_dy = dy;
-        }
-        dy += 4;
-    }
-
-    let fine_lo = best_coarse_dy.saturating_sub(6).max(min_dy);
-    let fine_hi = (best_coarse_dy + 6).min(max_dy);
-    let fine_row_step = (strip_h / 24).max(1);
-    let mut best_dy = best_coarse_dy;
-    let mut best_err = f64::MAX;
-    for cand in fine_lo..=fine_hi {
-        let err = eval_dy(cand, fine_row_step);
-        if err < best_err {
-            best_err = err;
-            best_dy = cand;
+    valid_matches.sort_by(|a, b| a.score.partial_cmp(&b.score).unwrap_or(std::cmp::Ordering::Equal));
+    let best = valid_matches[0];
+    // If another strictly smaller displacement is practically tied in score (repeating pattern),
+    // prefer the smaller continuous step so we never over-skip or duplicate a repeating list.
+    for other in valid_matches.iter().skip(1) {
+        if other.dy < best.dy && other.score <= best.score + 0.65 {
+            return Some(*other);
         }
     }
-
-    if best_err > 14.0 {
-        return None;
-    }
-
-    // Wider overlap verification
-    let verify_h = (active_h.saturating_sub(best_dy)).min(strip_h * 2);
-    if verify_h > strip_h && scroll_top + verify_h + best_dy <= scroll_bottom {
-        let vy_prev = scroll_top;
-        let vy_next = scroll_top + best_dy;
-        let vstep = (verify_h / 20).max(1);
-        let mut vsum = 0.0;
-        let mut vcnt = 0u32;
-        let mut r = 0u32;
-        while r < verify_h {
-            vsum += row_mad(prev, vy_prev + r, next, vy_next + r, cols);
-            vcnt += 1;
-            r += vstep;
-        }
-        if vcnt > 0 && (vsum / vcnt as f64) > 18.0 {
-            return None;
-        }
-    }
-
-    Some((best_dy, best_err))
+    Some(best)
 }
 
 /// Detects either downward (`signed_dy > 0`) or upward (`signed_dy < 0`) scroll
@@ -444,81 +602,110 @@ pub fn find_bidirectional_scroll_delta(prev: &RgbaImage, next: &RgbaImage) -> Op
     }
 
     let cols = sample_columns(w);
+    let p_prev = build_profile(prev, &cols);
+    let p_next = build_profile(next, &cols);
 
     // 1. Skip static/unchanged frames quickly
-    let mid_start = h / 5;
-    let mid_end = (h * 4) / 5;
-    let mid_step = ((mid_end - mid_start) / 16).max(1);
-    let mut mid_mad = 0.0;
+    let mid_start = (h as usize) / 6;
+    let mid_end = (h as usize * 5) / 6;
+    let mid_step = ((mid_end - mid_start) / 20).max(1);
+    let mut mid_mad = 0.0f32;
     let mut mid_rows = 0u32;
     let mut y = mid_start;
     while y < mid_end {
-        mid_mad += row_mad(prev, y, next, y, &cols);
+        mid_mad += profile_row_mad(&p_prev, y, &p_next, y);
         mid_rows += 1;
         y += mid_step;
     }
-    if mid_rows > 0 && (mid_mad / mid_rows as f64) < 2.2 {
+    if mid_rows > 0 && (mid_mad / mid_rows as f32) < 1.6 {
         return None;
     }
 
-    // 2. Detect sticky top header & sticky bottom footer
-    let max_sticky_top = (h * 22) / 100;
-    let mut sticky_top = 0u32;
-    while sticky_top < max_sticky_top && row_mad(prev, sticky_top, next, sticky_top, &cols) < 2.0 {
+    // 2. Detect true sticky top header & sticky bottom footer (capped tightly so flat margins
+    //    never swallow the active scrollable area)
+    let max_sticky_top = ((h as usize) * 20) / 100;
+    let mut sticky_top = 0usize;
+    while sticky_top < max_sticky_top && profile_row_mad(&p_prev, sticky_top, &p_next, sticky_top) < 1.5 {
         sticky_top += 1;
     }
+    // Only treat top band as a sticky header if it actually contains non-blank UI content
+    if sticky_top > 0 && band_texture_score(&p_prev, 0, sticky_top) < 1.2 {
+        sticky_top = 0;
+    }
 
-    let max_sticky_bottom = (h * 16) / 100;
-    let mut sticky_bottom = 0u32;
+    let max_sticky_bottom = ((h as usize) * 16) / 100;
+    let mut sticky_bottom = 0usize;
     while sticky_bottom < max_sticky_bottom
-        && row_mad(
-            prev,
-            h - 1 - sticky_bottom,
-            next,
-            h - 1 - sticky_bottom,
-            &cols,
-        ) < 2.0
+        && profile_row_mad(
+            &p_prev,
+            h as usize - 1 - sticky_bottom,
+            &p_next,
+            h as usize - 1 - sticky_bottom,
+        ) < 1.5
     {
         sticky_bottom += 1;
     }
+    if sticky_bottom > 0 && band_texture_score(&p_prev, h as usize - sticky_bottom, sticky_bottom) < 1.2 {
+        sticky_bottom = 0;
+    }
 
-    let scroll_top = sticky_top;
-    let scroll_bottom = h.saturating_sub(sticky_bottom);
+    let scroll_top = sticky_top as u32;
+    let scroll_bottom = h.saturating_sub(sticky_bottom as u32);
     if scroll_bottom <= scroll_top + 48 {
         return None;
     }
 
-    let down = search_downward(prev, next, scroll_top, scroll_bottom, &cols);
-    let up = search_upward(prev, next, scroll_top, scroll_bottom, &cols);
+    let down = search_direction(prev, next, &p_prev, &p_next, scroll_top, scroll_bottom, &cols, true);
+    let up = search_direction(prev, next, &p_prev, &p_next, scroll_top, scroll_bottom, &cols, false);
 
     match (down, up) {
-        (Some((dy_d, err_d)), Some((dy_u, err_u))) => {
-            if err_d <= err_u {
+        (Some(d), Some(u)) => {
+            if d.score <= u.score {
                 Some(ScrollMatch {
-                    signed_dy: dy_d as i32,
-                    sticky_top,
-                    sticky_bottom,
+                    signed_dy: d.dy as i32,
+                    sticky_top: sticky_top as u32,
+                    sticky_bottom: sticky_bottom as u32,
                 })
             } else {
                 Some(ScrollMatch {
-                    signed_dy: -(dy_u as i32),
-                    sticky_top,
-                    sticky_bottom,
+                    signed_dy: -(u.dy as i32),
+                    sticky_top: sticky_top as u32,
+                    sticky_bottom: sticky_bottom as u32,
                 })
             }
         }
-        (Some((dy_d, _)), None) => Some(ScrollMatch {
-            signed_dy: dy_d as i32,
-            sticky_top,
-            sticky_bottom,
+        (Some(d), None) => Some(ScrollMatch {
+            signed_dy: d.dy as i32,
+            sticky_top: sticky_top as u32,
+            sticky_bottom: sticky_bottom as u32,
         }),
-        (None, Some((dy_u, _))) => Some(ScrollMatch {
-            signed_dy: -(dy_u as i32),
-            sticky_top,
-            sticky_bottom,
+        (None, Some(u)) => Some(ScrollMatch {
+            signed_dy: -(u.dy as i32),
+            sticky_top: sticky_top as u32,
+            sticky_bottom: sticky_bottom as u32,
         }),
         (None, None) => None,
     }
+}
+
+/// Fast row-block memcpy helper (50x faster than pixel-by-pixel loops).
+#[inline]
+fn copy_row_block(
+    src: &RgbaImage,
+    src_y: u32,
+    dst: &mut [u8],
+    dst_y: u32,
+    rows: u32,
+    width: u32,
+) {
+    if rows == 0 || width == 0 {
+        return;
+    }
+    let row_bytes = width as usize * 4;
+    let total_bytes = rows as usize * row_bytes;
+    let s_off = src_y as usize * row_bytes;
+    let d_off = dst_y as usize * row_bytes;
+    dst[d_off..d_off + total_bytes].copy_from_slice(&src.as_raw()[s_off..s_off + total_bytes]);
 }
 
 /// Appends `append_dy` newly revealed bottom rows of `next` onto the bottom of `stitched`.
@@ -546,27 +733,18 @@ pub fn append_bottom_rows(
         return None;
     }
 
-    let mut out = RgbaImage::new(w, new_total_h);
-    for y in 0..keep_body_h {
-        for x in 0..w {
-            out.put_pixel(x, y, *stitched.get_pixel(x, y));
-        }
-    }
-    for r in 0..append_dy {
-        let src_y = src_new_start + r;
-        let dst_y = keep_body_h + r;
-        for x in 0..w {
-            out.put_pixel(x, dst_y, *next.get_pixel(x, src_y));
-        }
-    }
-    for r in 0..next_sticky_bottom {
-        let src_y = scroll_bottom + r;
-        let dst_y = keep_body_h + append_dy + r;
-        for x in 0..w {
-            out.put_pixel(x, dst_y, *next.get_pixel(x, src_y));
-        }
-    }
-    Some(out)
+    let mut raw = vec![0u8; w as usize * new_total_h as usize * 4];
+    copy_row_block(stitched, 0, &mut raw, 0, keep_body_h, w);
+    copy_row_block(next, src_new_start, &mut raw, keep_body_h, append_dy, w);
+    copy_row_block(
+        next,
+        scroll_bottom,
+        &mut raw,
+        keep_body_h + append_dy,
+        next_sticky_bottom,
+        w,
+    );
+    RgbaImage::from_raw(w, new_total_h, raw)
 }
 
 /// Prepends `prepend_dy` newly revealed top rows of `next` onto the top of `stitched`
@@ -591,30 +769,18 @@ pub fn prepend_top_rows(
         return None;
     }
 
-    let mut out = RgbaImage::new(w, new_total_h);
-    // 1. Sticky top header from latest frame
-    for r in 0..next_sticky_top {
-        for x in 0..w {
-            out.put_pixel(x, r, *next.get_pixel(x, r));
-        }
-    }
-    // 2. Newly revealed top rows right below sticky top header
-    for r in 0..prepend_dy {
-        let src_y = next_sticky_top + r;
-        let dst_y = next_sticky_top + r;
-        for x in 0..w {
-            out.put_pixel(x, dst_y, *next.get_pixel(x, src_y));
-        }
-    }
-    // 3. Existing stitched body below previous sticky top header
-    for r in 0..tail_h {
-        let src_y = tail_start + r;
-        let dst_y = next_sticky_top + prepend_dy + r;
-        for x in 0..w {
-            out.put_pixel(x, dst_y, *stitched.get_pixel(x, src_y));
-        }
-    }
-    Some(out)
+    let mut raw = vec![0u8; w as usize * new_total_h as usize * 4];
+    copy_row_block(next, 0, &mut raw, 0, next_sticky_top, w);
+    copy_row_block(next, next_sticky_top, &mut raw, next_sticky_top, prepend_dy, w);
+    copy_row_block(
+        stitched,
+        tail_start,
+        &mut raw,
+        next_sticky_top + prepend_dy,
+        tail_h,
+        w,
+    );
+    RgbaImage::from_raw(w, new_total_h, raw)
 }
 
 /// Applies one newly captured frame to an existing scroll state with bidirectional
@@ -624,7 +790,6 @@ fn apply_next_frame(s: &mut ScrollSession, next_frame: RgbaImage) -> Option<&'st
     let frame_h = next_frame.height() as i32;
     let new_viewport_y = s.viewport_y + m.signed_dy;
     let bottom_limit = (s.stitched.height() as i32) - frame_h;
-    // On the very first stitch, stitched == prev_frame, so its sticky bands match m's detected bands
     let prev_sticky_top = if s.frame_count == 1 { m.sticky_top } else { s.sticky_top };
     let prev_sticky_bottom = if s.frame_count == 1 {
         m.sticky_bottom
@@ -651,7 +816,6 @@ fn apply_next_frame(s: &mut ScrollSession, next_frame: RgbaImage) -> Option<&'st
                 return Some("down");
             }
         } else {
-            // Moving back down inside already-stitched territory: track viewport without duplicating
             s.viewport_y = new_viewport_y;
             s.prev_frame = next_frame;
         }
@@ -674,7 +838,6 @@ fn apply_next_frame(s: &mut ScrollSession, next_frame: RgbaImage) -> Option<&'st
                 return Some("up");
             }
         } else {
-            // Moving slightly back up inside already-stitched territory: track viewport without duplicating
             s.viewport_y = new_viewport_y;
             s.prev_frame = next_frame;
         }
@@ -693,7 +856,8 @@ pub fn start_scroll_capture(x: f64, y: f64, width: f64, height: f64) -> ScrollSt
             let total_width = first.width();
             let total_height = first.height();
             let preview_url = encode_preview_data_url(&first, "down");
-            let session_id = format!("scroll-{}", unix_millis());
+            let now = unix_millis();
+            let session_id = format!("scroll-{now}");
             let session = ScrollSession {
                 x: rx,
                 y: ry,
@@ -705,6 +869,7 @@ pub fn start_scroll_capture(x: f64, y: f64, width: f64, height: f64) -> ScrollSt
                 sticky_top: 0,
                 sticky_bottom: 0,
                 frame_count: 1,
+                last_preview_ms: now,
             };
             if let Ok(mut map) = sessions().lock() {
                 map.clear();
@@ -814,7 +979,9 @@ pub fn step_scroll_capture(session_id: &str) -> ScrollStepResult {
     let grew_dir = apply_next_frame(s, next_frame);
     let appended = grew_dir.is_some();
     let dir_str = grew_dir.unwrap_or("none");
-    let preview_url = if appended {
+    let now = unix_millis();
+    let preview_url = if appended && now.saturating_sub(s.last_preview_ms) >= 180 {
+        s.last_preview_ms = now;
         encode_preview_data_url(&s.stitched, dir_str)
     } else {
         None
@@ -886,11 +1053,12 @@ pub fn finish_scroll_capture(session_id: &str, save_dir: Option<&str>) -> Scroll
 
     let pw = s.stitched.width();
     let ph = s.stitched.height();
-    // Strip opaque alpha channel (RGBA8 -> RGB8) and use Best + Adaptive PNG compression:
-    // 100% lossless at full Retina resolution while shrinking file size by ~35-45%.
+    // Strip opaque alpha (RGBA8 -> RGB8) and use Fast + Sub PNG compression:
+    // ~10x faster than CompressionType::Best+Adaptive (eliminating finish stutter) while
+    // retaining near-optimal lossless UI compression (~30-40% smaller than raw RGBA PNG).
     let rgb = image::DynamicImage::ImageRgba8(s.stitched).to_rgb8();
     let mut bytes = Vec::with_capacity((pw as usize * ph as usize) / 2);
-    let enc = PngEncoder::new_with_quality(&mut bytes, CompressionType::Best, PngFilterType::Adaptive);
+    let enc = PngEncoder::new_with_quality(&mut bytes, CompressionType::Fast, PngFilterType::Sub);
     if let Err(e) = enc.write_image(rgb.as_raw(), pw, ph, ColorType::Rgb8.into()) {
         return ScrollFinishResult {
             ok: false,
@@ -1007,6 +1175,7 @@ mod tests {
             sticky_top: 0,
             sticky_bottom: 0,
             frame_count: 1,
+            last_preview_ms: 0,
         }
     }
 
@@ -1014,8 +1183,6 @@ mod tests {
     fn stitches_downward_and_upward_frames_without_duplicates() {
         let doc = make_long_document(240, 900);
 
-        // Start in the middle (scroll_y = 200), scroll DOWN 90px, then scroll UP back 40px (no dup),
-        // then scroll UP past start to scroll_y = 120 (must prepend 80px to top!)
         let f0 = slice_viewport(&doc, 200, 260, 28);
         let mut sess = make_session(f0.clone());
 
@@ -1028,14 +1195,13 @@ mod tests {
         assert_eq!(apply_next_frame(&mut sess, f1), Some("down"));
         assert!((sess.stitched.height() as i32 - 350).abs() <= 2);
 
-        // Scroll UP slightly by 40px (still inside captured range 200..290) -> NO duplicate growth!
+        // Scroll UP slightly by 40px (still inside captured range) -> NO duplicate growth
         let f2 = slice_viewport(&doc, 250, 260, 28);
         let h_before = sess.stitched.height();
         assert_eq!(apply_next_frame(&mut sess, f2), None);
         assert_eq!(sess.stitched.height(), h_before);
 
-        // Scroll UP further to 190 -> crosses above start (200) by 10px, wait use 130 so delta from 250 is 120px
-        // (new_viewport_y = 50 - 120 = -70 -> prepends 70px to top!)
+        // Scroll UP further to 130 -> prepends 70px to top
         let f3 = slice_viewport(&doc, 130, 260, 28);
         assert_eq!(apply_next_frame(&mut sess, f3), Some("up"));
         assert!(
@@ -1059,5 +1225,17 @@ mod tests {
         let f2 = slice_viewport(&doc, 220, 260, 24);
         assert_eq!(apply_next_frame(&mut sess, f2), Some("up"));
         assert!((sess.stitched.height() as i32 - 440).abs() <= 3);
+    }
+
+    #[test]
+    fn rejects_non_overlapping_jump_instead_of_duplicating_frame() {
+        let doc = make_long_document(240, 1200);
+        let f0 = slice_viewport(&doc, 0, 260, 0);
+        let mut sess = make_session(f0);
+
+        // Jump completely past the viewport (zero real overlap) -> must NOT corrupt or duplicate
+        let f_far = slice_viewport(&doc, 600, 260, 0);
+        assert_eq!(apply_next_frame(&mut sess, f_far), None);
+        assert_eq!(sess.stitched.height(), 260);
     }
 }

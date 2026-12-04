@@ -11,10 +11,10 @@ export interface AboutWindowProps {
 }
 
 export const ABOUT_WIN_WIDTH = 300;
-export const ABOUT_WIN_HEIGHT = 276;
+export const ABOUT_WIN_HEIGHT = 228;
 
 /**
- * Clean native-style About dialog for TRI (logo, version, concise tagline, MIT notice).
+ * Clean native-style About dialog for TRI (uses standard system window controls, no redundant close button).
  */
 export function AboutWindow(props: AboutWindowProps) {
   const pal = () => props.palette();
@@ -29,14 +29,15 @@ export function AboutWindow(props: AboutWindowProps) {
       style={{
         width: ABOUT_WIN_WIDTH,
         height: ABOUT_WIN_HEIGHT,
-        padding: 22,
+        paddingHorizontal: 22,
+        paddingVertical: 18,
         backgroundColor: pal().surfaceWindow,
         alignItems: "center",
         justifyContent: "space-between",
         flexDirection: "column",
       }}
     >
-      <View style={{ alignItems: "center", gap: 10, paddingTop: 6 }}>
+      <View style={{ alignItems: "center", gap: 10, paddingTop: 4 }}>
         <Image src={appIcon} fadeDuration={0} style={{ width: 68, height: 68, borderRadius: 16 }} />
         <View style={{ alignItems: "center", gap: 3 }}>
           <Text style={{ fontSize: 18, fontWeight: "700", color: pal().inkPrimary }}>
@@ -65,33 +66,9 @@ export function AboutWindow(props: AboutWindowProps) {
         </Text>
       </View>
 
-      <View style={{ width: "100%", alignItems: "center", gap: 10 }}>
-        <Text style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: pal().inkMuted }}>
-          © 2026 vinono · MIT License
-        </Text>
-        <View
-          role="button"
-          testID="about-close-btn"
-          onPress={() => props.onClose()}
-          hoverStyle={{ backgroundColor: pal().surfaceHover }}
-          activeStyle={{ scale: 0.96 }}
-          style={{
-            paddingHorizontal: 20,
-            height: 28,
-            borderRadius: 7,
-            backgroundColor: pal().surfaceSubtle,
-            borderWidth: 1,
-            borderColor: pal().borderHairline,
-            justifyContent: "center",
-            alignItems: "center",
-            cursor: "pointer",
-          }}
-        >
-          <Text style={{ fontSize: 12, fontWeight: "600", color: pal().inkPrimary }}>
-            {t().aboutClose}
-          </Text>
-        </View>
-      </View>
+      <Text style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: pal().inkMuted }}>
+        © 2026 vinono · MIT License
+      </Text>
     </View>
   );
 }

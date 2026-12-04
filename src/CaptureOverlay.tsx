@@ -393,11 +393,23 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
     const nextRecent = [em, ...recentEmojis().filter((x) => x !== em)].slice(0, 8);
     recentEmojis.set(nextRecent);
     emitPrefs({ selectedEmoji: em, recentEmojis: nextRecent });
+    const sid = selectedAnnotId();
+    if (sid !== null) {
+      annotations.update((list) =>
+        list.map((a) => (a.id === sid && a.tool === "emoji" ? { ...a, emoji: em } : a)),
+      );
+    }
   };
 
   const selectNumberStyleVal = (st: NumberSequenceStyle) => {
     numberStyle.set(st);
     emitPrefs({ numberStyle: st });
+    const sid = selectedAnnotId();
+    if (sid !== null) {
+      annotations.update((list) =>
+        list.map((a) => (a.id === sid && a.tool === "number" ? { ...a, numberStyle: st } : a)),
+      );
+    }
   };
 
   const shiftAnnotations = (base: Annotation[], dx: number, dy: number): Annotation[] =>
@@ -1116,6 +1128,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
           pushUndoSnapshot();
           nextAnnotationId += 1;
           annotations.update((list) => [...list, finalAnnot]);
+          selectedAnnotId.set(finalAnnot.id);
         } else if (pointInRect(px, py, sel)) {
           // Click without drag on an existing annotation selects it for move/delete
           const rx = clampNum(px - sel.x, 0, sel.width);
@@ -1147,6 +1160,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
       pushUndoSnapshot();
       nextAnnotationId += 1;
       annotations.update((list) => [...list, a]);
+      selectedAnnotId.set(a.id);
       return;
     }
 
@@ -1165,6 +1179,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
       pushUndoSnapshot();
       nextAnnotationId += 1;
       annotations.update((list) => [...list, a]);
+      selectedAnnotId.set(a.id);
       return;
     }
 
@@ -1193,6 +1208,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
     pushUndoSnapshot();
     nextAnnotationId += 1;
     annotations.update((list) => [...list, a]);
+    selectedAnnotId.set(a.id);
   };
 
   const toggleTool = (tool: AnnotationTool) => {
@@ -1203,6 +1219,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
     qrCodes.set([]);
     annotPointerDown = false;
     annotating = false;
+    selectedAnnotId.set(null);
     activeTool.set(activeTool() === tool ? null : tool);
   };
 
@@ -1218,6 +1235,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
   const selectShapeKind = (kind: ShapeKind) => {
     shapeKind.set(kind);
     emitPrefs({ shapeKind: kind });
+    selectedAnnotId.set(null);
     activeTool.set(kind);
   };
 

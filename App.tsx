@@ -32,8 +32,11 @@ import {
   GifRecordWindow,
 } from "./src/GifRecordWindow";
 import {
+  HISTORY_PREVIEW_WIN_HEIGHT,
+  HISTORY_PREVIEW_WIN_WIDTH,
   HISTORY_WIN_HEIGHT,
   HISTORY_WIN_WIDTH,
+  HistoryPreviewWindow,
   HistoryWindow,
 } from "./src/HistoryWindow";
 import { getStrings, resolveLanguage } from "./src/i18n";
@@ -536,12 +539,14 @@ function App() {
       {
         id: "about",
         title: strings().trayAbout,
-        kind: "panel",
+        kind: "normal",
         frame: "default",
         level: "floating",
         focusable: true,
-        activate: false,
+        activate: true,
         resizable: false,
+        minimizable: false,
+        maximizable: false,
         movable: true,
         closeOnEscape: true,
         defaultPosition: "center",
@@ -747,7 +752,7 @@ function App() {
         frame: "none",
         level: "floating",
         focusable: true,
-        activate: false,
+        activate: true,
         resizable: false,
         movable: true,
         closeOnEscape: true,
@@ -1082,7 +1087,7 @@ function App() {
         if (!stepping && activeScrollId) {
           stepping = ScreenCapture.triggerScrollStepAsync(activeScrollId);
         }
-      }, 130);
+      }, 95);
     }, 120);
   };
 
@@ -1122,7 +1127,7 @@ function App() {
 
     // Start recording immediately after the frozen capture overlay clears
     setTimeout(() => {
-      const startRaw = ScreenCapture.startGifRecording(sx, sy, sw, sh, 12);
+      const startRaw = ScreenCapture.startGifRecording(sx, sy, sw, sh, 15);
       const startRes = JSON.parse(startRaw) as NativeGifStartPayload;
       if (!startRes.ok) {
         lastAction.set({ kind: "error", message: startRes.error || "启动 GIF 录制失败" });
@@ -1448,7 +1453,98 @@ function App() {
     }
   };
 
+  let historyPreviewWinRef: WindowRef | null = null;
+  const hoveredHistoryItem = signal<CaptureHistoryItem | null>(null);
+
+  const closeHistoryPreviewWindow = () => {
+    hoveredHistoryItem.set(null);
+    const pwin = historyPreviewWinRef;
+    historyPreviewWinRef = null;
+    if (pwin) {
+      try {
+        pwin.close();
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  const syncHistoryPreviewWindow = (item: CaptureHistoryItem | null) => {
+    hoveredHistoryItem.set(item);
+    if (!item || !historyWinRef) {
+      closeHistoryPreviewWindow();
+      return;
+    }
+    const allDisplays = displays();
+    const primary = allDisplays.find((d) => d.primary) ?? allDisplays[0];
+    const screenX = primary?.bounds.origin.x ?? 0;
+    const screenY = primary?.bounds.origin.y ?? 0;
+    const screenW = primary?.bounds.size.width ?? 1440;
+    const screenH = primary?.bounds.size.height ?? 900;
+
+    let histX = Math.round(screenX + (screenW - HISTORY_WIN_WIDTH) / 2);
+    let histY = Math.round(screenY + (screenH - HISTORY_WIN_HEIGHT) / 2);
+    try {
+      const st = historyWinRef.state();
+      if (st?.placement?.bounds) {
+        histX = Math.round(st.placement.bounds.origin.x);
+        histY = Math.round(st.placement.bounds.origin.y);
+      }
+    } catch {
+      // use centered fallback
+    }
+
+    // Place preview cleanly to the LEFT of the history drawer so it never obstructs scrolling
+    let px = histX - HISTORY_PREVIEW_WIN_WIDTH + 6;
+    if (px < screenX + 6) {
+      px = Math.min(screenX + screenW - HISTORY_PREVIEW_WIN_WIDTH - 6, histX + HISTORY_WIN_WIDTH - 6);
+    }
+    const py = Math.max(
+      screenY + 8,
+      Math.min(
+        Math.round(histY + (HISTORY_WIN_HEIGHT - HISTORY_PREVIEW_WIN_HEIGHT) / 2),
+        screenY + screenH - HISTORY_PREVIEW_WIN_HEIGHT - 8,
+      ),
+    );
+
+    if (historyPreviewWinRef) {
+      try {
+        historyPreviewWinRef.setBounds({ origin: { x: px, y: py } });
+        return;
+      } catch {
+        historyPreviewWinRef = null;
+      }
+    }
+
+    historyPreviewWinRef = Window.open(
+      () => (
+        <HistoryPreviewWindow
+          item={hoveredHistoryItem}
+          palette={palette}
+          strings={strings}
+        />
+      ),
+      {
+        id: "history-preview",
+        kind: "overlay",
+        frame: "none",
+        level: "floating",
+        focusable: false,
+        activate: false,
+        pointerEvents: "none",
+        transparent: true,
+        shadow: false,
+        resizable: false,
+        movable: false,
+        workspaces: "all",
+        defaultPosition: { x: px, y: py },
+        defaultSize: { width: HISTORY_PREVIEW_WIN_WIDTH, height: HISTORY_PREVIEW_WIN_HEIGHT },
+      },
+    );
+  };
+
   const closeHistoryWindow = () => {
+    closeHistoryPreviewWindow();
     const win = historyWinRef;
     historyWinRef = null;
     if (win) {
@@ -1476,6 +1572,7 @@ function App() {
           items={historyItems}
           palette={palette}
           strings={strings}
+          onHoverItem={syncHistoryPreviewWindow}
           onCopyItem={async (item) => {
             await handleHistoryCopy(item);
             closeHistoryWindow();
@@ -1513,7 +1610,10 @@ function App() {
     );
     historyWinRef = win;
     win.on("close", () => {
-      if (historyWinRef === win) historyWinRef = null;
+      if (historyWinRef === win) {
+        historyWinRef = null;
+        closeHistoryPreviewWindow();
+      }
     });
     win.focus();
   };

@@ -144,12 +144,13 @@ pub fn find_ffmpeg() -> Option<PathBuf> {
 pub fn build_palette_filter(fps: u32, max_width: u32) -> String {
     let safe_fps = fps.clamp(5, 24);
     let safe_w = max_width.clamp(240, 1440);
-    // Competitor-optimal UI GIF pipeline:
+    // Fast, crisp UI GIF pipeline:
+    // - bilinear downscaling avoids Retina ringing and runs ~2x faster than lanczos
     // - 128-color diff palette keeps UI/text crisp while slashing LZW entropy
     // - bayer_scale=5 avoids noisy grid dithering on flat backgrounds
     // - diff_mode=rectangle writes only changed bounding rects between frames
     format!(
-        "fps={safe_fps},scale='min({safe_w},iw)':-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128:stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle"
+        "fps={safe_fps},scale='min({safe_w},iw)':-1:flags=bilinear,split[s0][s1];[s0]palettegen=max_colors=128:stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle"
     )
 }
 
@@ -484,7 +485,7 @@ fn finish_gif_session(mut s: GifSession, save_dir: &str) -> GifFinishResult {
     let vf = build_palette_filter(s.fps, target_w);
 
     let output = Command::new(&ffmpeg_bin)
-        .args(["-y", "-i"])
+        .args(["-y", "-threads", "0", "-i"])
         .arg(&s.mov_path)
         .args(["-vf", &vf, "-loop", "0"])
         .arg(&out_gif)

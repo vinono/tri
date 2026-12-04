@@ -1,4 +1,4 @@
-import { Clipboard, Image, signal, Text, View, type PinchEvent, type WheelEvent } from "nsh";
+import { Clipboard, Image, keymap, signal, Text, View, type PinchEvent, type WheelEvent } from "nsh";
 import { Slider } from "nsh/base";
 import { AppIcon } from "./icons";
 import { FONT_MONO, type ThemePalette } from "./theme";
@@ -73,6 +73,16 @@ export function PinWindow(props: PinWindowProps) {
     }
   };
 
+  keymap.bind(
+    {
+      "mod+=": () => applyScale(scale() * 1.15),
+      "mod+plus": () => applyScale(scale() * 1.15),
+      "mod+-": () => applyScale(scale() / 1.15),
+      "mod+0": () => applyScale(1),
+    },
+    { when: "always" },
+  );
+
   const handleCopyPin = async () => {
     try {
       await Clipboard.writeImage(props.dataUrl);
@@ -89,6 +99,7 @@ export function PinWindow(props: PinWindowProps) {
     <View
       testID="pin-root"
       onPinch={handlePinch}
+      onWheel={handleWheel}
       style={{
         width: windowWidth(),
         height: windowHeight(),
@@ -109,8 +120,6 @@ export function PinWindow(props: PinWindowProps) {
       <View
         testID="pin-image-area"
         desktop={{ windowDrag: true }}
-        onWheel={handleWheel}
-        onPinch={handlePinch}
         onPress={(e) => {
           if (e.clickCount >= 2) props.onClose();
         }}
