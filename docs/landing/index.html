@@ -914,43 +914,6 @@
     .sc-item h3 { font-size: 15px; font-weight: 650; margin-bottom: 8px; }
     .sc-item p { font-size: 13.5px; color: var(--ink-2); line-height: 1.65; }
 
-    /* Concise Smart Platform Download Footer */
-    .download-box {
-      padding: 54px 0 46px;
-      border-top: 1px solid var(--line);
-      text-align: center;
-    }
-    .download-box h2 {
-      font-size: 24px;
-      font-weight: 680;
-      letter-spacing: -0.025em;
-      margin-bottom: 8px;
-    }
-    .download-box p {
-      font-size: 14px;
-      color: var(--ink-2);
-      margin-bottom: 22px;
-    }
-    .dl-main-row {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .dl-alt-links {
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--ink-3);
-      display: flex;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 14px;
-    }
-    .dl-alt-links a { color: var(--ink-2); text-decoration: none; }
-    .dl-alt-links a:hover { color: var(--ink); text-decoration: underline; }
-
     footer {
       padding: 20px 0 36px;
       border-top: 1px solid var(--line);
@@ -962,8 +925,6 @@
       font-size: 11.5px;
       color: var(--ink-3);
     }
-    footer a { color: var(--ink-2); text-decoration: none; }
-    footer a:hover { color: var(--ink); }
 
     @media (max-width: 860px) {
       .pillar, .pillar-body, .sc-grid { grid-template-columns: 1fr; }
@@ -1245,38 +1206,9 @@ TRI_TOKEN = tri_live_98a4f2c1e70b
       </div>
     </section>
 
-    <!-- Concise Smart Platform Download Section + GitHub -->
-    <section class="download-box" id="download">
-      <h2><span class="zh">下载 TRI v1.1.0</span><span class="en">Download TRI v1.1.0</span></h2>
-      <p><span class="zh">免费、MIT 开源、纯本地运行——点一下即可下载适配当前系统的安装包。</span><span class="en">Free, MIT open source, 100% local — one click downloads the build for your OS.</span></p>
-      <div class="dl-main-row">
-        <a class="btn-primary" id="footerSmartDl" href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-macos-arm64.dmg">
-          <span id="footerSmartDlLabel">一键下载 macOS 版 (.dmg · 15 MB)</span>
-        </a>
-      </div>
-      <div class="brew-row" style="margin-bottom: 16px;">
-        <button class="brew-cmd" type="button" data-copy-cmd="brew install --cask vinono/tap/tri" aria-label="Copy Homebrew install command">
-          <span class="brew-prompt">$</span>
-          <code>brew install --cask vinono/tap/tri</code>
-          <span class="brew-copy-icon" aria-hidden="true">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M15.2 7.6V3.6H3.6V15.2H7.6"/><rect x="8.8" y="8.8" width="11.6" height="11.6"/></svg>
-          </span>
-        </button>
-      </div>
-      <div class="dl-alt-links">
-        <a href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-macos-arm64.dmg">macOS (.dmg)</a>
-        <span>·</span>
-        <a href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-windows-x64.zip">Windows (.zip)</a>
-        <span>·</span>
-        <a href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-linux-x64.deb">Linux (.deb)</a>
-        <span>·</span>
-        <a href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-linux-x64.tar.gz">Linux (.tar.gz)</a>
-      </div>
-    </section>
-
     <footer>
       <span>TRI v1.1.0 · MIT License</span>
-      <div><a href="https://github.com/vinono/tri" target="_blank" rel="noopener">github.com/vinono/tri</a></div>
+      <span>build by Vinnoo</span>
     </footer>
   </main>
 
@@ -1317,8 +1249,6 @@ TRI_TOKEN = tri_live_98a4f2c1e70b
       const lbl = lang === "en" ? rel.en : rel.zh;
       document.getElementById("heroSmartDl").href = rel.url;
       document.getElementById("heroSmartDlLabel").textContent = lbl;
-      document.getElementById("footerSmartDl").href = rel.url;
-      document.getElementById("footerSmartDlLabel").textContent = lbl;
       const heroBrewRow = document.getElementById("heroBrewRow");
       if (heroBrewRow) heroBrewRow.style.display = visitorOS === "macos" ? "flex" : "none";
     }
