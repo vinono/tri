@@ -1,8 +1,8 @@
 {
   "name": "TRI",
   "id": "com.tri.screenshot",
-  "version": "1.0.0",
-  "build": 1,
+  "version": "1.1.0",
+  "build": 4,
   "capabilities": {
     "application": true,
     "clipboard": true,

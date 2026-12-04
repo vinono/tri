@@ -54,14 +54,20 @@ export interface Strings {
   kindScroll: string;
   kindGif: string;
   trayCapture: string;
+  trayFullscreen: string;
   trayQuickRecord: string;
   trayHistory: string;
   trayPrefs: string;
   trayThemes: string;
+  trayCheckUpdates: string;
   trayAbout: string;
   trayQuit: string;
   aboutTagline: string;
   aboutClose: string;
+  aboutCheckUpdates: string;
+  aboutCheckingUpdates: string;
+  aboutDevModeUpdaterHint: (ver: string) => string;
+  aboutUpToDateHint: (ver: string) => string;
   followSystemPrefix: string;
   currentAppearancePrefix: string;
   themeLightLabel: string;
@@ -69,6 +75,7 @@ export interface Strings {
   // Capture overlay & tools
   freeSelection: string;
   windowSnap: string;
+  fullScreen: string;
   cornerRadiusShort: string;
   hoverHintCapture: string;
   hoverHintGif: string;
@@ -149,22 +156,29 @@ const ZH: Strings = {
   kindScroll: "长图",
   kindGif: "GIF",
   trayCapture: "截图",
+  trayFullscreen: "截取全屏",
   trayQuickRecord: "录 GIF",
   trayHistory: "最近历史",
   trayPrefs: "设置…",
   trayThemes: "主题",
+  trayCheckUpdates: "检查更新…",
   trayAbout: "关于 TRI",
   trayQuit: "退出",
   aboutTagline: "原生跨平台截图、长截图、GIF 与贴图工作室",
   aboutClose: "关闭",
+  aboutCheckUpdates: "检查更新…",
+  aboutCheckingUpdates: "正在检查更新…",
+  aboutDevModeUpdaterHint: (ver) => `开发版 v${ver} · 原生自动更新在正式打包版中激活`,
+  aboutUpToDateHint: (ver) => `当前已是最新版本 v${ver}`,
   followSystemPrefix: "跟随系统",
   currentAppearancePrefix: "当前外观",
   themeLightLabel: "浅色（系统）",
   themeDarkLabel: "深色（系统）",
   freeSelection: "自由选区",
   windowSnap: "窗口吸附",
+  fullScreen: "全屏",
   cornerRadiusShort: "圆角",
-  hoverHintCapture: "单击选窗口 · 拖拽框选 · C 取色 · Esc 退出",
+  hoverHintCapture: "单击窗口或桌面全屏 · 拖拽框选 · F 全屏 · C 取色 · Esc 退出",
   hoverHintGif: "框选或单击窗口立即开始录 GIF · Esc 退出",
   magnifierHint: "C 取色 · Tab",
   noQrDetected: "选区内未检测到二维码",
@@ -270,22 +284,29 @@ const EN: Strings = {
   kindScroll: "Scroll",
   kindGif: "GIF",
   trayCapture: "Capture",
+  trayFullscreen: "Capture Full Screen",
   trayQuickRecord: "Record GIF",
   trayHistory: "Recent History",
   trayPrefs: "Settings…",
   trayThemes: "Theme",
+  trayCheckUpdates: "Check for Updates…",
   trayAbout: "About TRI",
   trayQuit: "Quit",
   aboutTagline: "Native Screenshot, Scroll, GIF & Pin Studio",
   aboutClose: "Close",
+  aboutCheckUpdates: "Check for Updates…",
+  aboutCheckingUpdates: "Checking for updates…",
+  aboutDevModeUpdaterHint: (ver) => `Dev build v${ver} · Native updater activates in packaged releases`,
+  aboutUpToDateHint: (ver) => `You’re up to date (v${ver})`,
   followSystemPrefix: "System",
   currentAppearancePrefix: "Theme",
   themeLightLabel: "Light (System)",
   themeDarkLabel: "Dark (System)",
   freeSelection: "Region",
   windowSnap: "Window",
+  fullScreen: "Full Screen",
   cornerRadiusShort: "R",
-  hoverHintCapture: "Click window · Drag region · C Pick color · Esc Exit",
+  hoverHintCapture: "Click window/desktop · Drag · F Full Screen · C Pick · Esc",
   hoverHintGif: "Select region or window to start GIF · Esc Exit",
   magnifierHint: "C Pick · Tab",
   noQrDetected: "No QR code detected",

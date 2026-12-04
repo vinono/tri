@@ -1,6 +1,5 @@
-import { Image, Scroll, signal, Text, View, type KeyEvent, type ViewRef } from "nsh";
+import { Scroll, signal, Text, View, type KeyEvent, type ViewRef } from "nsh";
 import { Input } from "nsh/base";
-import appIcon from "../assets/app-icon.svg";
 import { getStrings, type Strings } from "./i18n";
 import { AppIcon } from "./icons";
 import {
@@ -47,8 +46,6 @@ export interface PreferencesWindowProps {
   onToggleDoubleClickCopy: () => void;
   onToggleToolbarItem: (key: ToolbarToggleKey) => void;
   onSelectAllToolbarItems: () => void;
-  onStartCapture: () => void;
-  onStartQuickRecord: () => void;
   onOpenSaveDir: () => void;
   onOpenPermissionSettings: () => void;
 }
@@ -276,84 +273,17 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
       onKeyDown={handleRecordKeyDown}
       style={{ flex: 1, backgroundColor: pal().surfaceWindow, flexDirection: "column" }}
     >
-      {/* Fixed Header + Top Segmented Tabs */}
+      {/* Clean Top Segmented Tabs (pure settings chrome, no redundant brand or capture actions) */}
       <View
         style={{
           paddingHorizontal: 18,
-          paddingTop: 16,
+          paddingTop: 12,
           paddingBottom: 12,
-          gap: 12,
           borderBottomWidth: 1,
           borderBottomColor: pal().borderHairline,
           backgroundColor: pal().surfaceWindow,
         }}
       >
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <Image src={appIcon} fadeDuration={0} style={{ width: 34, height: 34, borderRadius: 8 }} />
-            <Text style={{ fontSize: 16, fontWeight: "700", color: pal().inkPrimary }}>
-              {t().appName}
-            </Text>
-          </View>
-
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <View
-              role="button"
-              testID="quick-record-btn"
-              accessibilityLabel={t().trayQuickRecord}
-              onPress={() => props.onStartQuickRecord()}
-              hoverStyle={{ backgroundColor: pal().surfaceHover }}
-              activeStyle={{ scale: 0.96 }}
-              style={{
-                paddingHorizontal: 11,
-                height: 31,
-                borderRadius: 8,
-                backgroundColor: pal().surfaceSubtle,
-                borderWidth: 1,
-                borderColor: pal().borderHairline,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 5,
-                cursor: "pointer",
-              }}
-            >
-              <AppIcon name="gif" size={15.5} color={pal().inkPrimary} />
-              <Text style={{ fontSize: 12, fontWeight: "600", color: pal().inkPrimary }}>
-                {t().btnRecord}
-              </Text>
-            </View>
-
-            <View
-              role="button"
-              testID="start-capture-btn"
-              accessibilityLabel={t().trayCapture}
-              onPress={() => props.onStartCapture()}
-              hoverStyle={{ backgroundColor: pal().ctaBgHover }}
-              activeStyle={{ scale: 0.96 }}
-              style={{
-                paddingHorizontal: 13,
-                height: 31,
-                borderRadius: 8,
-                backgroundColor: pal().ctaBg,
-                justifyContent: "center",
-                alignItems: "center",
-                cursor: "pointer",
-              }}
-            >
-              <Text style={{ fontSize: 12, fontWeight: "600", color: pal().ctaInk }}>
-                {`${t().btnCapture} (${formatHotkeyLabel(cfg().hotkey)})`}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Option A: Compact Top Segmented Tab Bar */}
         <View
           role="tablist"
           style={{
@@ -1230,23 +1160,24 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                 <View
                   style={{
                     paddingVertical: 12,
-                    paddingHorizontal: 8,
+                    paddingHorizontal: 14,
                     borderRadius: 8,
                     backgroundColor: pal().surfaceWindow,
                     borderWidth: 1,
                     borderColor: pal().borderHairline,
                     alignItems: "center",
+                    justifyContent: "center",
                   }}
                 >
                   <View
                     testID="toolbar-live-preview"
                     style={{
-                      height: 38,
+                      height: 34,
                       flexDirection: "row",
                       alignItems: "center",
-                      gap: 2,
-                      paddingHorizontal: 5,
-                      borderRadius: 10,
+                      gap: 1.5,
+                      paddingHorizontal: 6,
+                      borderRadius: 9,
                       backgroundColor: pal().surfaceDock,
                       borderWidth: 1,
                       borderColor: pal().borderStrong,
@@ -1256,14 +1187,14 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                       <View
                         testID={`preview-btn-${m.key}`}
                         style={{
-                          width: 27,
-                          height: 27,
-                          borderRadius: 6,
+                          width: 24,
+                          height: 24,
+                          borderRadius: 5.5,
                           justifyContent: "center",
                           alignItems: "center",
                         }}
                       >
-                        <AppIcon name={m.icon} size={16.5} color={pal().inkPrimary} />
+                        <AppIcon name={m.icon} size={14.5} color={pal().inkPrimary} />
                       </View>
                     ))}
 
@@ -1271,7 +1202,7 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                       <View
                         style={{
                           width: 1,
-                          height: 15,
+                          height: 14,
                           backgroundColor: pal().borderHairline,
                           marginHorizontal: 2,
                         }}
@@ -1281,21 +1212,21 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                     <View
                       testID="preview-btn-undo"
                       style={{
-                        width: 27,
-                        height: 27,
-                        borderRadius: 6,
+                        width: 24,
+                        height: 24,
+                        borderRadius: 5.5,
                         justifyContent: "center",
                         alignItems: "center",
                       }}
                     >
-                      <AppIcon name="undo" size={16.5} color={pal().inkPrimary} />
+                      <AppIcon name="undo" size={14.5} color={pal().inkPrimary} />
                     </View>
 
                     <If when={captureEnabled().length > 0}>
                       <View
                         style={{
                           width: 1,
-                          height: 15,
+                          height: 14,
                           backgroundColor: pal().borderHairline,
                           marginHorizontal: 2,
                         }}
@@ -1306,14 +1237,14 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                       <View
                         testID={`preview-btn-${m.key}`}
                         style={{
-                          width: 27,
-                          height: 27,
-                          borderRadius: 6,
+                          width: 24,
+                          height: 24,
+                          borderRadius: 5.5,
                           justifyContent: "center",
                           alignItems: "center",
                         }}
                       >
-                        <AppIcon name={m.icon} size={16.5} color={pal().inkPrimary} />
+                        <AppIcon name={m.icon} size={14.5} color={pal().inkPrimary} />
                       </View>
                     ))}
 
@@ -1321,30 +1252,30 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
                       <View
                         testID={`preview-btn-${m.key}`}
                         style={{
-                          width: 27,
-                          height: 27,
-                          borderRadius: 6,
+                          width: 24,
+                          height: 24,
+                          borderRadius: 5.5,
                           justifyContent: "center",
                           alignItems: "center",
                         }}
                       >
-                        <AppIcon name={m.icon} size={16.5} color={pal().inkPrimary} />
+                        <AppIcon name={m.icon} size={14.5} color={pal().inkPrimary} />
                       </View>
                     ))}
 
                     <View
                       testID="preview-btn-copy"
                       style={{
-                        width: 30,
-                        height: 27,
+                        width: 28,
+                        height: 24,
                         marginLeft: 2,
-                        borderRadius: 6,
+                        borderRadius: 5.5,
                         backgroundColor: pal().ctaBg,
                         justifyContent: "center",
                         alignItems: "center",
                       }}
                     >
-                      <AppIcon name="copy" size={16.5} color={pal().ctaInk} />
+                      <AppIcon name="copy" size={14.5} color={pal().ctaInk} />
                     </View>
                   </View>
                 </View>

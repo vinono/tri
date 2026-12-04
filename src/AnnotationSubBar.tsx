@@ -259,6 +259,9 @@ export interface AnnotationSubBarProps {
   tool: () => AnnotationTool;
   shapeKind: () => ShapeKind;
   onChangeShapeKind: (kind: ShapeKind) => void;
+  /** Spotlight cutout shape (triangle / rect / circle). */
+  spotlightShape?: () => ShapeKind;
+  onChangeSpotlightShape?: (kind: ShapeKind) => void;
   color: () => string;
   onChangeColor: (color: string) => void;
   /** User's 5 customizable annotation colors (defaults to ANNOTATION_COLORS). */
@@ -342,6 +345,8 @@ export function AnnotationSubBar(props: AnnotationSubBarProps) {
   };
   const curMosaicMode = (): MosaicMode => (props.mosaicMode ? props.mosaicMode() : "mosaic");
   const curMosaicRadius = (): number => (props.mosaicRadius ? props.mosaicRadius() : 0);
+  const curSpotlightShape = (): ShapeKind =>
+    props.spotlightShape ? props.spotlightShape() : "rect";
 
   const formattedVal = () => {
     const v = props.sizeValue();
@@ -390,6 +395,59 @@ export function AnnotationSubBar(props: AnnotationSubBarProps) {
                   testID={`shape-${sk}`}
                   accessibilityLabel={label}
                   onPress={() => props.onChangeShapeKind(sk)}
+                  hoverStyle={{ backgroundColor: pal().surfaceHover }}
+                  activeStyle={{ scale: 0.9 }}
+                  style={{
+                    width: 24,
+                    height: 22,
+                    borderRadius: 6,
+                    justifyContent: "center",
+                    alignItems: "center",
+                    cursor: "pointer",
+                    backgroundColor: active() ? pal().accentSoft : "transparent",
+                    borderWidth: 1,
+                    borderColor: active() ? pal().accentBorder : "transparent",
+                  }}
+                >
+                  <AppIcon
+                    name={sk}
+                    size={14.5}
+                    active={active()}
+                    color={active() ? pal().accent : pal().inkPrimary}
+                  />
+                </View>
+              );
+            })}
+
+            <View
+              style={{
+                width: 1,
+                height: 16,
+                backgroundColor: pal().borderHairline,
+                marginHorizontal: 2,
+              }}
+            />
+          </View>
+        </If>
+
+        {/* Spotlight cutout shape toggle (Triangle / Rectangle / Circle — echoes TRI △ □ ○) */}
+        <If when={tool() === "spotlight"}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+            {(["triangle", "rect", "circle"] as const).map((sk) => {
+              const active = () => curSpotlightShape() === sk;
+              const label =
+                sk === "triangle"
+                  ? "聚光灯三角形"
+                  : sk === "rect"
+                    ? "聚光灯矩形"
+                    : "聚光灯圆形";
+              return (
+                <View
+                  role="button"
+                  testID={`spotlight-shape-${sk}`}
+                  accessibilityLabel={label}
+                  accessibilityState={{ selected: active() }}
+                  onPress={() => props.onChangeSpotlightShape?.(sk)}
                   hoverStyle={{ backgroundColor: pal().surfaceHover }}
                   activeStyle={{ scale: 0.9 }}
                   style={{

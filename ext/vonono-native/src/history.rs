@@ -1,11 +1,14 @@
 //! Pure-local lightweight capture history store (max 20 items, zero cloud sync).
 
 use base64::Engine as _;
+use image::codecs::png::{CompressionType, FilterType, PngEncoder};
+use image::{imageops, ImageEncoder};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const MAX_HISTORY_ITEMS: usize = 20;
+const THUMB_MAX_DIM: u32 = 420;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,6 +17,8 @@ pub struct HistoryItem {
     pub kind: String,
     pub file_path: String,
     pub file_url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thumb_url: Option<String>,
     pub width: u32,
     pub height: u32,
     pub created_at: u64,
@@ -86,6 +91,52 @@ fn index_path(dir: &Path) -> PathBuf {
     dir.join("history.json")
 }
 
+fn thumb_path_for(dir: &Path, id: &str) -> PathBuf {
+    dir.join("thumbs").join(format!("{id}.png"))
+}
+
+fn remove_thumb_for(dir: &Path, id: &str) {
+    let _ = std::fs::remove_file(thumb_path_for(dir, id));
+}
+
+/// Generates (or reuses) a lightweight <=420px static PNG thumbnail so scrolling
+/// 20 Retina/scroll/GIF entries in HistoryWindow stays 60-120fps smooth.
+fn ensure_thumb_in(dir: &Path, id: &str, src_path: &Path) -> Option<String> {
+    let thumb_path = thumb_path_for(dir, id);
+    if thumb_path.exists() {
+        return Some(path_to_file_url(&thumb_path));
+    }
+    let img = image::open(src_path).ok()?;
+    let rgba = img.to_rgba8();
+    let (w, h) = rgba.dimensions();
+    if w == 0 || h == 0 {
+        return None;
+    }
+    let resized = if w > THUMB_MAX_DIM || h > THUMB_MAX_DIM {
+        let scale = (THUMB_MAX_DIM as f32 / w as f32).min(THUMB_MAX_DIM as f32 / h as f32);
+        let nw = ((w as f32 * scale).round() as u32).max(1);
+        let nh = ((h as f32 * scale).round() as u32).max(1);
+        imageops::resize(&rgba, nw, nh, imageops::FilterType::Triangle)
+    } else {
+        rgba
+    };
+
+    let thumb_dir = dir.join("thumbs");
+    std::fs::create_dir_all(&thumb_dir).ok()?;
+    let mut buf = Vec::with_capacity((resized.width() * resized.height()) as usize);
+    let encoder = PngEncoder::new_with_quality(&mut buf, CompressionType::Fast, FilterType::Sub);
+    encoder
+        .write_image(
+            resized.as_raw(),
+            resized.width(),
+            resized.height(),
+            image::ExtendedColorType::Rgba8,
+        )
+        .ok()?;
+    std::fs::write(&thumb_path, buf).ok()?;
+    Some(path_to_file_url(&thumb_path))
+}
+
 fn load_items_in(dir: &Path) -> Vec<HistoryItem> {
     let idx = index_path(dir);
     let Ok(raw) = std::fs::read_to_string(&idx) else {
@@ -94,10 +145,24 @@ fn load_items_in(dir: &Path) -> Vec<HistoryItem> {
     let Ok(items) = serde_json::from_str::<Vec<HistoryItem>>(&raw) else {
         return Vec::new();
     };
-    items
+    let mut dirty = false;
+    let mut out: Vec<HistoryItem> = items
         .into_iter()
         .filter(|it| Path::new(&it.file_path).exists())
-        .collect()
+        .collect();
+    for it in &mut out {
+        let expected = thumb_path_for(dir, &it.id);
+        if it.thumb_url.is_none() || !expected.exists() {
+            if let Some(url) = ensure_thumb_in(dir, &it.id, Path::new(&it.file_path)) {
+                it.thumb_url = Some(url);
+                dirty = true;
+            }
+        }
+    }
+    if dirty {
+        let _ = save_items_in(dir, &out);
+    }
+    out
 }
 
 fn save_items_in(dir: &Path, items: &[HistoryItem]) -> Result<(), String> {
@@ -106,12 +171,13 @@ fn save_items_in(dir: &Path, items: &[HistoryItem]) -> Result<(), String> {
     std::fs::write(index_path(dir), json).map_err(|e| format!("写入历史索引失败: {e}"))
 }
 
-fn prune_items(items: &mut Vec<HistoryItem>) {
+fn prune_items(dir: &Path, items: &mut Vec<HistoryItem>) {
     while items.len() > MAX_HISTORY_ITEMS {
         if let Some(old) = items.pop() {
             if old.owned_file {
                 let _ = std::fs::remove_file(&old.file_path);
             }
+            remove_thumb_for(dir, &old.id);
         }
     }
 }
@@ -138,11 +204,13 @@ pub fn record_data_url_in(
     let target = dir.join(format!("{id}.png"));
     std::fs::write(&target, bytes).map_err(|e| format!("写入历史缓存图像失败: {e}"))?;
 
+    let thumb_url = ensure_thumb_in(dir, &id, &target);
     let item = HistoryItem {
         id,
         kind: kind.to_owned(),
         file_path: target.to_string_lossy().to_string(),
         file_url: path_to_file_url(&target),
+        thumb_url,
         width,
         height,
         created_at: ts,
@@ -152,7 +220,7 @@ pub fn record_data_url_in(
 
     let mut items = load_items_in(dir);
     items.insert(0, item.clone());
-    prune_items(&mut items);
+    prune_items(dir, &mut items);
     save_items_in(dir, &items)?;
     Ok(item)
 }
@@ -171,11 +239,13 @@ pub fn record_file_in(
     }
     let ts = unix_millis();
     let id = format!("h-{ts}");
+    let thumb_url = ensure_thumb_in(dir, &id, p);
     let item = HistoryItem {
         id,
         kind: kind.to_owned(),
         file_path: file_path.to_owned(),
         file_url: path_to_file_url(p),
+        thumb_url,
         width,
         height,
         created_at: ts,
@@ -185,7 +255,7 @@ pub fn record_file_in(
 
     let mut items = load_items_in(dir);
     items.insert(0, item.clone());
-    prune_items(&mut items);
+    prune_items(dir, &mut items);
     save_items_in(dir, &items)?;
     Ok(item)
 }
@@ -289,6 +359,7 @@ pub fn delete_history_item_in(dir: &Path, id: &str) -> HistoryListResult {
         if removed.owned_file {
             let _ = std::fs::remove_file(&removed.file_path);
         }
+        remove_thumb_for(dir, &removed.id);
         let _ = save_items_in(dir, &items);
     }
     HistoryListResult {
@@ -308,6 +379,7 @@ pub fn clear_history_in(dir: &Path) -> HistoryListResult {
         if it.owned_file {
             let _ = std::fs::remove_file(&it.file_path);
         }
+        remove_thumb_for(dir, &it.id);
     }
     let _ = save_items_in(dir, &[]);
     HistoryListResult {

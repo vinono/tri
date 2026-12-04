@@ -67,6 +67,7 @@ export function defaultCapturePrefs(): CapturePreferences {
     toolSizes: defaultToolSizes(),
     annotColor: DEFAULT_ANNOTATION_COLORS[0],
     shapeKind: "rect",
+    spotlightShape: "rect",
     numberStyle: "numeric",
     selectedEmoji: QUICK_EMOJIS[0],
     recentEmojis: [...QUICK_EMOJIS],
@@ -241,10 +242,41 @@ function drawHighlighter(cx: CanvasRenderingContext2D, a: Annotation) {
   cx.restore();
 }
 
+interface SpotlightCutout {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  w: number;
+  h: number;
+  shape: "triangle" | "rect" | "circle";
+  lineWidth: number;
+}
+
+function traceSpotlightShape(cx: CanvasRenderingContext2D, r: SpotlightCutout) {
+  if (r.shape === "circle") {
+    const rx = r.w / 2;
+    const ry = r.h / 2;
+    const centerX = r.x1 + rx;
+    const centerY = r.y1 + ry;
+    cx.moveTo(centerX + rx, centerY);
+    cx.ellipse(centerX, centerY, rx, ry, 0, 0, Math.PI * 2);
+  } else if (r.shape === "triangle") {
+    cx.moveTo(r.x1 + r.w / 2, r.y1);
+    cx.lineTo(r.x2, r.y2);
+    cx.lineTo(r.x1, r.y2);
+    cx.closePath();
+  } else {
+    cx.rect(r.x1, r.y1, r.w, r.h);
+  }
+}
+
 /**
- * Computes the exact dimmed complement of the UNION of all spotlight rectangles
- * via 2D coordinate compression. Overlapping spotlight intersections ALWAYS stay
- * 100% bright and highlighted (solving the even-odd self-cancellation bug).
+ * Computes the exact dimmed complement of the UNION of all spotlight shapes
+ * (rect / circle / triangle) using De Morgan's Law via iterative even-odd clips:
+ *   B \ (S1 ∪ S2 ∪ ... ∪ Sn) = (B \ S1) ∩ (B \ S2) ∩ ... ∩ (B \ Sn)
+ * Overlapping spotlight intersections ALWAYS stay 100% bright with smooth curves,
+ * and outer highlight rims never cross inside bright intersection regions.
  */
 function drawSpotlights(
   cx: CanvasRenderingContext2D,
@@ -253,83 +285,59 @@ function drawSpotlights(
 ) {
   if (spotlights.length === 0 || !bounds || bounds.width <= 0 || bounds.height <= 0) return;
 
-  const cutouts = spotlights
+  const cutouts: SpotlightCutout[] = spotlights
     .map((a) => {
       const x1 = Math.max(0, Math.min(bounds.width, Math.min(a.x1, a.x2)));
       const y1 = Math.max(0, Math.min(bounds.height, Math.min(a.y1, a.y2)));
       const x2 = Math.max(0, Math.min(bounds.width, Math.max(a.x1, a.x2)));
       const y2 = Math.max(0, Math.min(bounds.height, Math.max(a.y1, a.y2)));
-      return { x1, y1, x2, y2, w: x2 - x1, h: y2 - y1, lineWidth: a.lineWidth };
+      return {
+        x1,
+        y1,
+        x2,
+        y2,
+        w: x2 - x1,
+        h: y2 - y1,
+        shape: a.spotlightShape ?? "rect",
+        lineWidth: a.lineWidth,
+      };
     })
     .filter((r) => r.w >= 2 && r.h >= 2);
   if (cutouts.length === 0) return;
 
   const dimAlpha = spotlightDimForWidth(cutouts[cutouts.length - 1].lineWidth);
 
-  const xSet = new Set<number>([0, bounds.width]);
-  const ySet = new Set<number>([0, bounds.height]);
-  for (const r of cutouts) {
-    xSet.add(r.x1);
-    xSet.add(r.x2);
-    ySet.add(r.y1);
-    ySet.add(r.y2);
-  }
-  const xs = Array.from(xSet).sort((a, b) => a - b);
-  const ys = Array.from(ySet).sort((a, b) => a - b);
-
+  // 1. Dim everything outside the union of all spotlight shapes
   cx.save();
-  cx.fillStyle = `rgba(9, 11, 16, ${dimAlpha})`;
-  cx.beginPath();
-  for (let iy = 0; iy < ys.length - 1; iy++) {
-    const cy1 = ys[iy];
-    const cy2 = ys[iy + 1];
-    if (cy2 - cy1 < 0.25) continue;
-    const midY = (cy1 + cy2) / 2;
-    for (let ix = 0; ix < xs.length - 1; ix++) {
-      const cx1 = xs[ix];
-      const cx2 = xs[ix + 1];
-      if (cx2 - cx1 < 0.25) continue;
-      const midX = (cx1 + cx2) / 2;
-      let covered = false;
-      for (const r of cutouts) {
-        if (midX >= r.x1 && midX <= r.x2 && midY >= r.y1 && midY <= r.y2) {
-          covered = true;
-          break;
-        }
-      }
-      if (!covered) {
-        cx.rect(cx1, cy1, cx2 - cx1, cy2 - cy1);
-      }
-    }
+  for (const r of cutouts) {
+    cx.beginPath();
+    cx.rect(0, 0, bounds.width, bounds.height);
+    traceSpotlightShape(cx, r);
+    cx.clip("evenodd");
   }
-  cx.fill();
+  cx.fillStyle = `rgba(9, 11, 16, ${dimAlpha})`;
+  cx.fillRect(0, 0, bounds.width, bounds.height);
+  cx.restore();
 
-  // Subtle highlight border only along outer edges of the spotlight union
+  // 2. Subtle white highlight rim strictly along the outer union boundary
+  cx.save();
   cx.strokeStyle = "rgba(255, 255, 255, 0.56)";
   cx.lineWidth = 1.25;
-  cx.beginPath();
-  for (let iy = 0; iy < ys.length - 1; iy++) {
-    const cy1 = ys[iy];
-    const cy2 = ys[iy + 1];
-    const midY = (cy1 + cy2) / 2;
-    for (let ix = 0; ix < xs.length - 1; ix++) {
-      const cx1 = xs[ix];
-      const cx2 = xs[ix + 1];
-      const midX = (cx1 + cx2) / 2;
-      const inCell = cutouts.some((r) => midX >= r.x1 && midX <= r.x2 && midY >= r.y1 && midY <= r.y2);
-      if (!inCell) continue;
-      // Check 4 neighbors: draw edge where neighbor is dimmed
-      const upLit = iy > 0 && cutouts.some((r) => midX >= r.x1 && midX <= r.x2 && (ys[iy - 1] + cy1) / 2 >= r.y1 && (ys[iy - 1] + cy1) / 2 <= r.y2);
-      const dnLit = iy + 2 < ys.length && cutouts.some((r) => midX >= r.x1 && midX <= r.x2 && (cy2 + ys[iy + 2]) / 2 >= r.y1 && (cy2 + ys[iy + 2]) / 2 <= r.y2);
-      const ltLit = ix > 0 && cutouts.some((r) => (xs[ix - 1] + cx1) / 2 >= r.x1 && (xs[ix - 1] + cx1) / 2 <= r.x2 && midY >= r.y1 && midY <= r.y2);
-      const rtLit = ix + 2 < xs.length && cutouts.some((r) => (cx2 + xs[ix + 2]) / 2 >= r.x1 && (cx2 + xs[ix + 2]) / 2 <= r.x2 && midY >= r.y1 && midY <= r.y2);
-      if (!upLit && cy1 > 0) { cx.moveTo(cx1, cy1); cx.lineTo(cx2, cy1); }
-      if (!dnLit && cy2 < bounds.height) { cx.moveTo(cx1, cy2); cx.lineTo(cx2, cy2); }
-      if (!ltLit && cx1 > 0) { cx.moveTo(cx1, cy1); cx.lineTo(cx1, cy2); }
-      if (!rtLit && cx2 < bounds.width) { cx.moveTo(cx2, cy1); cx.lineTo(cx2, cy2); }
+  cx.lineJoin = "round";
+  for (let i = 0; i < cutouts.length; i++) {
+    cx.save();
+    for (let j = 0; j < cutouts.length; j++) {
+      if (i === j) continue;
+      cx.beginPath();
+      cx.rect(0, 0, bounds.width, bounds.height);
+      traceSpotlightShape(cx, cutouts[j]);
+      cx.clip("evenodd");
     }
+    cx.beginPath();
+    traceSpotlightShape(cx, cutouts[i]);
+    cx.stroke();
+    cx.restore();
   }
-  cx.stroke();
   cx.restore();
 }
 
@@ -538,10 +546,50 @@ export function hitTestAnnotation(annotations: Annotation[], px: number, py: num
         break;
       }
       case "text":
-      case "mosaic":
-      case "spotlight": {
+      case "mosaic": {
         const b = getAnnotationBounds(a);
         if (px >= b.x - 4 && px <= b.x + b.width + 4 && py >= b.y - 4 && py <= b.y + b.height + 4) {
+          return a.id;
+        }
+        break;
+      }
+      case "spotlight": {
+        const b = getAnnotationBounds(a);
+        const shape = a.spotlightShape ?? "rect";
+        if (shape === "circle") {
+          const cx = b.x + b.width / 2;
+          const cy = b.y + b.height / 2;
+          const rx = Math.max(4, b.width / 2) + 4;
+          const ry = Math.max(4, b.height / 2) + 4;
+          if (Math.hypot((px - cx) / rx, (py - cy) / ry) <= 1) return a.id;
+        } else if (shape === "triangle") {
+          const tx = b.x + b.width / 2;
+          const ty = b.y;
+          const blx = b.x;
+          const bly = b.y + b.height;
+          const brx = b.x + b.width;
+          const bry = b.y + b.height;
+          const cross = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number) =>
+            (cx - bx) * (ay - by) - (ax - bx) * (cy - by);
+          const d1 = cross(px, py, tx, ty, brx, bry);
+          const d2 = cross(px, py, brx, bry, blx, bly);
+          const d3 = cross(px, py, blx, bly, tx, ty);
+          const hasNeg = d1 < 0 || d2 < 0 || d3 < 0;
+          const hasPos = d1 > 0 || d2 > 0 || d3 > 0;
+          const inside = !(hasNeg && hasPos);
+          const nearEdge =
+            Math.min(
+              pointToSegmentDist(px, py, tx, ty, brx, bry),
+              pointToSegmentDist(px, py, brx, bry, blx, bly),
+              pointToSegmentDist(px, py, blx, bly, tx, ty),
+            ) <= 6;
+          if (inside || nearEdge) return a.id;
+        } else if (
+          px >= b.x - 4 &&
+          px <= b.x + b.width + 4 &&
+          py >= b.y - 4 &&
+          py <= b.y + b.height + 4
+        ) {
           return a.id;
         }
         break;

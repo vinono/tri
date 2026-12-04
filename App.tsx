@@ -19,6 +19,7 @@ import {
   Window,
   type WindowRef,
 } from "nsh/desktop";
+import { promptForUpdate, shellInfo } from "nsh/updater";
 import { ScreenCapture } from "vonono-native";
 import trayIcon from "./assets/tray-icon.svg";
 import { ABOUT_WIN_HEIGHT, ABOUT_WIN_WIDTH, AboutWindow } from "./src/AboutWindow";
@@ -515,6 +516,50 @@ function App() {
     }
   };
 
+  const checkingUpdate = signal<boolean>(false);
+  const updateMessage = signal<string | null>(null);
+
+  const currentAppVersion = (): string => {
+    try {
+      const info = shellInfo();
+      if (info?.version) return info.version;
+    } catch {
+      // Fallback outside desktop shell
+    }
+    return "1.1.0";
+  };
+
+  const handleCheckForUpdates = async () => {
+    if (checkingUpdate()) return;
+    checkingUpdate.set(true);
+    updateMessage.set(null);
+    const t = strings();
+    const ver = currentAppVersion();
+    try {
+      // Scheme 3A: NSH native Sparkle-style update prompt handles all dialogs
+      // (update available, progress, restart, up-to-date, or dev notice) directly.
+      await promptForUpdate({
+        locale: resolvedLang() === "zh" ? "zh-CN" : "en",
+        quiet: false,
+      });
+      let hasPackagedShell = false;
+      try {
+        hasPackagedShell = Boolean(shellInfo()?.version);
+      } catch {
+        hasPackagedShell = false;
+      }
+      if (hasPackagedShell) {
+        updateMessage.set(t.aboutUpToDateHint(ver));
+      }
+    } catch (err) {
+      const msg = `检查更新失败: ${String(err)}`;
+      updateMessage.set(msg);
+      lastAction.set({ kind: "error", message: msg });
+    } finally {
+      checkingUpdate.set(false);
+    }
+  };
+
   const openAboutWindow = () => {
     if (aboutWinRef) {
       try {
@@ -527,9 +572,12 @@ function App() {
     aboutWinRef = Window.open(
       () => (
         <AboutWindow
-          version="1.0.0"
+          version={currentAppVersion()}
           palette={palette}
           strings={strings}
+          checkingUpdate={checkingUpdate}
+          updateMessage={updateMessage}
+          onCheckUpdates={() => void handleCheckForUpdates()}
           onClose={() => {
             aboutWinRef?.close();
             aboutWinRef = null;
@@ -1454,10 +1502,16 @@ function App() {
   };
 
   let historyPreviewWinRef: WindowRef | null = null;
+  let lastPreviewX: number | null = null;
+  let lastPreviewY: number | null = null;
+  let cachedHistScreen = { x: 0, y: 0, w: 1440, h: 900 };
+  let cachedHistOrigin: { x: number; y: number } | null = null;
   const hoveredHistoryItem = signal<CaptureHistoryItem | null>(null);
 
   const closeHistoryPreviewWindow = () => {
     hoveredHistoryItem.set(null);
+    lastPreviewX = null;
+    lastPreviewY = null;
     const pwin = historyPreviewWinRef;
     historyPreviewWinRef = null;
     if (pwin) {
@@ -1469,53 +1523,66 @@ function App() {
     }
   };
 
-  const syncHistoryPreviewWindow = (item: CaptureHistoryItem | null) => {
-    hoveredHistoryItem.set(item);
+  const syncHistoryPreviewWindow = (item: CaptureHistoryItem | null, anchorY?: number) => {
     if (!item || !historyWinRef) {
       closeHistoryPreviewWindow();
       return;
     }
-    const allDisplays = displays();
-    const primary = allDisplays.find((d) => d.primary) ?? allDisplays[0];
-    const screenX = primary?.bounds.origin.x ?? 0;
-    const screenY = primary?.bounds.origin.y ?? 0;
-    const screenW = primary?.bounds.size.width ?? 1440;
-    const screenH = primary?.bounds.size.height ?? 900;
+    // Skip redundant window moves when staying on the same history row
+    if (hoveredHistoryItem()?.id === item.id && historyPreviewWinRef) {
+      return;
+    }
+    hoveredHistoryItem.set(item);
 
-    let histX = Math.round(screenX + (screenW - HISTORY_WIN_WIDTH) / 2);
-    let histY = Math.round(screenY + (screenH - HISTORY_WIN_HEIGHT) / 2);
-    try {
-      const st = historyWinRef.state();
-      if (st?.placement?.bounds) {
-        histX = Math.round(st.placement.bounds.origin.x);
-        histY = Math.round(st.placement.bounds.origin.y);
+    const { x: screenX, y: screenY, w: screenW, h: screenH } = cachedHistScreen;
+    let histX = cachedHistOrigin?.x ?? Math.round(screenX + (screenW - HISTORY_WIN_WIDTH) / 2);
+    let histY = cachedHistOrigin?.y ?? Math.round(screenY + (screenH - HISTORY_WIN_HEIGHT) / 2);
+    if (!cachedHistOrigin) {
+      try {
+        const st = historyWinRef.state();
+        if (st?.placement?.bounds) {
+          histX = Math.round(st.placement.bounds.origin.x);
+          histY = Math.round(st.placement.bounds.origin.y);
+          cachedHistOrigin = { x: histX, y: histY };
+        }
+      } catch {
+        // use centered fallback
       }
-    } catch {
-      // use centered fallback
     }
 
-    // Place preview cleanly to the LEFT of the history drawer so it never obstructs scrolling
+    // Place preview cleanly to the LEFT of the history drawer, aligned on the
+    // hovered row's horizontal line (repositioned once per row change for zero stutter).
     let px = histX - HISTORY_PREVIEW_WIN_WIDTH + 6;
     if (px < screenX + 6) {
       px = Math.min(screenX + screenW - HISTORY_PREVIEW_WIN_WIDTH - 6, histX + HISTORY_WIN_WIDTH - 6);
     }
+    const targetCenterY =
+      typeof anchorY === "number" && Number.isFinite(anchorY)
+        ? histY + anchorY
+        : histY + HISTORY_WIN_HEIGHT / 2;
     const py = Math.max(
       screenY + 8,
       Math.min(
-        Math.round(histY + (HISTORY_WIN_HEIGHT - HISTORY_PREVIEW_WIN_HEIGHT) / 2),
+        Math.round(targetCenterY - HISTORY_PREVIEW_WIN_HEIGHT / 2),
         screenY + screenH - HISTORY_PREVIEW_WIN_HEIGHT - 8,
       ),
     );
 
     if (historyPreviewWinRef) {
       try {
-        historyPreviewWinRef.setBounds({ origin: { x: px, y: py } });
+        if (lastPreviewX !== px || lastPreviewY === null || Math.abs(py - lastPreviewY) >= 4) {
+          lastPreviewX = px;
+          lastPreviewY = py;
+          historyPreviewWinRef.setBounds({ origin: { x: px, y: py } });
+        }
         return;
       } catch {
         historyPreviewWinRef = null;
       }
     }
 
+    lastPreviewX = px;
+    lastPreviewY = py;
     historyPreviewWinRef = Window.open(
       () => (
         <HistoryPreviewWindow
@@ -1558,6 +1625,15 @@ function App() {
 
   const openHistoryWindow = () => {
     refreshHistory();
+    const allDisplays = displays();
+    const primary = allDisplays.find((d) => d.primary) ?? allDisplays[0];
+    cachedHistScreen = {
+      x: primary?.bounds.origin.x ?? 0,
+      y: primary?.bounds.origin.y ?? 0,
+      w: primary?.bounds.size.width ?? 1440,
+      h: primary?.bounds.size.height ?? 900,
+    };
+    cachedHistOrigin = null;
     if (historyWinRef) {
       try {
         historyWinRef.focus();
@@ -1609,9 +1685,18 @@ function App() {
       },
     );
     historyWinRef = win;
+    win.on("boundsChange", (ev) => {
+      if (historyWinRef === win && ev?.bounds?.origin) {
+        cachedHistOrigin = {
+          x: Math.round(ev.bounds.origin.x),
+          y: Math.round(ev.bounds.origin.y),
+        };
+      }
+    });
     win.on("close", () => {
       if (historyWinRef === win) {
         historyWinRef = null;
+        cachedHistOrigin = null;
         closeHistoryPreviewWindow();
       }
     });
@@ -1640,7 +1725,10 @@ function App() {
     }
   };
 
-  const startCapture = (initialAction: "capture" | "gif" = "capture", hidePrefs = false) => {
+  const startCapture = (
+    initialAction: "capture" | "fullscreen" | "gif" = "capture",
+    hidePrefs = false,
+  ) => {
     if (capturePending) return;
     if (captureWinRef || captureSession()) {
       closeCapture(false);
@@ -1793,6 +1881,7 @@ function App() {
             label: `${t.trayHistory} (${histHkLabel})`,
             onSelect: () => openHistoryWindow(),
           },
+          { type: "separator" },
           {
             label: t.trayPrefs,
             onSelect: () => {
@@ -1807,10 +1896,16 @@ function App() {
               onSelect: () => setThemeStyle(opt.value),
             })),
           },
+          { type: "separator" },
+          {
+            label: t.trayCheckUpdates,
+            onSelect: () => void handleCheckForUpdates(),
+          },
           {
             label: t.trayAbout,
             onSelect: () => openAboutWindow(),
           },
+          { type: "separator" },
           {
             label: t.trayQuit,
             role: "quit",
@@ -1881,7 +1976,7 @@ function App() {
       onOpenChange={(e) => {
         if (!e.open) prefsOpen.set(false);
       }}
-      defaultSize={{ width: 560, height: 540 }}
+      defaultSize={{ width: 560, height: 496 }}
       defaultPosition="center"
       resizable={true}
     >
@@ -1907,8 +2002,6 @@ function App() {
         onToggleDoubleClickCopy={toggleDoubleClickCopy}
         onToggleToolbarItem={toggleToolbarItem}
         onSelectAllToolbarItems={selectAllToolbarItems}
-        onStartCapture={() => startCapture("capture", true)}
-        onStartQuickRecord={() => startCapture("gif", true)}
         onOpenSaveDir={() => {
           ScreenCapture.openDirectory(settings().saveDir);
         }}

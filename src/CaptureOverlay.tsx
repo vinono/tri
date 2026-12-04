@@ -65,7 +65,7 @@ export interface CaptureOverlayProps {
   session: () => CaptureSession;
   palette: () => ThemePalette;
   doubleClickCopy: () => boolean;
-  initialAction?: "capture" | "gif";
+  initialAction?: "capture" | "fullscreen" | "gif";
   enabledToolbarItems?: () => ToolbarToggleKey[];
   /** Restored capture preferences (cornerRadius, toolSizes, annotColor, mosaicMode, etc.). */
   initialPrefs?: () => CapturePreferences;
@@ -202,11 +202,17 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
       ? props.customColors()
       : ANNOTATION_COLORS;
 
-  const mode = signal<CaptureMode>("hover");
+  const initSession = props.session();
+  const startFullscreen = props.initialAction === "fullscreen";
+  const mode = signal<CaptureMode>(startFullscreen ? "selected" : "hover");
   const hoveredWin = signal<WindowBound | null>(null);
   const dragRect = signal<Rect | null>(null);
-  const selectedRect = signal<Rect | null>(null);
-  const selectionLabel = signal<string>(t().freeSelection);
+  const selectedRect = signal<Rect | null>(
+    startFullscreen
+      ? { x: 0, y: 0, width: initSession.screenWidth, height: initSession.screenHeight }
+      : null,
+  );
+  const selectionLabel = signal<string>(startFullscreen ? t().fullScreen : t().freeSelection);
   const busy = signal<boolean>(false);
   // Zero-flicker reveal: keep transparent until frozen desktop PNG finishes decoding its first frame
   const imageReady = signal<boolean>(!props.session().imageUrl.startsWith("file://"));
@@ -220,6 +226,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
   const selectedAnnotId = signal<number | null>(null);
   const activeTool = signal<AnnotationTool | null>(null);
   const shapeKind = signal<ShapeKind>(initPrefs.shapeKind ?? "rect");
+  const spotlightShape = signal<ShapeKind>(initPrefs.spotlightShape ?? "rect");
   const numberStyle = signal<NumberSequenceStyle>(initPrefs.numberStyle ?? "numeric");
   const numberMenuOpen = signal<boolean>(false);
   const selectedEmoji = signal<string>(initPrefs.selectedEmoji || "👍");
@@ -1058,6 +1065,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
       points: tool === "highlighter" ? [{ x, y }] : undefined,
       mosaicMode: tool === "mosaic" ? mosaicMode() : undefined,
       mosaicRadius: tool === "mosaic" ? mosaicRadius() : undefined,
+      spotlightShape: tool === "spotlight" ? spotlightShape() : undefined,
     });
   };
 
@@ -1239,6 +1247,12 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
     activeTool.set(kind);
   };
 
+  const selectSpotlightShape = (kind: ShapeKind) => {
+    spotlightShape.set(kind);
+    emitPrefs({ spotlightShape: kind });
+    selectedAnnotId.set(null);
+  };
+
   // --- Selection gestures (pointer mode also selects & moves any existing annotation!) ---
 
   const beginPointerDrag = (px: number, py: number) => {
@@ -1416,7 +1430,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
       return;
     }
 
-    const targetWin = hitTestWindow(s.windows, px, py) ?? hw;
+    const targetWin = hitTestWindow(s.windows, px, py) ?? hw ?? fullscreenWindowOf(s);
     if (targetWin) {
       const finalRect = clampRect(targetWin, s.screenWidth, s.screenHeight);
       dragRect.set(null);
@@ -1442,6 +1456,33 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
     }
 
     resetToHover();
+  };
+
+  const fullscreenWindowOf = (s: CaptureSession): WindowBound => ({
+    id: -1,
+    owner: t().fullScreen,
+    title: t().fullScreen,
+    x: 0,
+    y: 0,
+    width: s.screenWidth,
+    height: s.screenHeight,
+  });
+
+  const selectFullScreen = () => {
+    const s = props.session();
+    const fullRect: Rect = { x: 0, y: 0, width: s.screenWidth, height: s.screenHeight };
+    dragRect.set(null);
+    if (props.initialAction === "gif" && props.onGifRecord) {
+      void props.onGifRecord(fullRect);
+      return;
+    }
+    selectedRect.set(fullRect);
+    selectionLabel.set(t().fullScreen);
+    clearAnnotations();
+    mode.set("selected");
+    lastClickAt = 0;
+    lastClickPos = null;
+    console.log("[Vonono] fullscreen selection confirmed:", fullRect.width, fullRect.height);
   };
 
   // Pointer & mouse event handlers
@@ -1548,7 +1589,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
     }
 
     if (mode() === "hover") {
-      hoveredWin.set(hitTestWindow(s.windows, px, py));
+      hoveredWin.set(hitTestWindow(s.windows, px, py) ?? fullscreenWindowOf(s));
     }
   };
 
@@ -1592,7 +1633,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
     }
     if (mode() === "hover") {
       const s = props.session();
-      const targetWin = hitTestWindow(s.windows, px, py) ?? hoveredWin();
+      const targetWin = hitTestWindow(s.windows, px, py) ?? hoveredWin() ?? fullscreenWindowOf(s);
       if (targetWin) {
         const finalRect = clampRect(targetWin, s.screenWidth, s.screenHeight);
         if (props.initialAction === "gif" && props.onGifRecord) {
@@ -1633,6 +1674,12 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
       },
       enter: () => {
         if (mode() === "selected" && !textDraft()) void triggerCopy();
+      },
+      f: () => {
+        if (!textDraft()) selectFullScreen();
+      },
+      "mod+a": () => {
+        if (!textDraft()) selectFullScreen();
       },
       s: () => {
         if (mode() === "selected" && !textDraft() && hasToolbarKey("save")) void triggerSave();
@@ -2746,6 +2793,8 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
               tool={() => activeTool() ?? "rect"}
               shapeKind={shapeKind}
               onChangeShapeKind={selectShapeKind}
+              spotlightShape={spotlightShape}
+              onChangeSpotlightShape={selectSpotlightShape}
               color={annotColor}
               onChangeColor={setAnnotColor}
               colors={paletteColors}

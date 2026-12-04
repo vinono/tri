@@ -13,7 +13,7 @@ export interface HistoryWindowProps {
   onRevealItem: (item: CaptureHistoryItem) => void;
   onDeleteItem: (id: string) => void;
   onClearAll: () => void;
-  onHoverItem?: (item: CaptureHistoryItem | null) => void;
+  onHoverItem?: (item: CaptureHistoryItem | null, anchorY?: number) => void;
   onClose: () => void;
 }
 
@@ -67,6 +67,11 @@ export function HistoryPreviewWindow(props: {
 }) {
   const pal = () => props.palette();
   const t = () => (props.strings ? props.strings() : getStrings("zh"));
+  const cur = () => props.item();
+  const box = () => {
+    const it = cur();
+    return it ? previewBoxFor(it.width, it.height) : { width: 84, height: 54 };
+  };
 
   return (
     <View
@@ -80,90 +85,84 @@ export function HistoryPreviewWindow(props: {
         pointerEvents: "none",
       }}
     >
-      <If when={props.item() !== null}>
-        {() => {
-          const it = props.item()!;
-          const box = previewBoxFor(it.width, it.height);
-          return (
-            <View
-              testID={`history-preview-${it.id}`}
+      <If when={cur() !== null}>
+        <View
+          testID={cur() ? `history-preview-${cur()!.id}` : "history-preview-empty"}
+          style={{
+            width: HISTORY_PREVIEW_CARD_W,
+            padding: 10,
+            borderRadius: 12,
+            backgroundColor: pal().surfaceDock,
+            borderWidth: 1,
+            borderColor: pal().borderStrong,
+            boxShadow: "0 12px 30px rgba(0, 0, 0, 0.36)",
+            gap: 8,
+            alignItems: "center",
+          }}
+        >
+          <View
+            style={{
+              width: box().width,
+              height: box().height,
+              borderRadius: 7,
+              overflow: "hidden",
+              backgroundColor: pal().surfaceSubtle,
+              borderWidth: 1,
+              borderColor: pal().borderHairline,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Image
+              src={cur()?.thumbUrl ?? cur()?.fileUrl ?? ""}
+              fadeDuration={0}
               style={{
-                width: HISTORY_PREVIEW_CARD_W,
-                padding: 10,
-                borderRadius: 12,
-                backgroundColor: pal().surfaceDock,
-                borderWidth: 1,
-                borderColor: pal().borderStrong,
-                boxShadow: "0 12px 30px rgba(0, 0, 0, 0.36)",
-                gap: 8,
-                alignItems: "center",
+                width: box().width,
+                height: box().height,
+                objectFit: "contain",
               }}
-            >
+            />
+          </View>
+          <View
+            style={{
+              width: "100%",
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 8,
+            }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               <View
                 style={{
-                  width: box.width,
-                  height: box.height,
-                  borderRadius: 7,
-                  overflow: "hidden",
-                  backgroundColor: pal().surfaceSubtle,
+                  paddingHorizontal: 5,
+                  paddingVertical: 1,
+                  borderRadius: 4,
+                  backgroundColor: pal().accentSoft,
                   borderWidth: 1,
-                  borderColor: pal().borderHairline,
-                  alignItems: "center",
-                  justifyContent: "center",
+                  borderColor: pal().accentBorder,
                 }}
               >
-                <Image
-                  src={it.fileUrl}
-                  fadeDuration={0}
-                  style={{
-                    width: box.width,
-                    height: box.height,
-                    objectFit: "contain",
-                  }}
-                />
-              </View>
-              <View
-                style={{
-                  width: "100%",
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 8,
-                }}
-              >
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                  <View
-                    style={{
-                      paddingHorizontal: 5,
-                      paddingVertical: 1,
-                      borderRadius: 4,
-                      backgroundColor: pal().accentSoft,
-                      borderWidth: 1,
-                      borderColor: pal().accentBorder,
-                    }}
-                  >
-                    <Text style={{ fontSize: 9.5, fontWeight: "700", color: pal().accent }}>
-                      {kindBadgeLabel(it.kind, t())}
-                    </Text>
-                  </View>
-                  <Text style={{ fontSize: 11.5, fontWeight: "600", color: pal().inkPrimary }}>
-                    {it.label}
-                  </Text>
-                </View>
-                <Text
-                  style={{
-                    fontFamily: FONT_MONO,
-                    fontSize: 10.5,
-                    color: pal().inkSecondary,
-                    fontVariant: ["tabular-nums"],
-                  }}
-                >
-                  {`${it.width} × ${it.height}`}
+                <Text style={{ fontSize: 9.5, fontWeight: "700", color: pal().accent }}>
+                  {cur() ? kindBadgeLabel(cur()!.kind, t()) : ""}
                 </Text>
               </View>
+              <Text style={{ fontSize: 11.5, fontWeight: "600", color: pal().inkPrimary }}>
+                {cur()?.label ?? ""}
+              </Text>
             </View>
-          );
-        }}
+            <Text
+              style={{
+                fontFamily: FONT_MONO,
+                fontSize: 10.5,
+                color: pal().inkSecondary,
+                fontVariant: ["tabular-nums"],
+              }}
+            >
+              {cur() ? `${cur()!.width} × ${cur()!.height}` : ""}
+            </Text>
+          </View>
+        </View>
       </If>
     </View>
   );
@@ -318,7 +317,7 @@ export function HistoryWindow(props: HistoryWindowProps) {
               {props.items().map((item) => (
                 <View
                   testID={`history-item-${item.id}`}
-                  onMouseEnter={() => props.onHoverItem?.(item)}
+                  onMouseEnter={(e) => props.onHoverItem?.(item, e.pagePosition.y)}
                   hoverStyle={{
                     backgroundColor: pal().surfaceHover,
                     borderColor: pal().borderStrong,
@@ -358,7 +357,7 @@ export function HistoryWindow(props: HistoryWindowProps) {
                       }}
                     >
                       <Image
-                        src={item.fileUrl}
+                        src={item.thumbUrl ?? item.fileUrl}
                         fadeDuration={0}
                         style={{
                           width: 74,

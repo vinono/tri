@@ -2,7 +2,9 @@ import { expect, open, test } from "nsh/test";
 
 test("renders TRI tabbed preferences, switches zh/en language, orthogonal colorMode x themeStyle (Classic + Dracula), and customizes 5 annotation colors", async () => {
   const app = await open("./App.tsx");
-  expect(app.texts()).toContain("TRI");
+  expect(app.shows("id:prefs-tab-general")).toBe(true);
+  expect(app.shows("id:prefs-tab-appearance")).toBe(true);
+  expect(app.shows("id:prefs-tab-toolbar")).toBe(true);
 
   // Switch explicitly to Chinese and verify 3 clean tabs (History moved out to ⌘⇧H floating drawer)
   await app.press("id:lang-opt-zh");
@@ -63,7 +65,8 @@ test("records custom capture and quick-record hotkeys on click with platform-awa
   // On Linux, mod+shift+a formats cleanly as Ctrl+Shift+A (only macOS uses ⌘)
   const app = await open("./App.tsx", { platform: "linux" });
   await app.press("id:lang-opt-zh");
-  expect(app.shows("id:quick-record-btn")).toBe(true);
+  expect(app.shows("id:quick-record-btn")).toBe(false);
+  expect(app.shows("id:start-capture-btn")).toBe(false);
   expect(app.texts()).toContain("Ctrl+Shift+A");
 
   // Click capture hotkey -> enters live key-recording mode, then records Ctrl+Shift+K

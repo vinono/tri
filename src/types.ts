@@ -88,6 +88,7 @@ export interface CapturePreferences {
   toolSizes: Record<AnnotationTool, number>;
   annotColor: string;
   shapeKind: ShapeKind;
+  spotlightShape?: ShapeKind;
   numberStyle: NumberSequenceStyle;
   selectedEmoji: string;
   recentEmojis: string[];
@@ -195,6 +196,8 @@ export interface Annotation {
   mosaicMode?: MosaicMode;
   /** Optional rounded corner radius (in points) for mosaic / blur regions. */
   mosaicRadius?: number;
+  /** Cutout shape for the spotlight highlight tool (rect / circle / triangle). */
+  spotlightShape?: ShapeKind;
 }
 
 /** Mosaic / blur region passed to the native crop, in points relative to the selection. */
@@ -215,6 +218,8 @@ export interface CaptureHistoryItem {
   kind: CaptureHistoryKind;
   filePath: string;
   fileUrl: string;
+  /** Lightweight <=420px static thumbnail URL for smooth list scrolling & hover preview. */
+  thumbUrl?: string;
   width: number;
   height: number;
   createdAt: number;

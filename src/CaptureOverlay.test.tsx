@@ -220,14 +220,20 @@ test("highlighter supports horizontal strokes and spotlight hides colors while e
   expect(app.shows("id:annot-color-0")).toBe(true);
   await app.drag("id:capture-canvas", { x: 140, y: 0 });
 
-  // Switch to spotlight: hides irrelevant color swatches, keeps unified dim strength slider
+  // Switch to spotlight: hides irrelevant color swatches, shows △/□/○ shape selector + dim strength slider
   await app.press("id:tool-spotlight");
   expect(app.shows("id:annot-color-0")).toBe(false);
   expect(app.shows("id:annot-size-slider")).toBe(true);
+  expect(app.shows("id:spotlight-shape-triangle")).toBe(true);
+  expect(app.shows("id:spotlight-shape-rect")).toBe(true);
+  expect(app.shows("id:spotlight-shape-circle")).toBe(true);
+  await app.press("id:spotlight-shape-circle");
   await app.drag("id:capture-canvas", { x: 120, y: 90 });
+  await app.press("id:spotlight-shape-triangle");
+  await app.drag("id:capture-canvas", { x: 90, y: 80 });
 
   await app.press("id:capture-copy");
-  expect(app.texts()).toContain("copied:350,220,520x400:annot=2:highlighter,spotlight");
+  expect(app.texts()).toContain("copied:350,220,520x400:annot=3:highlighter,spotlight,spotlight");
 });
 
 test("corner radius handles appear near selection corners and drag to round directly without backdrop", async () => {
@@ -405,4 +411,29 @@ test("sub-bar omits Chinese width label and px unit, and inline number dropdown 
   await app.press("id:emoji-cat-objects");
   await app.press("id:emoji-grid-item-0");
   expect(app.shows("id:emoji-picker-panel")).toBe(false);
+});
+
+test("fullscreen capture snaps on empty desktop click and F / Cmd+A shortcuts", async () => {
+  const app = await open("./CaptureOverlayFixture.tsx", {
+    width: 1200,
+    height: 800,
+    platform: "macos",
+  });
+
+  // Clicking empty desktop outside all windows snaps directly to Full Screen (0,0 1200x800)
+  await app.press("id:capture-canvas", { position: { x: 20, y: 20 } });
+  expect(app.shows("id:capture-toolbar")).toBe(true);
+  await app.press("id:capture-copy");
+  expect(app.texts()).toContain("copied:0,0,1200x800:annot=0:");
+
+  // Pressing F also snaps immediately to Full Screen even after selecting a window
+  const app2 = await open("./CaptureOverlayFixture.tsx", {
+    width: 1200,
+    height: 800,
+    platform: "macos",
+  });
+  await app2.press("id:capture-canvas", { position: { x: 500, y: 350 } });
+  await app2.keyboard.press("f");
+  await app2.press("id:capture-copy");
+  expect(app2.texts()).toContain("copied:0,0,1200x800:annot=0:");
 });
