@@ -613,6 +613,10 @@ impl ScreenCapture {
     }
 
     pub fn list_history() -> String { to_json(&history::list_history()) }
+    /// Searches local capture history across OCR text, label, and kind.
+    pub fn search_history(query: String) -> String { to_json(&history::search_history(&query)) }
+    /// Updates cached offline OCR text for a local history item.
+    pub fn update_history_ocr(id: String, text: String) -> bool { history::update_history_ocr(&id, &text) }
     pub fn record_history_data_url(kind: String, data_url: String, width: i32, height: i32, label: String) -> String {
         to_json(&history::record_history_data_url(&kind, &data_url, width.max(1) as u32, height.max(1) as u32, &label))
     }

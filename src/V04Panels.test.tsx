@@ -153,3 +153,33 @@ test("formatHotkeyLabel formats PrintScreen and platform modifiers consistently"
   expect(formatHotkeyLabel("mod+shift+a", "windows")).toBe("Ctrl+Shift+A");
   expect(formatHotkeyLabel("mod+shift+a", "macos")).toBe("⌘ ⇧ A");
 });
+
+test("HistoryWindow filters items live by offline OCR text, copies OCR text, and PinWindow toggles click-through", async () => {
+  const app = await open("./V04PanelsFixture.tsx", {
+    width: 1100,
+    height: 980,
+    platform: "macos",
+  });
+
+  // Search by OCR text inside h-1 ("econnrefused") -> h-1 stays visible, h-2 filtered out
+  expect(app.shows("id:history-search-input")).toBe(true);
+  expect(app.shows("id:history-ocr-snippet-h-1")).toBe(true);
+  await app.type("id:history-search-input", "econnrefused");
+  expect(app.shows("id:history-item-h-1")).toBe(true);
+  expect(app.shows("id:history-item-h-2")).toBe(false);
+  expect(app.texts()).toContain("1 / 2");
+
+  // Copy OCR text directly from matched item
+  await app.press("id:history-copy-ocr-h-1");
+  expect(app.texts()).toContain("history:ocr:h-1");
+
+  // Clear search restores both items
+  await app.press("id:history-search-clear");
+  expect(app.shows("id:history-item-h-2")).toBe(true);
+
+  // PinWindow hover HUD toggles click-through mode and shows PASS/穿透 badge
+  await app.hover("id:pin-root");
+  await app.press("id:pin-clickthrough");
+  expect(app.texts()).toContain("pin:passthrough:on");
+  expect(app.shows("id:pin-passthrough-badge")).toBe(true);
+});

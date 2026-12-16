@@ -1,4 +1,5 @@
-import { effect, Image, keymap, linkedSignal, Scroll, Text, View } from "nsh";
+import { computed, effect, Image, keymap, linkedSignal, Scroll, signal, Text, View } from "nsh";
+import { Input } from "nsh/base";
 import { getStrings, type Strings } from "./i18n";
 import { AppIcon, type IconName } from "./icons";
 import { FONT_MONO, type ThemePalette } from "./theme";
@@ -9,6 +10,7 @@ export interface HistoryWindowProps {
   palette: () => ThemePalette;
   strings?: () => Strings;
   onCopyItem: (item: CaptureHistoryItem) => void | Promise<void>;
+  onCopyOcrItem?: (item: CaptureHistoryItem) => void | Promise<void>;
   onPinItem: (item: CaptureHistoryItem) => void | Promise<void>;
   onRevealItem: (item: CaptureHistoryItem) => void;
   onDeleteItem: (id: string) => void;
@@ -141,10 +143,42 @@ export function HistoryPreviewWindow(props: {
   );
 }
 
+function filterHistoryItems(items: CaptureHistoryItem[], query: string): CaptureHistoryItem[] {
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return items;
+  return items.filter((it) => {
+    const label = it.label.toLowerCase();
+    const kind = it.kind.toLowerCase();
+    const ocr = (it.ocrText ?? "").toLowerCase();
+    return tokens.every((tok) => ocr.includes(tok) || label.includes(tok) || kind.includes(tok));
+  });
+}
+
+function ocrExcerpt(text: string | undefined, query: string): string | null {
+  if (!text) return null;
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return null;
+  const firstTok = query.trim().toLowerCase().split(/\s+/).filter(Boolean)[0];
+  if (firstTok) {
+    const idx = clean.toLowerCase().indexOf(firstTok);
+    if (idx >= 0) {
+      const start = Math.max(0, idx - 12);
+      const end = Math.min(clean.length, start + 52);
+      return `${start > 0 ? "…" : ""}${clean.slice(start, end)}${end < clean.length ? "…" : ""}`;
+    }
+  }
+  return clean.length > 48 ? `${clean.slice(0, 48)}…` : clean;
+}
+
 export function HistoryWindow(props: HistoryWindowProps) {
   const pal = () => props.palette();
   const t = () => (props.strings ? props.strings() : getStrings("zh"));
-  keymap.bind("escape", () => props.onClose(), { when: "always" });
+  const searchQuery = signal<string>("");
+  const filteredItems = computed(() => filterHistoryItems(props.items(), searchQuery()));
+  keymap.bind("escape", () => {
+    if (searchQuery().length > 0) searchQuery.set("");
+    else props.onClose();
+  }, { when: "always" });
 
   const iconBtn = (testID: string, label: string, icon: IconName, color: string, onPress: () => void) => (
     <View
@@ -188,8 +222,8 @@ export function HistoryWindow(props: HistoryWindowProps) {
             </View>
             <Text style={{ fontSize: 13, fontWeight: "700", color: pal().inkPrimary }}>{t().historyTitle}</Text>
             <View style={{ paddingHorizontal: 6.5, paddingVertical: 1.5, borderRadius: 99, backgroundColor: pal().surfaceSubtle, borderWidth: 1, borderColor: pal().borderHairline }}>
-              <Text style={{ fontFamily: FONT_MONO, fontSize: 10, fontWeight: "600", color: pal().inkSecondary, fontVariant: ["tabular-nums"] }}>
-                {`${props.items().length} / 20`}
+              <Text testID="history-count-badge" style={{ fontFamily: FONT_MONO, fontSize: 10, fontWeight: "600", color: pal().inkSecondary, fontVariant: ["tabular-nums"] }}>
+                {searchQuery().trim().length > 0 ? `${filteredItems().length} / ${props.items().length}` : `${props.items().length} / 100`}
               </Text>
             </View>
           </View>
@@ -214,9 +248,48 @@ export function HistoryWindow(props: HistoryWindowProps) {
           </View>
         </View>
 
+        <View
+          onMouseEnter={() => props.onHoverItem?.(null)}
+          style={{
+            paddingHorizontal: 10, paddingVertical: 8,
+            borderBottomWidth: 1, borderBottomColor: pal().borderHairline,
+            backgroundColor: pal().surfaceWindow,
+          }}
+        >
+          <View style={{
+            height: 32, paddingHorizontal: 10, borderRadius: 8,
+            backgroundColor: pal().surfaceSubtle, borderWidth: 1, borderColor: pal().borderHairline,
+            flexDirection: "row", alignItems: "center", gap: 7,
+          }}>
+            <AppIcon name="search" size={13.5} color={pal().inkMuted} />
+            <Input
+              testID="history-search-input"
+              value={searchQuery()}
+              placeholder={t().historySearchPlaceholder}
+              onChange={(e) => searchQuery.set(e.value)}
+              style={{
+                flex: 1, height: 24, fontSize: 12, color: pal().inkPrimary,
+                backgroundColor: "transparent", borderWidth: 0, paddingHorizontal: 0,
+              }}
+            />
+            <If when={searchQuery().length > 0}>
+              <View
+                role="button"
+                testID="history-search-clear"
+                accessibilityLabel={t().btnClear}
+                onPress={() => searchQuery.set("")}
+                hoverStyle={{ backgroundColor: pal().surfaceHover }}
+                style={{ width: 20, height: 20, borderRadius: 99, justifyContent: "center", alignItems: "center", cursor: "pointer" }}
+              >
+                <AppIcon name="close" size={11} color={pal().inkSecondary} />
+              </View>
+            </If>
+          </View>
+        </View>
+
         <Scroll onMouseLeave={() => props.onHoverItem?.(null)} style={{ flex: 1, padding: 10 }}>
           <If when={props.items().length === 0}>
-            <View style={{ height: 400, justifyContent: "center", alignItems: "center", paddingHorizontal: 28, gap: 10 }}>
+            <View style={{ height: 350, justifyContent: "center", alignItems: "center", paddingHorizontal: 28, gap: 10 }}>
               <View style={{
                 width: 48, height: 48, borderRadius: 14, backgroundColor: pal().surfaceSubtle,
                 borderWidth: 1, borderColor: pal().borderHairline, justifyContent: "center", alignItems: "center",
@@ -227,9 +300,23 @@ export function HistoryWindow(props: HistoryWindowProps) {
               <Text style={{ fontSize: 11.5, color: pal().inkMuted, textAlign: "center" }}>{t().historyEmptyHint}</Text>
             </View>
           </If>
-          <If when={props.items().length > 0}>
+          <If when={props.items().length > 0 && filteredItems().length === 0}>
+            <View testID="history-search-empty" style={{ height: 350, justifyContent: "center", alignItems: "center", paddingHorizontal: 28, gap: 10 }}>
+              <View style={{
+                width: 44, height: 44, borderRadius: 12, backgroundColor: pal().surfaceSubtle,
+                borderWidth: 1, borderColor: pal().borderHairline, justifyContent: "center", alignItems: "center",
+              }}>
+                <AppIcon name="search" size={20} color={pal().inkMuted} />
+              </View>
+              <Text style={{ fontSize: 13, fontWeight: "600", color: pal().inkSecondary }}>{t().historyNoMatches}</Text>
+              <Text style={{ fontSize: 11.5, color: pal().inkMuted, textAlign: "center" }}>{t().historyNoMatchesHint}</Text>
+            </View>
+          </If>
+          <If when={filteredItems().length > 0}>
             <View style={{ gap: 7 }}>
-              {props.items().map((item) => (
+              {filteredItems().map((item) => {
+                const snippet = ocrExcerpt(item.ocrText, searchQuery());
+                return (
                 <View
                   testID={`history-item-${item.id}`}
                   onMouseEnter={(e) => props.onHoverItem?.(item, e.pagePosition.y)}
@@ -243,17 +330,25 @@ export function HistoryWindow(props: HistoryWindowProps) {
                     <View style={{ width: 74, height: 48, borderRadius: 7, overflow: "hidden", backgroundColor: pal().surfaceTitlebar, borderWidth: 1, borderColor: pal().borderHairline, justifyContent: "center", alignItems: "center" }}>
                       <Image src={item.thumbUrl ?? item.fileUrl} fadeDuration={0} style={{ width: 74, height: 48, objectFit: "cover" }} />
                     </View>
-                    <View style={{ flex: 1, gap: 3.5 }}>
+                    <View style={{ flex: 1, gap: 2.5 }}>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                         {kindBadge(item.kind, t(), pal())}
                         <Text style={{ fontSize: 12, fontWeight: "600", color: pal().inkPrimary }}>{item.label}</Text>
                       </View>
+                      <If when={snippet !== null}>
+                        <Text testID={`history-ocr-snippet-${item.id}`} style={{ fontSize: 10.5, color: pal().inkSecondary }}>
+                          {snippet ?? ""}
+                        </Text>
+                      </If>
                       <Text style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: pal().inkMuted, fontVariant: ["tabular-nums"] }}>
                         {`${item.width} × ${item.height} · ${formatRelativeTime(item.createdAt, t())}`}
                       </Text>
                     </View>
                   </View>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+                    <If when={Boolean(item.ocrText && props.onCopyOcrItem)}>
+                      {iconBtn(`history-copy-ocr-${item.id}`, t().historyCopyOcr, "ocr", pal().accent, () => void props.onCopyOcrItem?.(item))}
+                    </If>
                     {iconBtn(`history-copy-${item.id}`, t().toolbarTips.copy, "copy", pal().inkPrimary, () => void props.onCopyItem(item))}
                     <If when={item.kind !== "gif"}>
                       {iconBtn(`history-pin-${item.id}`, t().toolbarLabels.pin, "pin", pal().inkPrimary, () => void props.onPinItem(item))}
@@ -262,7 +357,8 @@ export function HistoryWindow(props: HistoryWindowProps) {
                     {iconBtn(`history-delete-${item.id}`, "Delete", "trash", pal().inkMuted, () => props.onDeleteItem(item.id))}
                   </View>
                 </View>
-              ))}
+                );
+              })}
             </View>
           </If>
         </Scroll>

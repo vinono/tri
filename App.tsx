@@ -200,6 +200,29 @@ function App() {
   let cachedHistScreen = { x: 0, y: 0, w: 1440, h: 900 };
   let cachedHistOrigin: { x: number; y: number } | null = null;
   const pinWins = new Map<string, WindowRef>();
+  const pinClickThroughMap = new Map<string, { sig: ReturnType<typeof signal<boolean>>; win: WindowRef }>();
+  const clickThroughPinCount = signal<number>(0);
+
+  const syncClickThroughCount = () => {
+    let n = 0;
+    for (const entry of pinClickThroughMap.values()) {
+      if (entry.sig()) n += 1;
+    }
+    clickThroughPinCount.set(n);
+  };
+
+  const unlockAllClickThroughPins = () => {
+    let unlocked = 0;
+    for (const entry of pinClickThroughMap.values()) {
+      if (entry.sig()) {
+        entry.sig.set(false);
+        try { entry.win.set({ pointerEvents: "auto" }); } catch { /* ignore */ }
+        unlocked += 1;
+      }
+    }
+    syncClickThroughCount();
+    if (unlocked > 0) lastAction.set({ kind: "info", message: strings().msgPinsUnlocked(unlocked) });
+  };
 
   try {
     if (typeof process !== "undefined" && process.cacheDir) {
@@ -459,12 +482,22 @@ function App() {
       }
       if (opts.fallbackDataUrl) await Clipboard.writeImage(opts.fallbackDataUrl);
     };
+    const clickThrough = signal<boolean>(false);
     let pinWin: WindowRef | null = null;
+    const toggleClickThrough = () => {
+      const next = !clickThrough();
+      clickThrough.set(next);
+      try { pinWin?.set({ pointerEvents: next ? "none" : "auto" }); } catch { /* ignore */ }
+      syncClickThroughCount();
+      if (next) lastAction.set({ kind: "info", message: strings().msgPinClickThroughOn });
+    };
     pinWin = Window.open(
       () => (
         <PinWindow
           imageSrc={opts.imageSrc} dataUrl={opts.fallbackDataUrl} onCopyImage={copyPinnedImage}
-          width={displayW} height={displayH} cornerRadius={cornerRadius} palette={palette} strings={strings}
+          width={displayW} height={displayH} cornerRadius={cornerRadius}
+          clickThrough={clickThrough} onToggleClickThrough={toggleClickThrough}
+          palette={palette} strings={strings}
           onResize={(w, h) => pinWin?.setBounds({ size: { width: w, height: h } })}
           onClose={() => pinWin?.close()}
         />
@@ -475,8 +508,11 @@ function App() {
       },
     );
     pinWins.set(pinId, pinWin);
+    pinClickThroughMap.set(pinId, { sig: clickThrough, win: pinWin });
     pinWin.on("close", () => {
       pinWins.delete(pinId);
+      pinClickThroughMap.delete(pinId);
+      syncClickThroughCount();
       if (opts.tempFilePath) { try { ScreenCapture.cleanupTempPin(opts.tempFilePath); } catch { /* ignore */ } }
       scheduleTrimMemory(200);
     });
@@ -901,6 +937,14 @@ function App() {
         <HistoryWindow
           items={historyItems} palette={palette} strings={strings} onHoverItem={syncHistoryPreviewWindow}
           onCopyItem={async (item) => { await handleHistoryCopy(item); closeHistoryWindow(); }}
+          onCopyOcrItem={async (item) => {
+            if (!item.ocrText) return;
+            try {
+              await Clipboard.writeText(item.ocrText);
+              lastAction.set({ kind: "copy", message: strings().msgHistoryOcrCopied });
+            } catch { /* ignore */ }
+            closeHistoryWindow();
+          }}
           onPinItem={async (item) => { await handleHistoryPin(item); closeHistoryWindow(); }}
           onRevealItem={(item) => {
             void revealPath(item.filePath).catch(() => { try { ScreenCapture.revealInFinder(item.filePath); } catch { /* ignore */ } });
@@ -1147,9 +1191,9 @@ function App() {
       ]);
     });
 
-    // Right-top ultra-clean Tray Menu (Capture, GIF, History, Settings, Quit — no duplicate About/Update!)
+    // Right-top ultra-clean Tray Menu (Capture, GIF, History, optional Unlock Pins, Settings, Quit)
     effect(() => {
-      const cfg = settings(), t = strings();
+      const cfg = settings(), t = strings(), lockedPins = clickThroughPinCount();
       const hkLabel = formatHotkeyLabel(cfg.hotkey), recLabel = formatHotkeyLabel(cfg.recordHotkey);
       Tray.set({
         icon: trayIcon,
@@ -1158,6 +1202,7 @@ function App() {
           { label: t.trayCapture, shortcut: cfg.hotkey, onSelect: () => startCapture("capture", false) },
           { label: t.trayQuickRecord, shortcut: cfg.recordHotkey, onSelect: () => startCapture("gif", false) },
           { label: t.trayHistory, shortcut: cfg.historyHotkey, onSelect: openHistoryWindow },
+          ...(lockedPins > 0 ? [{ type: "separator" as const }, { label: t.trayUnlockPins(lockedPins), onSelect: unlockAllClickThroughPins }] : []),
           { type: "separator" },
           { label: t.trayPrefs, shortcut: "mod+,", onSelect: () => prefsOpen.set(true) },
           { type: "separator" },

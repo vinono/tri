@@ -6,7 +6,7 @@ export type IconName =
   | "rect" | "circle" | "triangle" | "arrow" | "highlighter" | "spotlight" | "number" | "mosaic"
   | "text" | "emoji" | "rounded" | "backdrop" | "scroll" | "gif" | "ocr" | "qr" | "history"
   | "play" | "stop" | "trash" | "folder" | "undo" | "pin" | "reselect" | "save" | "copy"
-  | "check" | "close" | "plus" | "opacity" | "sliders" | "toolbar" | "info";
+  | "check" | "close" | "plus" | "opacity" | "sliders" | "toolbar" | "info" | "search" | "ghost";
 
 export interface AppIconProps {
   name: IconName;
@@ -174,6 +174,20 @@ const ICON_DEFS: Record<IconName, IconDef> = {
     circles: [[12,12,8.4]],
     lines: [[[12,11.4],[12,16.2]]],
     dots: [[12,7.8,1.25]],
+  },
+  search: {
+    circles: [[10.6,10.6,6.4]],
+    rlines: [[[15.4,15.4],[20.4,20.4]]],
+  },
+  ghost: {
+    sq: true,
+    lines: [
+      [[4.2,9.2],[4.2,4.2],[9.2,4.2]],
+      [[14.8,4.2],[19.8,4.2],[19.8,9.2]],
+      [[19.8,14.8],[19.8,19.8],[14.8,19.8]],
+      [[9.2,19.8],[4.2,19.8],[4.2,14.8]],
+    ],
+    rlines: [[[8.2,8.2],[16.6,16.6]], [[12.6,16.6],[16.6,16.6],[16.6,12.6]]],
   },
 };
 

@@ -11,6 +11,8 @@ export interface PinWindowProps {
   width: number;
   height: number;
   cornerRadius?: number;
+  clickThrough?: () => boolean;
+  onToggleClickThrough?: () => void;
   palette: () => ThemePalette;
   strings?: () => Strings;
   onResize: (width: number, height: number) => void;
@@ -83,6 +85,7 @@ export function PinWindow(props: PinWindowProps) {
     "mod+plus": () => applyScale(scale() * 1.15),
     "mod+-": () => applyScale(scale() / 1.15),
     "mod+0": () => applyScale(1),
+    "mod+shift+t": () => props.onToggleClickThrough?.(),
   }, { when: "always" });
 
   const handleCopyPin = async () => {
@@ -97,6 +100,8 @@ export function PinWindow(props: PinWindowProps) {
 
   const pal = () => props.palette();
   const t = () => (props.strings ? props.strings() : getStrings("zh"));
+  const isPassThrough = () => (props.clickThrough ? props.clickThrough() : false);
+  const effectiveOpacity = () => (isPassThrough() ? Math.min(opacity(), 0.72) : opacity());
   const showFullHud = () => imageWidth() >= 248;
   const showCompactSlider = () => !showFullHud() && imageWidth() >= 156;
 
@@ -125,18 +130,35 @@ export function PinWindow(props: PinWindowProps) {
     >
       <View
         testID="pin-image-area"
-        desktop={{ windowDrag: true }}
-        onPress={(e) => { if (e.clickCount >= 2) props.onClose(); }}
-        style={{ width: imageWidth(), height: imageHeight(), backgroundColor: "transparent", opacity: opacity(), cursor: "grab" }}
+        desktop={{ windowDrag: !isPassThrough() }}
+        onPress={(e) => { if (!isPassThrough() && e.clickCount >= 2) props.onClose(); }}
+        style={{ width: imageWidth(), height: imageHeight(), backgroundColor: "transparent", opacity: effectiveOpacity(), cursor: isPassThrough() ? "default" : "grab" }}
       >
         <Image src={props.imageSrc ?? props.dataUrl ?? ""} fadeDuration={0} style={{ width: imageWidth(), height: imageHeight(), objectFit: "fill", imageRendering: scale() > 1.5 ? "pixelated" : "auto", pointerEvents: "none" }} />
       </View>
 
       <View style={{
         position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: effectiveRadius(),
-        borderWidth: hovered() ? 1.5 : 1, borderColor: hovered() ? pal().pinRing : "rgba(128, 134, 150, 0.24)",
+        borderWidth: isPassThrough() ? 1.5 : hovered() ? 1.5 : 1,
+        borderStyle: isPassThrough() ? "dashed" : "solid",
+        borderColor: isPassThrough() ? pal().accent : hovered() ? pal().pinRing : "rgba(128, 134, 150, 0.24)",
         pointerEvents: "none", transitionProperty: "border-color", transitionDuration: "140ms",
       }} />
+
+      <If when={isPassThrough()}>
+        <View
+          testID="pin-passthrough-badge"
+          style={{
+            position: "absolute", top: 8, left: 8, paddingHorizontal: 7, paddingVertical: 2.5, borderRadius: 99,
+            backgroundColor: pal().surfaceDock, borderWidth: 1, borderColor: pal().accentBorder,
+            pointerEvents: "none",
+          }}
+        >
+          <Text style={{ fontFamily: FONT_MONO, fontSize: 9.5, fontWeight: "700", color: pal().accent }}>
+            {t().pinPassBadge}
+          </Text>
+        </View>
+      </If>
 
       <View style={{
         position: "absolute", top: 8, right: 8, paddingHorizontal: 7.5, paddingVertical: 3, borderRadius: 99,
@@ -187,6 +209,9 @@ export function PinWindow(props: PinWindowProps) {
               </If>
               <View style={{ width: 1, height: 12, backgroundColor: pal().borderHairline, marginHorizontal: 2 }} />
             </View>
+          </If>
+          <If when={Boolean(props.onToggleClickThrough)}>
+            {hudBtn("pin-clickthrough", t().pinClickThrough, "ghost", isPassThrough() ? pal().accent : pal().inkSecondary, () => props.onToggleClickThrough?.())}
           </If>
           {hudBtn("pin-copy", t().pinCopy, copied() ? "check" : "copy", copied() ? pal().success : pal().inkPrimary, () => void handleCopyPin())}
           {hudBtn("pin-close", t().pinClose, "close", pal().inkPrimary, () => props.onClose())}

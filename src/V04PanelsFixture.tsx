@@ -31,6 +31,8 @@ function V04PanelsFixture() {
     elapsedSec: 4,
   });
 
+  const pinClickThrough = signal<boolean>(false);
+
   const historyItems = signal<CaptureHistoryItem[]>([
     {
       id: "h-1",
@@ -41,6 +43,7 @@ function V04PanelsFixture() {
       height: 1820,
       createdAt: Date.now() - 30_000,
       label: "滚动长截图",
+      ocrText: "Error: ECONNREFUSED 127.0.0.1:5432 Postgres startup failed",
     },
     {
       id: "h-2",
@@ -60,9 +63,10 @@ function V04PanelsFixture() {
     <View
       style={{
         width: 1100,
-        height: 920,
+        height: 980,
         flexDirection: "row",
         flexWrap: "wrap",
+        alignContent: "flex-start",
         gap: 12,
         padding: 12,
         backgroundColor: "#181920",
@@ -105,6 +109,7 @@ function V04PanelsFixture() {
         items={historyItems}
         palette={pal}
         onCopyItem={(it) => log.set(`history:copy:${it.id}`)}
+        onCopyOcrItem={(it) => log.set(`history:ocr:${it.id}`)}
         onPinItem={(it) => log.set(`history:pin:${it.id}`)}
         onRevealItem={(it) => log.set(`history:reveal:${it.id}`)}
         onDeleteItem={(id) => {
@@ -123,6 +128,12 @@ function V04PanelsFixture() {
         width={280}
         height={180}
         cornerRadius={12}
+        clickThrough={pinClickThrough}
+        onToggleClickThrough={() => {
+          const next = !pinClickThrough();
+          pinClickThrough.set(next);
+          log.set(`pin:passthrough:${next ? "on" : "off"}`);
+        }}
         palette={pal}
         onResize={(w, h) => log.set(`pin:resize:${w}x${h}`)}
         onClose={() => log.set("pin:close")}

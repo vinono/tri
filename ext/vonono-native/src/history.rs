@@ -11,8 +11,9 @@ use std::sync::{Mutex, OnceLock};
 static HISTORY_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 fn history_lock() -> &'static Mutex<()> { HISTORY_LOCK.get_or_init(|| Mutex::new(())) }
 
-const MAX_HISTORY_ITEMS: usize = 20;
+const MAX_HISTORY_ITEMS: usize = 100;
 const THUMB_MAX_DIM: u32 = 420;
+const MAX_OCR_TEXT_CHARS: usize = 4096;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -26,6 +27,7 @@ pub struct HistoryItem {
     pub height: u32,
     pub created_at: u64,
     pub label: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub ocr_text: Option<String>,
     #[serde(default)] pub owned_file: bool,
 }
 
@@ -111,7 +113,7 @@ fn push_item_in(dir: &Path, id: String, ts: u64, kind: &str, path: &Path, width:
     let thumb_url = ensure_thumb_in(dir, &id, path);
     let item = HistoryItem {
         id, kind: kind.to_owned(), file_path: path.to_string_lossy().to_string(), file_url: path_to_file_url(path),
-        thumb_url, width, height, created_at: ts, label: label.to_owned(), owned_file,
+        thumb_url, width, height, created_at: ts, label: label.to_owned(), ocr_text: None, owned_file,
     };
     let mut items = load_items_in(dir);
     items.insert(0, item.clone());
@@ -166,31 +168,116 @@ pub fn record_history_file(kind: &str, file_path: &str, width: u32, height: u32,
     HistoryDataResult::from_item(record_file_in(&default_history_dir(), kind, file_path, width, height, label))
 }
 
+fn normalize_ocr_snippet(raw: &str) -> Option<String> {
+    let compact = raw.lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(" ");
+    if compact.is_empty() {
+        return None;
+    }
+    Some(compact.chars().take(MAX_OCR_TEXT_CHARS).collect())
+}
+
+pub fn update_history_ocr_in(dir: &Path, id: &str, raw_text: &str) -> bool {
+    let mut items = load_items_in(dir);
+    let Some(item) = items.iter_mut().find(|it| it.id == id) else {
+        return false;
+    };
+    item.ocr_text = normalize_ocr_snippet(raw_text);
+    save_items_in(dir, &items).is_ok()
+}
+
+pub fn update_history_ocr(id: &str, raw_text: &str) -> bool {
+    let _g = history_lock().lock();
+    update_history_ocr_in(&default_history_dir(), id, raw_text)
+}
+
+fn spawn_background_ocr_index(dir: PathBuf, id: String, kind: String, file_path: String) {
+    if kind == "gif" {
+        return;
+    }
+    std::thread::spawn(move || {
+        let Ok(rgba) = image::open(&file_path).map(|img| img.to_rgba8()) else {
+            return;
+        };
+        let ocr = crate::ocr::recognize_rgba_image(&rgba);
+        if ocr.ok && !ocr.text.trim().is_empty() {
+            let _g = history_lock().lock();
+            let _ = update_history_ocr_in(&dir, &id, &ocr.text);
+        }
+    });
+}
+
+pub fn search_history_in(dir: &Path, query: &str) -> Vec<HistoryItem> {
+    let items = load_items_in(dir);
+    let tokens: Vec<String> = query
+        .split_whitespace()
+        .map(|s| s.to_lowercase())
+        .filter(|s| !s.is_empty())
+        .collect();
+    if tokens.is_empty() {
+        return items;
+    }
+    items
+        .into_iter()
+        .filter(|it| {
+            let hay_label = it.label.to_lowercase();
+            let hay_kind = it.kind.to_lowercase();
+            let hay_ocr = it.ocr_text.as_deref().unwrap_or("").to_lowercase();
+            tokens.iter().all(|tok| {
+                hay_ocr.contains(tok) || hay_label.contains(tok) || hay_kind.contains(tok)
+            })
+        })
+        .collect()
+}
+
+pub fn search_history(query: &str) -> HistoryListResult {
+    let _g = history_lock().lock();
+    HistoryListResult { ok: true, items: search_history_in(&default_history_dir(), query), error: None }
+}
+
 pub fn record_png_bytes_async(kind: String, png_bytes: Vec<u8>, width: u32, height: u32, label: String) {
     std::thread::spawn(move || {
-        let _g = history_lock().lock();
         let dir = default_history_dir();
-        if std::fs::create_dir_all(&dir).is_err() { return; }
-        let ts = unix_millis() as u64;
-        let id = format!("h-{ts}");
-        let target = dir.join(format!("{id}.png"));
-        if std::fs::write(&target, &png_bytes).is_ok() {
-            let _ = push_item_in(&dir, id, ts, &kind, &target, width, height, &label, true);
+        let saved = {
+            let _g = history_lock().lock();
+            if std::fs::create_dir_all(&dir).is_err() { return; }
+            let ts = unix_millis() as u64;
+            let id = format!("h-{ts}");
+            let target = dir.join(format!("{id}.png"));
+            if std::fs::write(&target, &png_bytes).is_ok() {
+                push_item_in(&dir, id, ts, &kind, &target, width, height, &label, true).ok()
+            } else {
+                None
+            }
+        };
+        if let Some(item) = saved {
+            spawn_background_ocr_index(dir, item.id, item.kind, item.file_path);
         }
     });
 }
 
 pub fn record_history_data_url_async(kind: String, data_url: String, width: u32, height: u32, label: String) {
     std::thread::spawn(move || {
-        let _g = history_lock().lock();
-        let _ = record_data_url_in(&default_history_dir(), &kind, &data_url, width, height, &label);
+        let dir = default_history_dir();
+        let saved = {
+            let _g = history_lock().lock();
+            record_data_url_in(&dir, &kind, &data_url, width, height, &label).ok()
+        };
+        if let Some(item) = saved {
+            spawn_background_ocr_index(dir, item.id, item.kind, item.file_path);
+        }
     });
 }
 
 pub fn record_history_file_async(kind: String, file_path: String, width: u32, height: u32, label: String) {
     std::thread::spawn(move || {
-        let _g = history_lock().lock();
-        let _ = record_file_in(&default_history_dir(), &kind, &file_path, width, height, &label);
+        let dir = default_history_dir();
+        let saved = {
+            let _g = history_lock().lock();
+            record_file_in(&dir, &kind, &file_path, width, height, &label).ok()
+        };
+        if let Some(item) = saved {
+            spawn_background_ocr_index(dir, item.id, item.kind, item.file_path);
+        }
     });
 }
 
@@ -249,6 +336,35 @@ mod tests {
         assert_eq!((items.len(), items[0].label.as_str()), (1, "Safari"));
         assert_eq!(delete_history_item_in(&tmp, &first.id).items.len(), 0);
         assert!(!Path::new(&first.file_path).exists());
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn indexes_and_searches_history_by_ocr_text_and_label_case_insensitively() {
+        let tmp = std::env::temp_dir().join(format!("tri-hist-ocr-search-{}", unix_millis()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let tiny_png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
+        let a = record_data_url_in(&tmp, "screenshot", tiny_png, 400, 300, "VS Code").unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(2));
+        let b = record_data_url_in(&tmp, "scroll", tiny_png, 640, 2000, "Browser").unwrap();
+
+        assert!(update_history_ocr_in(&tmp, &a.id, "Error: ECONNREFUSED 127.0.0.1:5432\nPostgres failed"));
+        assert!(update_history_ocr_in(&tmp, &b.id, "订单编号 20261216 报销单 Invoice"));
+
+        assert_eq!(search_history_in(&tmp, "").len(), 2);
+        let m1 = search_history_in(&tmp, "econnrefused postgres");
+        assert_eq!(m1.len(), 1);
+        assert_eq!(m1[0].id, a.id);
+
+        let m2 = search_history_in(&tmp, "报销单 invoice");
+        assert_eq!(m2.len(), 1);
+        assert_eq!(m2[0].id, b.id);
+
+        let m3 = search_history_in(&tmp, "vs code");
+        assert_eq!(m3.len(), 1);
+        assert_eq!(m3[0].id, a.id);
+
+        assert!(search_history_in(&tmp, "nonexistent-token-xyz").is_empty());
         let _ = std::fs::remove_dir_all(&tmp);
     }
 }

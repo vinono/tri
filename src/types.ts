@@ -108,4 +108,5 @@ export interface CaptureHistoryItem {
   height: number;
   createdAt: number;
   label: string;
+  ocrText?: string;
 }
