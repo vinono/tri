@@ -2,6 +2,7 @@ import { mount, signal, Text, View } from "nsh";
 import { type GifRecordState, GifRecordWindow } from "./GifRecordWindow";
 import { HistoryWindow } from "./HistoryWindow";
 import { OcrResultWindow } from "./OcrResultWindow";
+import { PinWindow } from "./PinWindow";
 import {
   type ScrollCaptureStats,
   ScrollCaptureWindow,
@@ -115,6 +116,16 @@ function V04PanelsFixture() {
           log.set("history:clear");
         }}
         onClose={() => log.set("history:close")}
+      />
+
+      <PinWindow
+        dataUrl={TINY_PNG}
+        width={280}
+        height={180}
+        cornerRadius={12}
+        palette={pal}
+        onResize={(w, h) => log.set(`pin:resize:${w}x${h}`)}
+        onClose={() => log.set("pin:close")}
       />
     </View>
   );

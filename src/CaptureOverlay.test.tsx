@@ -5,6 +5,7 @@ test("clicking a window shows single-row pure-icon toolbar and reveals text only
     width: 1200,
     height: 800,
     platform: "macos",
+    clock: {},
   });
 
   // Click inside Safari window (350..870, 220..620)
@@ -23,9 +24,9 @@ test("clicking a window shows single-row pure-icon toolbar and reveals text only
   expect(idleTexts).not.toContain("重选");
   expect(idleTexts).not.toContain("📌 贴图");
 
-  // Hovering over the Copy icon button reveals its tooltip text + shortcut
+  // Hovering over the Copy icon button reveals its tooltip text + shortcut deterministically via manual clock
   await app.hover("id:capture-copy");
-  await app.wait(650);
+  await app.clock!.runFor(700);
   expect(app.texts()).toContain("复制到剪贴板");
   expect(app.texts()).toContain("Enter");
 
@@ -436,4 +437,46 @@ test("fullscreen capture snaps on empty desktop click and F / Cmd+A shortcuts", 
   await app2.keyboard.press("f");
   await app2.press("id:capture-copy");
   expect(app2.texts()).toContain("copied:0,0,1200x800:annot=0:");
+});
+
+test("layout invariants: floating toolbar and sub-bar remain unclipped inside viewport on window and fullscreen selections", async () => {
+  const app = await open("./CaptureOverlayFixture.tsx", {
+    width: 1200,
+    height: 800,
+    platform: "macos",
+  });
+
+  // 1. Window selection + active annotation sub-bar
+  await app.press("id:capture-canvas", { position: { x: 500, y: 350 } });
+  await app.press("id:tool-rect");
+
+  const assertInsideViewport = (selector: string) => {
+    const box = app.layout(selector);
+    expect(box).not.toBeNull();
+    expect(box!.hidden).toBe(false);
+    expect(box!.clipped).toBe(false);
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(1200);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(800);
+    expect(box!.width).toBeGreaterThan(20);
+    expect(box!.height).toBeGreaterThan(20);
+  };
+
+  assertInsideViewport("id:capture-toolbar");
+  assertInsideViewport("id:capture-subtoolbar");
+  assertInsideViewport("id:capture-copy");
+
+  const dockStyle = app.viewStyle("id:capture-toolbar");
+  expect(dockStyle).not.toBeNull();
+  expect(dockStyle!.opacity).toBeGreaterThan(0.5);
+
+  const tree = app.layoutTree();
+  expect(tree.length).toBeGreaterThan(0);
+
+  // 2. Fullscreen selection: toolbar & re-opened sub-bar must clamp cleanly inside screen edges
+  await app.keyboard.press("f");
+  assertInsideViewport("id:capture-toolbar");
+  await app.press("id:tool-rect");
+  assertInsideViewport("id:capture-subtoolbar");
 });

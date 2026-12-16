@@ -93,6 +93,11 @@ test("records custom capture and quick-record hotkeys on click with platform-awa
   await app.press("id:history-hotkey-cycle-btn");
   await app.keyboard.press("alt+shift+h");
   expect(app.texts()).toContain("Alt+Shift+H");
+
+  // Standalone function key (no modifiers required) works across platforms
+  await app.press("id:hotkey-cycle-btn");
+  await app.keyboard.press("f1");
+  expect(app.texts()).toContain("F1");
 });
 
 test("customizes capture toolbar buttons with live preview", async () => {

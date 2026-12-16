@@ -1366,4 +1366,40 @@ mod tests {
         };
         assert!(clip_window_to_display(far_win, 0, 0, 1512, 982).is_none());
     }
+
+    #[test]
+    fn golden_multi_dpi_crop_mosaic_blur_and_rounded_aa() {
+        for (scale, sw, sh) in [(1.0_f64, 200.0_f64, 120.0_f64), (1.5, 200.0, 120.0), (2.0, 200.0, 120.0)] {
+            let iw = (sw * scale).round() as u32;
+            let ih = (sh * scale).round() as u32;
+            let src = image::RgbaImage::from_fn(iw, ih, |x, _y| {
+                if x < iw / 2 { image::Rgba([20, 60, 220, 255]) } else { image::Rgba([240, 180, 30, 255]) }
+            });
+            let tmp = std::env::temp_dir().join(format!("tri-dpi-golden-{}-{}.png", (scale * 10.0) as u32, std::process::id()));
+            src.save(&tmp).unwrap();
+            let path_s = tmp.to_string_lossy().to_string();
+
+            let (png, pw, ph) = crop_region_png_ex(
+                &path_s,
+                20.0, 10.0, 100.0, 60.0,
+                sw, sh,
+                12.0,
+                r#"[{"x":0,"y":0,"width":50,"height":30,"block":10,"mode":"mosaic","radius":4},{"x":50,"y":30,"width":50,"height":30,"block":12,"mode":"blur","radius":6}]"#,
+            ).unwrap();
+            let _ = std::fs::remove_file(&tmp);
+            ScreenCapture::cleanup_capture(path_s);
+
+            let expected_w = (100.0 * scale).round() as u32;
+            let expected_h = (60.0 * scale).round() as u32;
+            assert!((pw as i32 - expected_w as i32).abs() <= 1, "scale={scale}: pw={pw} vs {expected_w}");
+            assert!((ph as i32 - expected_h as i32).abs() <= 1, "scale={scale}: ph={ph} vs {expected_h}");
+
+            let decoded = image::load_from_memory(&png).unwrap().to_rgba8();
+            assert_eq!(decoded.dimensions(), (pw, ph));
+            // Rounded corner cut at (0,0) must be fully transparent, center must be opaque
+            assert_eq!(decoded.get_pixel(0, 0).0[3], 0);
+            assert_eq!(decoded.get_pixel(pw - 1, ph - 1).0[3], 0);
+            assert_eq!(decoded.get_pixel(pw / 2, ph / 2).0[3], 255);
+        }
+    }
 }

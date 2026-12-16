@@ -1177,4 +1177,56 @@ mod tests {
         let out = finalize_stitched_image(&sess);
         assert_eq!(out.width(), 400, "symmetric webpage margins must not be cropped");
     }
+
+    #[test]
+    fn golden_sticky_header_and_footer_match_ground_truth_pixels() {
+        let doc = make_long_document(260, 960);
+        let header_h = 32u32;
+        let footer_h = 28u32;
+        let vp_h = 260u32;
+        let header_px = image::Rgba([28, 30, 40, 255]);
+        let footer_px = image::Rgba([34, 38, 52, 255]);
+        let frame_at = |sy: u32| {
+            RgbaImage::from_fn(260, vp_h, |x, y| {
+                if y < header_h {
+                    if (12..80).contains(&x) && (10..22).contains(&y) { image::Rgba([120, 190, 255, 255]) } else { header_px }
+                } else if y >= vp_h - footer_h {
+                    if (90..170).contains(&x) && (vp_h - 18..vp_h - 8).contains(&y) { image::Rgba([80, 250, 123, 255]) } else { footer_px }
+                } else {
+                    *doc.get_pixel(x, sy + (y - header_h))
+                }
+            })
+        };
+
+        let mut sess = make_session(frame_at(0));
+        for sy in [80, 160, 240, 320] {
+            assert_eq!(apply_next_frame(&mut sess, frame_at(sy)), Some("down"), "sticky header+footer failed at sy={sy}");
+        }
+        let out = finalize_stitched_image(&sess);
+        let expected_h = vp_h + 320;
+        assert!((out.height() as i32 - expected_h as i32).abs() <= 4, "expected height ~{expected_h}, got {}", out.height());
+
+        // Verify interior scrolled content matches ground truth doc with MAE < 2.0
+        let content_h = (out.height() - header_h - footer_h).min(doc.height());
+        let mut diff_sum = 0u64;
+        let mut samples = 0u64;
+        for y in (0..content_h).step_by(4) {
+            for x in (10..250).step_by(4) {
+                let got = pixel_rgb(&out, x, header_h + y);
+                let exp = pixel_rgb(&doc, x, y);
+                diff_sum += rgb_l1(got, exp) as u64;
+                samples += 3;
+            }
+        }
+        let mae = diff_sum as f64 / samples.max(1) as f64;
+        assert!(mae < 2.0, "golden sticky-header+footer MAE too high: {mae:.2}");
+    }
+
+    #[test]
+    fn golden_solid_blank_page_does_not_corrupt_or_duplicate() {
+        let blank = RgbaImage::from_pixel(240, 260, image::Rgba([248, 249, 252, 255]));
+        let mut sess = make_session(blank.clone());
+        assert_eq!(apply_next_frame(&mut sess, blank.clone()), None);
+        assert_eq!(sess.stitched.height(), 260);
+    }
 }

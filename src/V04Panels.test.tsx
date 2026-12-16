@@ -1,7 +1,7 @@
 import { expect, open, test } from "nsh/test";
 import { getStrings, resolveLanguage } from "./i18n";
 import { computeRegionFrameBounds } from "./RegionFrameWindow";
-import { resolveThemePalette, THEME_STYLE_OPTIONS } from "./theme";
+import { formatHotkeyLabel, resolveThemePalette, THEME_STYLE_OPTIONS } from "./theme";
 
 test("scroll capture HUD shows live stitched height and dispatches copy action", async () => {
   const app = await open("./V04PanelsFixture.tsx", {
@@ -129,4 +129,27 @@ test("resolveLanguage handles system/en/zh and EN dictionary has no untranslated
       expect(/[\u4e00-\u9fff]/.test(v)).toBe(false);
     }
   }
+});
+
+test("PinWindow zooms via mouse wheel and updates scale badge", async () => {
+  const app = await open("./V04PanelsFixture.tsx", {
+    width: 1100,
+    height: 920,
+    platform: "macos",
+  });
+
+  expect(app.shows("id:pin-root")).toBe(true);
+  await app.wheel("id:pin-root", { y: -30 });
+  const scaleText = app.texts().find((t) => t.endsWith("%"));
+  expect(scaleText).toBeDefined();
+  const pct = Number.parseInt(scaleText!.replace("%", ""), 10);
+  expect(pct).toBeGreaterThan(100);
+  expect(app.texts().some((t) => t.startsWith("pin:resize:"))).toBe(true);
+});
+
+test("formatHotkeyLabel formats PrintScreen and platform modifiers consistently", () => {
+  expect(formatHotkeyLabel("printscreen", "windows")).toBe("PrtSc");
+  expect(formatHotkeyLabel("printscreen", "linux")).toBe("PrtSc");
+  expect(formatHotkeyLabel("mod+shift+a", "windows")).toBe("Ctrl+Shift+A");
+  expect(formatHotkeyLabel("mod+shift+a", "macos")).toBe("⌘ ⇧ A");
 });

@@ -260,24 +260,29 @@ function App() {
       const p = JSON.parse(raw) as Partial<AppSettings> & { appearance?: unknown };
       const mig = !p.colorMode && !p.themeStyle && p.appearance !== undefined ? migrateLegacyAppearance(p.appearance) : null;
       const str = (v: unknown, fb: string) => (typeof v === "string" && v.length > 0 ? v : fb);
-      settings.update((cur) => ({
-        colorMode: isValidColorMode(p.colorMode) ? p.colorMode : (mig?.colorMode ?? cur.colorMode),
-        themeStyle: isValidThemeStyle(p.themeStyle) ? p.themeStyle : (mig?.themeStyle ?? cur.themeStyle),
-        language: isValidLang(p.language) ? p.language : cur.language,
-        hotkey: str(p.hotkey, cur.hotkey),
-        recordHotkey: str(p.recordHotkey, cur.recordHotkey),
-        historyHotkey: str(p.historyHotkey, cur.historyHotkey),
-        saveDir: str(p.saveDir, cur.saveDir),
-        doubleClickCopy: typeof p.doubleClickCopy === "boolean" ? p.doubleClickCopy : cur.doubleClickCopy,
-        toolbarItems: p.toolbarItems ? sanitizeToolbarItems(p.toolbarItems) : cur.toolbarItems,
-        customColors: p.customColors ? sanitizeCustomColors(p.customColors) : cur.customColors,
-        capturePrefs: p.capturePrefs ? sanitizeCapturePrefs(p.capturePrefs) : cur.capturePrefs,
-      }));
+      const nextSettings: AppSettings = {
+        ...settings(),
+        colorMode: isValidColorMode(p.colorMode) ? p.colorMode : (mig?.colorMode ?? settings().colorMode),
+        themeStyle: isValidThemeStyle(p.themeStyle) ? p.themeStyle : (mig?.themeStyle ?? settings().themeStyle),
+        language: isValidLang(p.language) ? p.language : settings().language,
+        hotkey: str(p.hotkey, settings().hotkey),
+        recordHotkey: str(p.recordHotkey, settings().recordHotkey),
+        historyHotkey: str(p.historyHotkey, settings().historyHotkey),
+        saveDir: str(p.saveDir, settings().saveDir),
+        doubleClickCopy: typeof p.doubleClickCopy === "boolean" ? p.doubleClickCopy : settings().doubleClickCopy,
+        toolbarItems: p.toolbarItems ? sanitizeToolbarItems(p.toolbarItems) : settings().toolbarItems,
+        customColors: p.customColors ? sanitizeCustomColors(p.customColors) : settings().customColors,
+        capturePrefs: p.capturePrefs ? sanitizeCapturePrefs(p.capturePrefs) : settings().capturePrefs,
+      };
+      settings.set(nextSettings);
+      setColorScheme(nextSettings.colorMode);
     } catch { /* ignore invalid stored payload */ }
   })();
 
   const saveSettings = (next: AppSettings) => {
+    const prevMode = settings().colorMode;
     settings.set(next);
+    if (next.colorMode !== prevMode) setColorScheme(next.colorMode);
     void Storage.setItem(SETTINGS_KEY, JSON.stringify(next)).catch(() => {});
   };
   const patchSettings = (patch: Partial<AppSettings>) => saveSettings({ ...settings(), ...patch });
@@ -307,7 +312,6 @@ function App() {
     const hex = accentColor();
     return hex ? { light: hex, dark: hex } : null;
   });
-  effect(() => { setColorScheme(settings().colorMode); });
 
   const palette = computed(() => resolveThemePalette(settings().colorMode, settings().themeStyle, colorScheme(), systemAccent()));
   const restorePrefsIfNeeded = () => { if (restorePrefsAfterCapture) { restorePrefsAfterCapture = false; prefsOpen.set(true); } };
