@@ -67,32 +67,6 @@ bool vonono_copy_png_bytes_to_clipboard(const uint8_t *bytes, size_t len) {
     }
 }
 
-static NSString *vonono_accent_hex(NSAppearanceName name, NSString *fallback) {
-    __block NSString *res = fallback;
-    NSAppearance *app = [NSAppearance appearanceNamed:name];
-    if (!app) return fallback;
-    void (^readColor)(void) = ^{
-        NSColor *s = [[NSColor controlAccentColor] colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
-        if (s) {
-            int r = (int)llround(fmax(0.0, fmin(1.0, s.redComponent)) * 255.0);
-            int g = (int)llround(fmax(0.0, fmin(1.0, s.greenComponent)) * 255.0);
-            int b = (int)llround(fmax(0.0, fmin(1.0, s.blueComponent)) * 255.0);
-            res = [NSString stringWithFormat:@"#%02x%02x%02x", r, g, b];
-        }
-    };
-    if (@available(macOS 11.0, *)) [app performAsCurrentDrawingAppearance:readColor];
-    else readColor();
-    return res;
-}
-
-char *vonono_system_accent_json(void) {
-    @autoreleasepool {
-        return strdup([NSString stringWithFormat:@"{\"light\":\"%@\",\"dark\":\"%@\"}",
-            vonono_accent_hex(NSAppearanceNameAqua, @"#007aff"),
-            vonono_accent_hex(NSAppearanceNameDarkAqua, @"#0a84ff")].UTF8String);
-    }
-}
-
 void vonono_free_cstring(char *ptr) { if (ptr) free(ptr); }
 
 void vonono_release_malloc_memory(void) {

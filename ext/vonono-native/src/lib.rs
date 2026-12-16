@@ -127,7 +127,6 @@ unsafe extern "C" {
     fn CGPreflightScreenCaptureAccess() -> bool;
     fn CGDisplayCreateImage(display: u32) -> *const std::ffi::c_void;
     fn CGImageRelease(image: *const std::ffi::c_void);
-    fn vonono_system_accent_json() -> *mut std::os::raw::c_char;
     fn vonono_choose_directory(initial_dir: *const std::os::raw::c_char) -> *mut std::os::raw::c_char;
     fn vonono_free_cstring(ptr: *mut std::os::raw::c_char);
     fn vonono_release_malloc_memory();
@@ -184,9 +183,54 @@ pub(crate) fn unix_millis() -> u128 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0)
 }
 
+static CACHE_ROOT_DIR: OnceLock<Mutex<Option<PathBuf>>> = OnceLock::new();
+
+pub(crate) fn app_cache_dir() -> PathBuf {
+    if let Some(lock) = CACHE_ROOT_DIR.get() {
+        if let Ok(g) = lock.lock() {
+            if let Some(ref dir) = *g {
+                let _ = std::fs::create_dir_all(dir);
+                return dir.clone();
+            }
+        }
+    }
+    let dir = if let Ok(home) = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")) {
+        #[cfg(target_os = "macos")]
+        { PathBuf::from(home).join("Library/Caches/com.tri.screenshot") }
+        #[cfg(target_os = "windows")]
+        {
+            std::env::var("LOCALAPPDATA")
+                .map(|p| PathBuf::from(p).join("com.tri.screenshot").join("cache"))
+                .unwrap_or_else(|_| PathBuf::from(home).join("AppData/Local/com.tri.screenshot/cache"))
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        {
+            std::env::var("XDG_CACHE_HOME")
+                .map(|p| PathBuf::from(p).join("com.tri.screenshot"))
+                .unwrap_or_else(|_| PathBuf::from(home).join(".cache/com.tri.screenshot"))
+        }
+    } else {
+        std::env::temp_dir().join("tri-cache")
+    };
+    let _ = std::fs::create_dir_all(&dir);
+    dir
+}
+
+pub(crate) fn app_temp_dir() -> PathBuf {
+    let dir = app_cache_dir().join("tmp");
+    let _ = std::fs::create_dir_all(&dir);
+    dir
+}
+
 pub(crate) fn expand_tilde(path: &str) -> PathBuf {
     if let Some(rest) = path.strip_prefix("~/") {
-        if let Ok(home) = std::env::var("HOME") { return PathBuf::from(home).join(rest); }
+        if let Ok(home) = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")) {
+            return PathBuf::from(home).join(rest);
+        }
+    } else if path == "~" {
+        if let Ok(home) = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")) {
+            return PathBuf::from(home);
+        }
     }
     PathBuf::from(path)
 }
@@ -209,25 +253,23 @@ pub struct ScreenCapture;
 
 #[module]
 impl ScreenCapture {
-    pub fn get_system_accent_colors() -> String {
-        #[cfg(target_os = "macos")]
-        {
-            let ptr = unsafe { vonono_system_accent_json() };
-            if !ptr.is_null() {
-                let s = unsafe { std::ffi::CStr::from_ptr(ptr) }.to_string_lossy().into_owned();
-                unsafe { vonono_free_cstring(ptr) };
-                if s.starts_with('{') { return s; }
-            }
-            return r##"{"light":"#007aff","dark":"#0a84ff"}"##.to_owned();
+    /// Configures the cross-platform cache directory from NSH `process.cacheDir`.
+    pub fn set_cache_dir(dir: String) {
+        let trimmed = dir.trim();
+        if trimmed.is_empty() { return; }
+        let p = PathBuf::from(trimmed);
+        let _ = std::fs::create_dir_all(&p);
+        let lock = CACHE_ROOT_DIR.get_or_init(|| Mutex::new(None));
+        if let Ok(mut g) = lock.lock() {
+            *g = Some(p);
         }
-        #[cfg(target_os = "windows")]
-        {
-            return r##"{"light":"#0067c0","dark":"#60cdff"}"##.to_owned();
-        }
-        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-        {
-            r##"{"light":"#3584e4","dark":"#78aeed"}"##.to_owned()
-        }
+    }
+
+    /// Expands a `~/` path into an absolute filesystem path for `nsh/desktop` APIs.
+    pub fn resolve_path(path: String) -> String {
+        let expanded = expand_tilde(&path);
+        let _ = std::fs::create_dir_all(&expanded);
+        expanded.to_string_lossy().to_string()
     }
 
     pub fn has_screen_permission() -> bool {
@@ -243,7 +285,10 @@ impl ScreenCapture {
 
     pub fn default_save_dir() -> String {
         configure_low_memory_budget();
-        let dir = std::env::var("HOME").map(|h| PathBuf::from(h).join("Pictures").join("TRI")).unwrap_or_else(|_| std::env::temp_dir().join("TRI"));
+        let dir = std::env::var("HOME")
+            .or_else(|_| std::env::var("USERPROFILE"))
+            .map(|h| PathBuf::from(h).join("Pictures").join("TRI"))
+            .unwrap_or_else(|_| app_cache_dir().join("Pictures"));
         let _ = std::fs::create_dir_all(&dir);
         dir.to_string_lossy().to_string()
     }
@@ -270,7 +315,7 @@ impl ScreenCapture {
     pub fn save_temp_pin(data_url: String) -> String {
         let res = (|| -> Result<(String, String), String> {
             let bytes = decode_data_url_bytes(&data_url)?;
-            let out_path = std::env::temp_dir().join(format!("vonono-pin-{}.png", unix_millis()));
+            let out_path = app_temp_dir().join(format!("tri-pin-{}.png", unix_millis()));
             std::fs::write(&out_path, bytes).map_err(|e| format!("写入贴图临时文件失败: {e}"))?;
             Ok((out_path.to_string_lossy().to_string(), path_to_file_url(&out_path)))
         })();
@@ -289,7 +334,7 @@ impl ScreenCapture {
 
     pub fn cleanup_temp_pin(file_path: String) {
         let path = Path::new(&file_path);
-        if path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("vonono-pin-") && n.ends_with(".png")) {
+        if path.file_name().and_then(|n| n.to_str()).is_some_and(|n| (n.starts_with("tri-pin-") || n.starts_with("vonono-pin-")) && n.ends_with(".png")) {
             let _ = std::fs::remove_file(path);
         }
     }
@@ -485,7 +530,7 @@ impl ScreenCapture {
             cvar.notify_all();
         }
         let path = Path::new(&image_path);
-        if path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("vonono-capture-") && (n.ends_with(".png") || n.ends_with(".jpg"))) {
+        if path.file_name().and_then(|n| n.to_str()).is_some_and(|n| (n.starts_with("tri-capture-") || n.starts_with("vonono-capture-")) && (n.ends_with(".png") || n.ends_with(".jpg"))) {
             let _ = std::fs::remove_file(path);
         }
         nsh_core::image::budget().clear();
@@ -643,6 +688,7 @@ fn blur_region_rounded(img: &mut image::RgbaImage, rx: u32, ry: u32, rw: u32, rh
     }
 }
 
+#[cfg(not(target_os = "macos"))]
 fn put_cached_capture(image_path: &str, img: Arc<CapturedImage>) {
     let (lock, cvar) = capture_state();
     if let Ok(mut g) = lock.lock() {
@@ -944,12 +990,12 @@ fn list_xcap_windows(mon_x: i32, mon_y: i32, scale: f64) -> Vec<WindowBound> {
 fn capture_screen_impl() -> CaptureResult {
     configure_low_memory_budget();
     let ts = unix_millis();
-    let out_path = std::env::temp_dir().join(format!("vonono-capture-{ts}.png"));
+    let out_path = app_temp_dir().join(format!("tri-capture-{ts}.png"));
 
     #[cfg(target_os = "macos")]
     {
         let windows = list_macos_windows();
-        let jpg_path = std::env::temp_dir().join(format!("vonono-capture-{ts}.jpg"));
+        let jpg_path = app_temp_dir().join(format!("tri-capture-{ts}.jpg"));
         if let Some((pw, ph)) = capture_macos_display_jpeg_and_async_mmap(&jpg_path) {
             let path_str = jpg_path.to_string_lossy().to_string();
             return CaptureResult { ok: true, image_path: Some(path_str), image_url: Some(path_to_file_url(&jpg_path)), pixel_width: Some(pw), pixel_height: Some(ph), windows, error: None };

@@ -436,6 +436,7 @@ export function isApplePlatform(osOverride?: string): boolean {
 const COMMON_KEYS: Record<string, [string, string]> = {
   space: ["Space", "Space"], up: ["↑", "↑"], down: ["↓", "↓"], left: ["←", "←"], right: ["→", "→"],
   enter: ["↵", "Enter"], tab: ["⇥", "Tab"], backspace: ["⌫", "Backspace"], delete: ["⌦", "Del"],
+  printscreen: ["PrtSc", "PrtSc"],
 };
 
 export function formatHotkeyLabel(shortcut: string, osOverride?: string): string {

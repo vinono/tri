@@ -1,4 +1,4 @@
-import { Clipboard, effect, keymap, Scroll, signal, Text, View } from "nsh";
+import { Clipboard, keymap, linkedSignal, Scroll, Text, View } from "nsh";
 import { Input } from "nsh/base";
 import { getStrings, type Strings } from "./i18n";
 import { AppIcon } from "./icons";
@@ -40,15 +40,13 @@ export function OcrResultWindow(props: OcrResultWindowProps) {
           elapsedMs: props.elapsedMs ?? 0,
           error: null,
         };
-  const content = signal(st().text);
-  const copiedFlash = signal(true);
-
-  effect(() => {
+  const content = linkedSignal(() => {
     const s = st();
-    if (!s.loading) {
-      content.set(s.text);
-      copiedFlash.set(s.text.length > 0 && !s.error);
-    }
+    return s.loading ? "" : s.text;
+  });
+  const copiedFlash = linkedSignal(() => {
+    const s = st();
+    return !s.loading && s.text.length > 0 && !s.error;
   });
 
   const copyText = async () => {

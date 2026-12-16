@@ -67,6 +67,7 @@ function normalizeRecordedKey(raw: string): string | null {
   if (!raw) return null;
   if (KEY_MAP[raw]) return KEY_MAP[raw];
   const lower = raw.toLowerCase();
+  if (lower === "printscreen" || lower === "prtsc" || lower === "snapshot") return "printscreen";
   if (/^[a-z0-9]$/.test(lower) || /^f([1-9]|1[0-2])$/.test(lower)) return lower;
   return lower === "space" || lower === "tab" || lower === "enter" ? lower : null;
 }
@@ -120,7 +121,7 @@ export function PreferencesWindow(props: PreferencesWindowProps) {
     const hasAnyMod = e.modifiers.platform || e.modifiers.control || e.modifiers.alt || e.modifiers.shift;
     const key = normalizeRecordedKey(e.key);
     if (!key || MOD_ONLY.has(key)) return;
-    if (!hasAnyMod && !/^f([1-9]|1[0-2])$/.test(key)) { recordHint.set(t().recordNeedModifier); return; }
+    if (!hasAnyMod && key !== "printscreen" && !/^f([1-9]|1[0-2])$/.test(key)) { recordHint.set(t().recordNeedModifier); return; }
 
     const parts: string[] = [];
     if (e.modifiers.platform) parts.push("mod");

@@ -56,13 +56,7 @@ impl HistoryDataResult {
 }
 
 pub fn default_history_dir() -> PathBuf {
-    if let Ok(home) = std::env::var("HOME") {
-        #[cfg(target_os = "macos")]
-        return PathBuf::from(home).join("Library/Caches/Vonono/history");
-        #[cfg(not(target_os = "macos"))]
-        return PathBuf::from(home).join(".cache/vonono/history");
-    }
-    std::env::temp_dir().join("vonono-history")
+    crate::app_cache_dir().join("history")
 }
 
 fn thumb_path_for(dir: &Path, id: &str) -> PathBuf { dir.join("thumbs").join(format!("{id}.png")) }
@@ -145,7 +139,7 @@ pub fn record_file_in(dir: &Path, kind: &str, file_path: &str, width: u32, heigh
     let id = format!("h-{ts}");
     // If the file is an ephemeral temp file (e.g. copy/pin scroll capture), copy it into
     // history storage so History stays valid after the temp file is cleaned up.
-    let is_temp = p.starts_with(std::env::temp_dir());
+    let is_temp = p.starts_with(std::env::temp_dir()) || p.starts_with(crate::app_temp_dir());
     if is_temp {
         std::fs::create_dir_all(dir).map_err(|e| format!("创建历史目录失败: {e}"))?;
         let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("png");

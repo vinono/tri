@@ -1,4 +1,5 @@
 import {
+  accentColor,
   Clipboard,
   colorScheme,
   computed,
@@ -16,6 +17,8 @@ import {
   GlobalShortcut,
   isAvailable as desktopAvailable,
   Menu,
+  openPath,
+  revealPath,
   Tray,
   Window,
   type WindowRef,
@@ -158,7 +161,6 @@ function App() {
   const historyHotkeyRegistered = signal(true);
   const recordingHotkey = signal(false);
   const lastAction = signal<LastActionInfo | null>(null);
-  const systemAccent = signal<SystemAccentColors | null>(null);
   const checkingUpdate = signal(false);
   const updateMessage = signal<string | null>(null);
   const hoveredHistoryItem = signal<CaptureHistoryItem | null>(null);
@@ -186,7 +188,12 @@ function App() {
   let cachedHistOrigin: { x: number; y: number } | null = null;
   const pinWins = new Map<string, WindowRef>();
 
-  try { ScreenCapture.configureMemoryBudget(); } catch { /* non-native test */ }
+  try {
+    if (typeof process !== "undefined" && process.cacheDir) {
+      ScreenCapture.setCacheDir(process.cacheDir);
+    }
+    ScreenCapture.configureMemoryBudget();
+  } catch { /* non-native test */ }
   const scheduleTrimMemory = (delayMs = 200) => {
     if (trimMemoryTimer) clearTimeout(trimMemoryTimer);
     if (trimMemoryFollowupTimer) clearTimeout(trimMemoryFollowupTimer);
@@ -283,15 +290,11 @@ function App() {
 
   const resolvedLang = computed(() => resolveLanguage(settings().language, locale()));
   const strings = computed(() => getStrings(resolvedLang()));
-  const refreshSystemAccent = () => {
-    try {
-      const p = JSON.parse(ScreenCapture.getSystemAccentColors()) as Partial<SystemAccentColors>;
-      if (typeof p.light === "string" && typeof p.dark === "string") systemAccent.set({ light: p.light, dark: p.dark });
-    } catch { /* fallback */ }
-  };
-  refreshSystemAccent();
+  const systemAccent = computed<SystemAccentColors | null>(() => {
+    const hex = accentColor();
+    return hex ? { light: hex, dark: hex } : null;
+  });
   effect(() => { setColorScheme(settings().colorMode); });
-  effect(() => { if (prefsOpen() || colorScheme()) refreshSystemAccent(); });
 
   const palette = computed(() => resolveThemePalette(settings().colorMode, settings().themeStyle, colorScheme(), systemAccent()));
   const restorePrefsIfNeeded = () => { if (restorePrefsAfterCapture) { restorePrefsAfterCapture = false; prefsOpen.set(true); } };
@@ -882,7 +885,10 @@ function App() {
           items={historyItems} palette={palette} strings={strings} onHoverItem={syncHistoryPreviewWindow}
           onCopyItem={async (item) => { await handleHistoryCopy(item); closeHistoryWindow(); }}
           onPinItem={async (item) => { await handleHistoryPin(item); closeHistoryWindow(); }}
-          onRevealItem={(item) => { ScreenCapture.revealInFinder(item.filePath); closeHistoryWindow(); }}
+          onRevealItem={(item) => {
+            void revealPath(item.filePath).catch(() => { try { ScreenCapture.revealInFinder(item.filePath); } catch { /* ignore */ } });
+            closeHistoryWindow();
+          }}
           onDeleteItem={(id) => mutateHistory(() => ScreenCapture.deleteHistoryItem(id))}
           onClearAll={() => mutateHistory(() => ScreenCapture.clearHistory())}
           onClose={closeHistoryWindow}
@@ -948,7 +954,7 @@ function App() {
             />
           ),
           {
-            id: "capture", kind: isLinux ? "normal" : "panel", frame: "none", level: "aboveDock",
+            id: "capture", kind: isLinux ? "normal" : "panel", frame: "none", level: "screenSaver",
             defaultMode: isLinux ? "fullScreen" : "normal", taskbar: false, focusable: true, activate: isLinux,
             pointerEvents: "auto", transparent: true, shadow: false, resizable: false, movable: false,
             closeOnEscape: false, workspaces: "all",
@@ -1164,7 +1170,10 @@ function App() {
           onToggleDoubleClickCopy={() => patchSettings({ doubleClickCopy: !settings().doubleClickCopy })}
           onToggleToolbarItem={toggleToolbarItem}
           onSelectAllToolbarItems={() => patchSettings({ toolbarItems: [...ALL_TOOLBAR_KEYS] })}
-          onOpenSaveDir={() => ScreenCapture.openDirectory(settings().saveDir)}
+          onOpenSaveDir={() => {
+            const abs = (() => { try { return ScreenCapture.resolvePath(settings().saveDir); } catch { return settings().saveDir; } })();
+            void openPath(abs).catch(() => { try { ScreenCapture.openDirectory(settings().saveDir); } catch { /* ignore */ } });
+          }}
           onChooseSaveDir={() => {
             try {
               const picked = ScreenCapture.chooseDirectory(settings().saveDir);

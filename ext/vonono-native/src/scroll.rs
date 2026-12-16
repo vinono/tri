@@ -987,7 +987,7 @@ pub fn finish_scroll_capture(session_id: &str, save_dir: Option<&str>) -> Scroll
         }
         dir.join(format!("tri-scroll-{}.png", unix_millis()))
     } else {
-        std::env::temp_dir().join(format!("vonono-pin-scroll-{}.png", unix_millis()))
+        crate::app_temp_dir().join(format!("tri-pin-scroll-{}.png", unix_millis()))
     };
 
     let encode_res = (|| -> Result<(), String> {

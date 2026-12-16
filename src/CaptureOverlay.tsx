@@ -967,6 +967,7 @@ export function CaptureOverlay(props: CaptureOverlayProps) {
       focusable={true}
       captureKeys={textDraft() ? ["escape"] : CAPTURE_KEYS}
       onKeyDown={(e: KeyEvent) => {
+        if (e.isComposing) return;
         shiftHeld = e.modifiers.shift;
         const codes = qrCodes();
         if (codes.length > 1 && !textDraft()) {

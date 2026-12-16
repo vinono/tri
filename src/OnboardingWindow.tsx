@@ -16,6 +16,7 @@ function normKey(raw: string): string | null {
   if (!raw) return null;
   if (KEY_MAP[raw]) return KEY_MAP[raw];
   const l = raw.toLowerCase();
+  if (l === "printscreen" || l === "prtsc" || l === "snapshot") return "printscreen";
   if (/^[a-z0-9]$/.test(l) || /^f([1-9]|1[0-2])$/.test(l)) return l;
   return l === "space" || l === "tab" || l === "enter" ? l : null;
 }
@@ -141,7 +142,7 @@ export function OnboardingWindow(props: OnboardingWindowProps) {
     const hasMod = e.modifiers.platform || e.modifiers.control || e.modifiers.alt || e.modifiers.shift;
     const key = normKey(e.key);
     if (!key || MOD_ONLY.has(key)) return;
-    if (!hasMod && !/^f([1-9]|1[0-2])$/.test(key)) { recordHint.set(t().recordNeedModifier); return; }
+    if (!hasMod && key !== "printscreen" && !/^f([1-9]|1[0-2])$/.test(key)) { recordHint.set(t().recordNeedModifier); return; }
     const parts: string[] = [];
     if (e.modifiers.platform) parts.push("mod");
     if (e.modifiers.control) parts.push("ctrl");

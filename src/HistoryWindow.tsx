@@ -1,4 +1,4 @@
-import { effect, Image, keymap, Scroll, signal, Text, View } from "nsh";
+import { effect, Image, keymap, linkedSignal, Scroll, Text, View } from "nsh";
 import { getStrings, type Strings } from "./i18n";
 import { AppIcon, type IconName } from "./icons";
 import { FONT_MONO, type ThemePalette } from "./theme";
@@ -79,12 +79,14 @@ export function HistoryPreviewWindow(props: {
   const box = () => { const it = cur(); return it ? previewBoxFor(it.width, it.height) : { width: 84, height: 54 }; };
 
   // Dwell 120ms before decoding animated GIF frames so quick mouse sweeps cost zero extra RAM/CPU.
-  const playGifId = signal<string | null>(null);
+  const playGifId = linkedSignal<string | null>(() => {
+    props.item();
+    return null;
+  });
   let gifDwellTimer: ReturnType<typeof setTimeout> | null = null;
   effect(() => {
     const it = props.item();
     if (gifDwellTimer) { clearTimeout(gifDwellTimer); gifDwellTimer = null; }
-    playGifId.set(null);
     if (it && it.kind === "gif" && it.fileUrl) {
       const targetId = it.id;
       gifDwellTimer = setTimeout(() => {

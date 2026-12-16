@@ -129,7 +129,7 @@ export function PinWindow(props: PinWindowProps) {
         onPress={(e) => { if (e.clickCount >= 2) props.onClose(); }}
         style={{ width: imageWidth(), height: imageHeight(), backgroundColor: "transparent", opacity: opacity(), cursor: "grab" }}
       >
-        <Image src={props.imageSrc ?? props.dataUrl ?? ""} fadeDuration={0} style={{ width: imageWidth(), height: imageHeight(), objectFit: "fill", pointerEvents: "none" }} />
+        <Image src={props.imageSrc ?? props.dataUrl ?? ""} fadeDuration={0} style={{ width: imageWidth(), height: imageHeight(), objectFit: "fill", imageRendering: scale() > 1.5 ? "pixelated" : "auto", pointerEvents: "none" }} />
       </View>
 
       <View style={{
