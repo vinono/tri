@@ -15,6 +15,7 @@ import {
   displays,
   GlobalShortcut,
   isAvailable as desktopAvailable,
+  Menu,
   Tray,
   Window,
   type WindowRef,
@@ -26,12 +27,7 @@ import { ABOUT_WIN_HEIGHT, ABOUT_WIN_WIDTH, AboutWindow } from "./src/AboutWindo
 import { defaultCapturePrefs, mosaicBlockForWidth } from "./src/annotate";
 import { CaptureOverlay } from "./src/CaptureOverlay";
 import { composeAnnotated } from "./src/compose";
-import {
-  GIF_WIN_HEIGHT,
-  GIF_WIN_WIDTH,
-  type GifRecordState,
-  GifRecordWindow,
-} from "./src/GifRecordWindow";
+import { GIF_WIN_HEIGHT, GIF_WIN_WIDTH, type GifRecordState, GifRecordWindow } from "./src/GifRecordWindow";
 import {
   HISTORY_PREVIEW_WIN_HEIGHT,
   HISTORY_PREVIEW_WIN_WIDTH,
@@ -41,10 +37,11 @@ import {
   HistoryWindow,
 } from "./src/HistoryWindow";
 import { getStrings, resolveLanguage } from "./src/i18n";
-import { OCR_WIN_HEIGHT, OCR_WIN_WIDTH, OcrResultWindow } from "./src/OcrResultWindow";
+import { OCR_WIN_HEIGHT, OCR_WIN_WIDTH, OcrResultWindow, type OcrSheetState } from "./src/OcrResultWindow";
+import { ONBOARDING_WIN_HEIGHT, ONBOARDING_WIN_WIDTH, OnboardingWindow } from "./src/OnboardingWindow";
 import { PIN_BAR_HEIGHT, PIN_MIN_WIDTH, PinWindow } from "./src/PinWindow";
 import { PreferencesWindow } from "./src/PreferencesWindow";
-import { REGION_FRAME_PAD, RegionFrameWindow } from "./src/RegionFrameWindow";
+import { computeRegionFrameBounds, RegionFrameWindow } from "./src/RegionFrameWindow";
 import {
   SCROLL_PREVIEW_PAD,
   SCROLL_PREVIEW_WIN_WIDTH,
@@ -62,7 +59,6 @@ import {
   migrateLegacyAppearance,
   resolveThemePalette,
   type SystemAccentColors,
-  THEME_STYLE_OPTIONS,
 } from "./src/theme";
 import { sanitizeToolbarItems } from "./src/toolbarConfig";
 import {
@@ -72,867 +68,453 @@ import {
   type CaptureHistoryItem,
   type CapturePreferences,
   type CaptureSession,
-  type ColorMode,
   type ExportStyle,
   type LanguageMode,
   type LastActionInfo,
   type MosaicRegion,
   type OcrResultPayload,
   type Rect,
-  type ThemeStyle,
   type ToolbarToggleKey,
   type WindowBound,
 } from "./src/types";
 
 const SETTINGS_KEY = "vonono.settings.v1";
+const ONBOARDING_KEY = "tri.onboarded.v1";
 
-interface NativeCapturePayload {
-  ok: boolean;
-  imagePath?: string;
-  imageUrl?: string;
-  pixelWidth?: number;
-  pixelHeight?: number;
-  windows: WindowBound[];
-  error?: string;
-}
+interface NativeCapturePayload { ok: boolean; imagePath?: string; imageUrl?: string; pixelWidth?: number; pixelHeight?: number; windows: WindowBound[]; error?: string }
+interface NativeCropPayload { ok: boolean; copied?: boolean; dataUrl?: string; savedPath?: string; pixelWidth?: number; pixelHeight?: number; error?: string }
+interface NativeScrollStepPayload { ok: boolean; sessionId?: string; appended: boolean; direction?: "down" | "up" | "none"; totalWidth: number; totalHeight: number; frameCount: number; previewUrl?: string; error?: string }
+interface NativeScrollFinishPayload { ok: boolean; dataUrl?: string; savedPath?: string; fileUrl?: string; pixelWidth: number; pixelHeight: number; error?: string }
+interface NativeGifStartPayload { ok: boolean; fps: number; maxSeconds: number; error?: string }
+interface NativeGifFinishPayload { ok: boolean; savedPath?: string; fileUrl?: string; sizeBytes: number; durationMs: number; width: number; height: number; copiedFile: boolean; error?: string }
+interface NativeGifPollPayload { done: boolean; result?: NativeGifFinishPayload }
+interface NativeHistoryListPayload { ok: boolean; items: CaptureHistoryItem[]; error?: string }
+interface NativeHistoryDataPayload { ok: boolean; item?: CaptureHistoryItem; dataUrl?: string; error?: string }
 
-interface NativeCropPayload {
-  ok: boolean;
-  dataUrl?: string;
-  savedPath?: string;
-  pixelWidth?: number;
-  pixelHeight?: number;
-  error?: string;
-}
+const HEX6_RE = /^#[0-9a-fA-F]{6}$/;
+const safeClose = (win: WindowRef | null) => { if (win) { try { win.close(); } catch { /* ignore */ } } };
+const primaryDisplay = () => { const all = displays(); return all.find((d) => d.primary) ?? all[0]; };
+const isValidLang = (v: unknown): v is LanguageMode => v === "system" || v === "zh" || v === "en";
+const getInitialSaveDir = () => { try { return ScreenCapture.defaultSaveDir(); } catch { return "~/Pictures/TRI"; } };
 
-interface NativeScrollStepPayload {
-  ok: boolean;
-  sessionId?: string;
-  appended: boolean;
-  direction?: "down" | "up" | "none";
-  totalWidth: number;
-  totalHeight: number;
-  frameCount: number;
-  previewUrl?: string;
-  error?: string;
-}
-
-interface NativeScrollFinishPayload {
-  ok: boolean;
-  dataUrl?: string;
-  savedPath?: string;
-  pixelWidth: number;
-  pixelHeight: number;
-  error?: string;
-}
-
-interface NativeGifStartPayload {
-  ok: boolean;
-  fps: number;
-  maxSeconds: number;
-  error?: string;
-}
-
-interface NativeGifFinishPayload {
-  ok: boolean;
-  savedPath?: string;
-  fileUrl?: string;
-  sizeBytes: number;
-  durationMs: number;
-  width: number;
-  height: number;
-  copiedFile: boolean;
-  error?: string;
-}
-
-interface NativeGifPollPayload {
-  done: boolean;
-  result?: NativeGifFinishPayload;
-}
-
-interface NativeHistoryListPayload {
-  ok: boolean;
-  items: CaptureHistoryItem[];
-  error?: string;
-}
-
-interface NativeHistoryDataPayload {
-  ok: boolean;
-  item?: CaptureHistoryItem;
-  dataUrl?: string;
-  error?: string;
-}
-
-function clampHudPosition(
-  rectX: number,
-  rectY: number,
-  rectW: number,
-  rectH: number,
-  hudW: number,
-  hudH: number,
-  originX: number,
-  originY: number,
-  screenW: number,
-  screenH: number,
-): { x: number; y: number } {
-  const margin = 12;
-  let y = rectY + rectH + 12;
-  if (y + hudH > originY + screenH - margin) {
-    const above = rectY - hudH - 12;
-    if (above >= originY + margin) {
-      y = above;
-    } else {
-      y = Math.max(originY + margin, originY + screenH - hudH - margin);
-    }
+function clampHudPos(r: Rect, hudW: number, hudH: number, ox: number, oy: number, sw: number, sh: number) {
+  const m = 12;
+  let y = r.y + r.height + 12;
+  if (y + hudH > oy + sh - m) {
+    const above = r.y - hudH - 12;
+    y = above >= oy + m ? above : Math.max(oy + m, oy + sh - hudH - m);
   }
-  let x = rectX + Math.round((rectW - hudW) / 2);
-  x = Math.max(originX + margin, Math.min(originX + screenW - hudW - margin, x));
+  const x = Math.max(ox + m, Math.min(ox + sw - hudW - m, r.x + Math.round((r.width - hudW) / 2)));
   return { x: Math.round(x), y: Math.round(y) };
-}
-
-function getInitialSaveDir(): string {
-  try {
-    return ScreenCapture.defaultSaveDir();
-  } catch {
-    return "~/Pictures/TRI";
-  }
-}
-
-function isValidLanguageMode(value: unknown): value is LanguageMode {
-  return value === "system" || value === "zh" || value === "en";
 }
 
 function sanitizeCustomColors(raw: unknown): string[] {
   if (!Array.isArray(raw) || raw.length !== 5) return [...DEFAULT_ANNOTATION_COLORS];
-  return raw.map((c, idx) =>
-    typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c.trim())
-      ? c.trim().toLowerCase()
-      : DEFAULT_ANNOTATION_COLORS[idx],
-  );
+  return raw.map((c, i) => (typeof c === "string" && HEX6_RE.test(c.trim()) ? c.trim().toLowerCase() : DEFAULT_ANNOTATION_COLORS[i]));
 }
 
 function sanitizeCapturePrefs(raw: unknown): CapturePreferences {
   const def = defaultCapturePrefs();
   if (!raw || typeof raw !== "object") return def;
   const p = raw as Partial<CapturePreferences>;
+  const validShape = (v: unknown) => v === "triangle" || v === "rect" || v === "circle";
   return {
-    cornerRadius:
-      typeof p.cornerRadius === "number" && Number.isFinite(p.cornerRadius) && p.cornerRadius >= 0
-        ? Math.min(120, Math.round(p.cornerRadius))
-        : def.cornerRadius,
-    toolSizes: {
-      ...def.toolSizes,
-      ...(p.toolSizes && typeof p.toolSizes === "object" ? p.toolSizes : {}),
-    },
-    annotColor:
-      typeof p.annotColor === "string" && /^#[0-9a-fA-F]{6}$/.test(p.annotColor.trim())
-        ? p.annotColor.trim().toLowerCase()
-        : def.annotColor,
-    shapeKind:
-      p.shapeKind === "triangle" || p.shapeKind === "rect" || p.shapeKind === "circle"
-        ? p.shapeKind
-        : def.shapeKind,
-    numberStyle:
-      p.numberStyle === "numeric" ||
-      p.numberStyle === "lower" ||
-      p.numberStyle === "upper" ||
-      p.numberStyle === "roman"
-        ? p.numberStyle
-        : def.numberStyle,
-    selectedEmoji:
-      typeof p.selectedEmoji === "string" && p.selectedEmoji.length > 0
-        ? p.selectedEmoji
-        : def.selectedEmoji,
-    recentEmojis:
-      Array.isArray(p.recentEmojis) && p.recentEmojis.length > 0
-        ? p.recentEmojis.filter((e): e is string => typeof e === "string" && e.length > 0).slice(0, 8)
-        : def.recentEmojis,
+    cornerRadius: typeof p.cornerRadius === "number" && Number.isFinite(p.cornerRadius) && p.cornerRadius >= 0 ? Math.min(120, Math.round(p.cornerRadius)) : def.cornerRadius,
+    toolSizes: { ...def.toolSizes, ...(p.toolSizes && typeof p.toolSizes === "object" ? p.toolSizes : {}) },
+    annotColor: typeof p.annotColor === "string" && HEX6_RE.test(p.annotColor.trim()) ? p.annotColor.trim().toLowerCase() : def.annotColor,
+    shapeKind: validShape(p.shapeKind) ? p.shapeKind : def.shapeKind,
+    spotlightShape: validShape(p.spotlightShape) ? p.spotlightShape : def.spotlightShape,
+    numberStyle: p.numberStyle === "numeric" || p.numberStyle === "lower" || p.numberStyle === "upper" || p.numberStyle === "roman" ? p.numberStyle : def.numberStyle,
+    selectedEmoji: typeof p.selectedEmoji === "string" && p.selectedEmoji.length > 0 ? p.selectedEmoji : def.selectedEmoji,
+    recentEmojis: Array.isArray(p.recentEmojis) && p.recentEmojis.length > 0 ? p.recentEmojis.filter((e): e is string => typeof e === "string" && e.length > 0).slice(0, 8) : def.recentEmojis,
     mosaicMode: p.mosaicMode === "blur" ? "blur" : "mosaic",
-    mosaicRadius:
-      typeof p.mosaicRadius === "number" && Number.isFinite(p.mosaicRadius) && p.mosaicRadius >= 0
-        ? Math.min(40, Math.round(p.mosaicRadius))
-        : def.mosaicRadius,
+    mosaicRadius: typeof p.mosaicRadius === "number" && Number.isFinite(p.mosaicRadius) && p.mosaicRadius >= 0 ? Math.min(40, Math.round(p.mosaicRadius)) : def.mosaicRadius,
   };
 }
 
+const FLOATING_OVERLAY_OPTS = {
+  kind: "overlay" as const, frame: "none" as const, level: "floating" as const, focusable: false, activate: false,
+  pointerEvents: "none" as const, transparent: true, shadow: false, resizable: false, movable: false, workspaces: "all" as const,
+};
+const FLOATING_PANEL_OPTS = {
+  kind: "panel" as const, frame: "none" as const, level: "floating" as const, focusable: true, activate: false,
+  transparent: true, shadow: false, resizable: false, movable: true, closeOnEscape: false, workspaces: "all" as const,
+};
+
 function App() {
   const settings = signal<AppSettings>({
-    colorMode: "system",
-    themeStyle: "classic",
-    language: "system",
-    hotkey: "mod+shift+a",
-    recordHotkey: "mod+shift+r",
-    historyHotkey: "mod+shift+h",
-    saveDir: getInitialSaveDir(),
-    doubleClickCopy: true,
-    toolbarItems: [...ALL_TOOLBAR_KEYS],
-    customColors: [...DEFAULT_ANNOTATION_COLORS],
-    capturePrefs: defaultCapturePrefs(),
+    colorMode: "system", themeStyle: "classic", language: "system",
+    hotkey: "mod+shift+a", recordHotkey: "mod+shift+r", historyHotkey: "mod+shift+h",
+    saveDir: getInitialSaveDir(), doubleClickCopy: true, toolbarItems: [...ALL_TOOLBAR_KEYS],
+    customColors: [...DEFAULT_ANNOTATION_COLORS], capturePrefs: defaultCapturePrefs(),
   });
 
-  const prefsOpen = signal<boolean>(true);
+  const prefsOpen = signal(true);
   const historyItems = signal<CaptureHistoryItem[]>([]);
   const captureSession = signal<CaptureSession | null>(null);
-  const hasPermission = signal<boolean>(true);
-  const hotkeyRegistered = signal<boolean>(true);
-  const recordHotkeyRegistered = signal<boolean>(true);
-  const historyHotkeyRegistered = signal<boolean>(true);
-  const recordingHotkey = signal<boolean>(false);
+  const hasPermission = signal(true);
+  const hotkeyRegistered = signal(true);
+  const recordHotkeyRegistered = signal(true);
+  const historyHotkeyRegistered = signal(true);
+  const recordingHotkey = signal(false);
   const lastAction = signal<LastActionInfo | null>(null);
+  const systemAccent = signal<SystemAccentColors | null>(null);
+  const checkingUpdate = signal(false);
+  const updateMessage = signal<string | null>(null);
+  const hoveredHistoryItem = signal<CaptureHistoryItem | null>(null);
 
-  let captureWinRef: WindowRef | null = null;
-  let historyWinRef: WindowRef | null = null;
-  let aboutWinRef: WindowRef | null = null;
-  let ocrWinRef: WindowRef | null = null;
-  let scrollFrameWin: WindowRef | null = null;
-  let scrollHudWin: WindowRef | null = null;
-  let scrollPreviewWin: WindowRef | null = null;
+  let captureWinRef: WindowRef | null = null, historyWinRef: WindowRef | null = null;
+  let historyPreviewWinRef: WindowRef | null = null, aboutWinRef: WindowRef | null = null;
+  let onboardingWinRef: WindowRef | null = null;
+  let ocrWinRef: WindowRef | null = null, scrollFrameWin: WindowRef | null = null;
+  let lastHotkeyFireAt = 0;
+  let scrollHudWin: WindowRef | null = null, scrollPreviewWin: WindowRef | null = null;
+  let gifFrameWin: WindowRef | null = null, gifHudWin: WindowRef | null = null;
   let scrollTimer: ReturnType<typeof setInterval> | null = null;
-  let activeScrollId: string | null = null;
-  let gifFrameWin: WindowRef | null = null;
-  let gifHudWin: WindowRef | null = null;
   let gifTimer: ReturnType<typeof setInterval> | null = null;
   let gifPollTimer: ReturnType<typeof setInterval> | null = null;
-  let captureOrigin = { x: 0, y: 0 };
-  let captureScreenSize = { width: 1440, height: 900 };
-  let capturePending = false;
-  let restorePrefsAfterCapture = false;
-  let nextPinId = 1;
+  let ocrPollTimer: ReturnType<typeof setInterval> | null = null;
+  let ocrSecTimer: ReturnType<typeof setInterval> | null = null;
+  let trimMemoryTimer: ReturnType<typeof setTimeout> | null = null;
+  let trimMemoryFollowupTimer: ReturnType<typeof setTimeout> | null = null;
+  let trimMemoryFinalTimer: ReturnType<typeof setTimeout> | null = null;
+  let activeScrollId: string | null = null;
+  let captureOrigin = { x: 0, y: 0 }, captureScreenSize = { width: 1440, height: 900 };
+  let capturePending = false, restorePrefsAfterCapture = false, nextPinId = 1;
+  let lastPreviewX: number | null = null, lastPreviewY: number | null = null;
+  let cachedHistScreen = { x: 0, y: 0, w: 1440, h: 900 };
+  let cachedHistOrigin: { x: number; y: number } | null = null;
   const pinWins = new Map<string, WindowRef>();
+
+  try { ScreenCapture.configureMemoryBudget(); } catch { /* non-native test */ }
+  const scheduleTrimMemory = (delayMs = 200) => {
+    if (trimMemoryTimer) clearTimeout(trimMemoryTimer);
+    if (trimMemoryFollowupTimer) clearTimeout(trimMemoryFollowupTimer);
+    if (trimMemoryFinalTimer) clearTimeout(trimMemoryFinalTimer);
+    const runTrim = () => {
+      try { ScreenCapture.trimMemory(!captureSession()); } catch { /* non-native test */ }
+    };
+    trimMemoryTimer = setTimeout(() => {
+      trimMemoryTimer = null;
+      runTrim();
+    }, delayMs);
+    trimMemoryFollowupTimer = setTimeout(() => {
+      trimMemoryFollowupTimer = null;
+      runTrim();
+    }, Math.max(delayMs + 1300, 1500));
+    trimMemoryFinalTimer = setTimeout(() => {
+      trimMemoryFinalTimer = null;
+      runTrim();
+    }, Math.max(delayMs + 3800, 4000));
+  };
 
   const refreshHistory = () => {
     try {
-      const raw = ScreenCapture.listHistory();
-      const parsed = JSON.parse(raw) as NativeHistoryListPayload;
-      if (parsed.ok) {
-        historyItems.set(parsed.items ?? []);
+      const p = JSON.parse(ScreenCapture.listHistory()) as NativeHistoryListPayload;
+      if (p.ok) historyItems.set(p.items ?? []);
+    } catch { /* headless */ }
+  };
+  const recordHistoryPng = (kind: "screenshot" | "scroll", dataUrl: string, w: number, h: number, label: string) => {
+    try {
+      ScreenCapture.recordHistoryDataUrlAsync(kind, dataUrl, Math.round(w), Math.round(h), label);
+      if (historyWinRef) setTimeout(refreshHistory, 180);
+    } catch { /* ignore */ }
+  };
+  const recordHistoryFile = (kind: "screenshot" | "scroll" | "gif", filePath: string, w: number, h: number, label: string, sync = false) => {
+    try {
+      if (sync) {
+        ScreenCapture.recordHistoryFile(kind, filePath, Math.round(w), Math.round(h), label);
+      } else {
+        ScreenCapture.recordHistoryFileAsync(kind, filePath, Math.round(w), Math.round(h), label);
       }
-    } catch {
-      // Ignore in headless test without native history cache
-    }
+      if (historyWinRef) setTimeout(refreshHistory, sync ? 0 : 180);
+    } catch { /* ignore */ }
   };
 
-  const recordHistoryPng = (
-    kind: "screenshot" | "scroll",
-    dataUrl: string,
-    width: number,
-    height: number,
-    label: string,
-  ) => {
-    try {
-      ScreenCapture.recordHistoryDataUrl(kind, dataUrl, Math.round(width), Math.round(height), label);
-      refreshHistory();
-    } catch {
-      // Non-critical cache failure
-    }
-  };
+  try { hasPermission.set(ScreenCapture.hasScreenPermission()); } catch { hasPermission.set(true); }
 
-  const recordHistoryFile = (
-    kind: "screenshot" | "scroll" | "gif",
-    filePath: string,
-    width: number,
-    height: number,
-    label: string,
-  ) => {
-    try {
-      ScreenCapture.recordHistoryFile(kind, filePath, Math.round(width), Math.round(height), label);
-      refreshHistory();
-    } catch {
-      // Non-critical cache failure
-    }
-  };
-
-  // Refresh permission & local history on launch
-  try {
-    hasPermission.set(ScreenCapture.hasScreenPermission());
-  } catch {
-    hasPermission.set(true);
-  }
-  refreshHistory();
-
-  // Hydrate persisted settings
   void (async () => {
     try {
       const raw = await Storage.getItem(SETTINGS_KEY);
       if (!raw) return;
-      const parsed = JSON.parse(raw) as Partial<AppSettings> & { appearance?: unknown };
-      const migrated =
-        !parsed.colorMode && !parsed.themeStyle && parsed.appearance !== undefined
-          ? migrateLegacyAppearance(parsed.appearance)
-          : null;
+      const p = JSON.parse(raw) as Partial<AppSettings> & { appearance?: unknown };
+      const mig = !p.colorMode && !p.themeStyle && p.appearance !== undefined ? migrateLegacyAppearance(p.appearance) : null;
+      const str = (v: unknown, fb: string) => (typeof v === "string" && v.length > 0 ? v : fb);
       settings.update((cur) => ({
-        colorMode: isValidColorMode(parsed.colorMode)
-          ? parsed.colorMode
-          : (migrated?.colorMode ?? cur.colorMode),
-        themeStyle: isValidThemeStyle(parsed.themeStyle)
-          ? parsed.themeStyle
-          : (migrated?.themeStyle ?? cur.themeStyle),
-        language: isValidLanguageMode(parsed.language) ? parsed.language : cur.language,
-        hotkey: typeof parsed.hotkey === "string" && parsed.hotkey.length > 0 ? parsed.hotkey : cur.hotkey,
-        recordHotkey:
-          typeof parsed.recordHotkey === "string" && parsed.recordHotkey.length > 0
-            ? parsed.recordHotkey
-            : cur.recordHotkey,
-        historyHotkey:
-          typeof parsed.historyHotkey === "string" && parsed.historyHotkey.length > 0
-            ? parsed.historyHotkey
-            : cur.historyHotkey,
-        saveDir: typeof parsed.saveDir === "string" && parsed.saveDir.length > 0 ? parsed.saveDir : cur.saveDir,
-        doubleClickCopy: typeof parsed.doubleClickCopy === "boolean" ? parsed.doubleClickCopy : cur.doubleClickCopy,
-        toolbarItems: parsed.toolbarItems ? sanitizeToolbarItems(parsed.toolbarItems) : cur.toolbarItems,
-        customColors: parsed.customColors ? sanitizeCustomColors(parsed.customColors) : cur.customColors,
-        capturePrefs: parsed.capturePrefs ? sanitizeCapturePrefs(parsed.capturePrefs) : cur.capturePrefs,
+        colorMode: isValidColorMode(p.colorMode) ? p.colorMode : (mig?.colorMode ?? cur.colorMode),
+        themeStyle: isValidThemeStyle(p.themeStyle) ? p.themeStyle : (mig?.themeStyle ?? cur.themeStyle),
+        language: isValidLang(p.language) ? p.language : cur.language,
+        hotkey: str(p.hotkey, cur.hotkey),
+        recordHotkey: str(p.recordHotkey, cur.recordHotkey),
+        historyHotkey: str(p.historyHotkey, cur.historyHotkey),
+        saveDir: str(p.saveDir, cur.saveDir),
+        doubleClickCopy: typeof p.doubleClickCopy === "boolean" ? p.doubleClickCopy : cur.doubleClickCopy,
+        toolbarItems: p.toolbarItems ? sanitizeToolbarItems(p.toolbarItems) : cur.toolbarItems,
+        customColors: p.customColors ? sanitizeCustomColors(p.customColors) : cur.customColors,
+        capturePrefs: p.capturePrefs ? sanitizeCapturePrefs(p.capturePrefs) : cur.capturePrefs,
       }));
-    } catch {
-      // Ignore invalid stored payload
-    }
+    } catch { /* ignore invalid stored payload */ }
   })();
 
   const saveSettings = (next: AppSettings) => {
     settings.set(next);
     void Storage.setItem(SETTINGS_KEY, JSON.stringify(next)).catch(() => {});
   };
-
-  const setColorMode = (colorMode: ColorMode) => {
-    saveSettings({ ...settings(), colorMode });
-  };
-
-  const setThemeStyle = (themeStyle: ThemeStyle) => {
-    saveSettings({ ...settings(), themeStyle });
-  };
-
-  const setLanguage = (language: LanguageMode) => {
-    saveSettings({ ...settings(), language });
-  };
+  const patchSettings = (patch: Partial<AppSettings>) => saveSettings({ ...settings(), ...patch });
 
   const setCustomColor = (index: number, hex: string) => {
     if (index < 0 || index >= 5) return;
-    const next = [...settings().customColors];
-    const prevHex = next[index];
+    const next = [...settings().customColors], prevHex = next[index];
     next[index] = hex.toLowerCase();
     const prefs = settings().capturePrefs;
-    const nextPrefs =
-      prefs.annotColor.toLowerCase() === prevHex?.toLowerCase()
-        ? { ...prefs, annotColor: hex.toLowerCase() }
-        : prefs;
-    saveSettings({ ...settings(), customColors: next, capturePrefs: nextPrefs });
-  };
-
-  const resetCustomColors = () => {
-    saveSettings({
-      ...settings(),
-      customColors: [...DEFAULT_ANNOTATION_COLORS],
-      capturePrefs: { ...settings().capturePrefs, annotColor: DEFAULT_ANNOTATION_COLORS[0] },
+    patchSettings({
+      customColors: next,
+      capturePrefs: prefs.annotColor.toLowerCase() === prevHex?.toLowerCase() ? { ...prefs, annotColor: hex.toLowerCase() } : prefs,
     });
   };
-
   const updateCapturePrefs = (patch: Partial<CapturePreferences>) => {
-    const cur = settings();
-    saveSettings({
-      ...cur,
-      capturePrefs: {
-        ...cur.capturePrefs,
-        ...patch,
-        toolSizes: patch.toolSizes
-          ? { ...cur.capturePrefs.toolSizes, ...patch.toolSizes }
-          : cur.capturePrefs.toolSizes,
-      },
-    });
+    const cur = settings().capturePrefs;
+    patchSettings({ capturePrefs: { ...cur, ...patch, toolSizes: patch.toolSizes ? { ...cur.toolSizes, ...patch.toolSizes } : cur.toolSizes } });
+  };
+  const toggleToolbarItem = (key: ToolbarToggleKey) => {
+    const cur = settings().toolbarItems;
+    patchSettings({ toolbarItems: cur.includes(key) ? cur.filter((k) => k !== key) : ALL_TOOLBAR_KEYS.filter((k) => cur.includes(k) || k === key) });
   };
 
   const resolvedLang = computed(() => resolveLanguage(settings().language, locale()));
   const strings = computed(() => getStrings(resolvedLang()));
-
-  const setHotkey = (hotkey: string) => {
-    saveSettings({ ...settings(), hotkey });
-  };
-
-  const setRecordHotkey = (recordHotkey: string) => {
-    saveSettings({ ...settings(), recordHotkey });
-  };
-
-  const setHistoryHotkey = (historyHotkey: string) => {
-    saveSettings({ ...settings(), historyHotkey });
-  };
-
-  const toggleDoubleClickCopy = () => {
-    saveSettings({ ...settings(), doubleClickCopy: !settings().doubleClickCopy });
-  };
-
-  const toggleToolbarItem = (key: ToolbarToggleKey) => {
-    const cur = settings().toolbarItems;
-    const next = cur.includes(key)
-      ? cur.filter((k) => k !== key)
-      : ALL_TOOLBAR_KEYS.filter((k) => cur.includes(k) || k === key);
-    saveSettings({ ...settings(), toolbarItems: next });
-  };
-
-  const selectAllToolbarItems = () => {
-    saveSettings({ ...settings(), toolbarItems: [...ALL_TOOLBAR_KEYS] });
-  };
-
-  const systemAccent = signal<SystemAccentColors | null>(null);
-
   const refreshSystemAccent = () => {
     try {
-      const raw = ScreenCapture.getSystemAccentColors();
-      const parsed = JSON.parse(raw) as Partial<SystemAccentColors>;
-      if (typeof parsed.light === "string" && typeof parsed.dark === "string") {
-        systemAccent.set({ light: parsed.light, dark: parsed.dark });
-      }
-    } catch {
-      // Headless / non-macOS fallback keeps default Apple HIG accent
-    }
+      const p = JSON.parse(ScreenCapture.getSystemAccentColors()) as Partial<SystemAccentColors>;
+      if (typeof p.light === "string" && typeof p.dark === "string") systemAccent.set({ light: p.light, dark: p.dark });
+    } catch { /* fallback */ }
   };
   refreshSystemAccent();
+  effect(() => { setColorScheme(settings().colorMode); });
+  effect(() => { if (prefsOpen() || colorScheme()) refreshSystemAccent(); });
 
-  // Sync NSH platform color scheme directly with orthogonal ColorMode
-  effect(() => {
-    setColorScheme(settings().colorMode);
-  });
-
-  // Re-read macOS NSColor.controlAccentColor whenever Preferences opens or OS scheme flips
-  effect(() => {
-    const _open = prefsOpen();
-    const _scheme = colorScheme();
-    if (_open || _scheme) {
-      refreshSystemAccent();
-    }
-  });
-
-  const palette = computed(() =>
-    resolveThemePalette(
-      settings().colorMode,
-      settings().themeStyle,
-      colorScheme(),
-      systemAccent(),
-    ),
-  );
-
-  const restorePrefsIfNeeded = () => {
-    if (restorePrefsAfterCapture) {
-      restorePrefsAfterCapture = false;
-      prefsOpen.set(true);
-    }
-  };
-
-  const checkingUpdate = signal<boolean>(false);
-  const updateMessage = signal<string | null>(null);
-
-  const currentAppVersion = (): string => {
-    try {
-      const info = shellInfo();
-      if (info?.version) return info.version;
-    } catch {
-      // Fallback outside desktop shell
-    }
-    return "1.1.0";
-  };
+  const palette = computed(() => resolveThemePalette(settings().colorMode, settings().themeStyle, colorScheme(), systemAccent()));
+  const restorePrefsIfNeeded = () => { if (restorePrefsAfterCapture) { restorePrefsAfterCapture = false; prefsOpen.set(true); } };
+  const currentAppVersion = () => { try { return shellInfo()?.version || "1.1.0"; } catch { return "1.1.0"; } };
 
   const handleCheckForUpdates = async () => {
     if (checkingUpdate()) return;
-    checkingUpdate.set(true);
-    updateMessage.set(null);
-    const t = strings();
+    checkingUpdate.set(true); updateMessage.set(null);
     const ver = currentAppVersion();
     try {
-      // Scheme 3A: NSH native Sparkle-style update prompt handles all dialogs
-      // (update available, progress, restart, up-to-date, or dev notice) directly.
-      await promptForUpdate({
-        locale: resolvedLang() === "zh" ? "zh-CN" : "en",
-        quiet: false,
-      });
-      let hasPackagedShell = false;
-      try {
-        hasPackagedShell = Boolean(shellInfo()?.version);
-      } catch {
-        hasPackagedShell = false;
-      }
-      if (hasPackagedShell) {
-        updateMessage.set(t.aboutUpToDateHint(ver));
-      }
+      await promptForUpdate({ locale: resolvedLang() === "zh" ? "zh-CN" : "en", quiet: false });
+      let packaged = false;
+      try { packaged = Boolean(shellInfo()?.version); } catch { /* ignore */ }
+      if (packaged) updateMessage.set(strings().aboutUpToDateHint(ver));
     } catch (err) {
-      const msg = `检查更新失败: ${String(err)}`;
-      updateMessage.set(msg);
-      lastAction.set({ kind: "error", message: msg });
-    } finally {
-      checkingUpdate.set(false);
-    }
+      const msg = strings().errUpdateCheck(String(err));
+      updateMessage.set(msg); lastAction.set({ kind: "error", message: msg });
+    } finally { checkingUpdate.set(false); }
   };
 
   const openAboutWindow = () => {
-    if (aboutWinRef) {
-      try {
-        aboutWinRef.focus();
-        return;
-      } catch {
-        aboutWinRef = null;
-      }
-    }
+    if (aboutWinRef) { try { aboutWinRef.focus(); return; } catch { aboutWinRef = null; } }
     aboutWinRef = Window.open(
-      () => (
-        <AboutWindow
-          version={currentAppVersion()}
-          palette={palette}
-          strings={strings}
-          checkingUpdate={checkingUpdate}
-          updateMessage={updateMessage}
-          onCheckUpdates={() => void handleCheckForUpdates()}
-          onClose={() => {
-            aboutWinRef?.close();
-            aboutWinRef = null;
-          }}
-        />
-      ),
+      () => <AboutWindow version={currentAppVersion()} palette={palette} strings={strings} checkingUpdate={checkingUpdate} updateMessage={updateMessage} onCheckUpdates={() => void handleCheckForUpdates()} onClose={() => { safeClose(aboutWinRef); aboutWinRef = null; }} />,
       {
-        id: "about",
-        title: strings().trayAbout,
-        kind: "normal",
-        frame: "default",
-        level: "floating",
-        focusable: true,
-        activate: true,
-        resizable: false,
-        minimizable: false,
-        maximizable: false,
-        movable: true,
-        closeOnEscape: true,
-        defaultPosition: "center",
-        defaultSize: { width: ABOUT_WIN_WIDTH, height: ABOUT_WIN_HEIGHT },
+        id: "about", title: strings().trayAbout, kind: "normal", frame: "default", level: "floating",
+        focusable: true, activate: true, resizable: false, minimizable: false, maximizable: false,
+        movable: true, closeOnEscape: true, defaultPosition: "center", defaultSize: { width: ABOUT_WIN_WIDTH, height: ABOUT_WIN_HEIGHT },
       },
     );
-    aboutWinRef.on("close", () => {
-      aboutWinRef = null;
-    });
+    aboutWinRef.on("close", () => { aboutWinRef = null; scheduleTrimMemory(200); });
   };
 
-  // Esc / cancel / copy / save close the capture layer; if triggered from inside
-  // Preferences (Scheme 2B), restore Preferences automatically once capture ends.
   const cleanupSessionState = () => {
     const cur = captureSession();
-    if (cur) {
-      ScreenCapture.cleanupCapture(cur.imagePath);
-      captureSession.set(null);
-    }
-    captureWinRef = null;
+    if (cur) { ScreenCapture.cleanupCapture(cur.imagePath); captureSession.set(null); }
+    captureWinRef = null; scheduleTrimMemory(200);
+  };
+  const closeCapture = (shouldRestore = true) => {
+    const win = captureWinRef; captureWinRef = null;
+    safeClose(win); cleanupSessionState();
+    if (shouldRestore) restorePrefsIfNeeded();
   };
 
-  const closeCapture = (shouldRestorePrefs = true) => {
-    const win = captureWinRef;
-    captureWinRef = null;
-    if (win) {
-      try {
-        win.close();
-      } catch {
-        // Already closed
-      }
-    }
-    cleanupSessionState();
-    if (shouldRestorePrefs) {
-      restorePrefsIfNeeded();
-    }
-  };
-
-  const mosaicsJsonOf = (annotations: Annotation[]): string => {
+  const mosaicsJsonOf = (annotations: Annotation[]) => {
     const regions: MosaicRegion[] = annotations
       .filter((a) => a.tool === "mosaic")
       .map((a) => ({
-        x: Math.min(a.x1, a.x2),
-        y: Math.min(a.y1, a.y2),
-        width: Math.abs(a.x2 - a.x1),
-        height: Math.abs(a.y2 - a.y1),
-        block: mosaicBlockForWidth(a.lineWidth),
-        mode: a.mosaicMode ?? "mosaic",
-        radius: a.mosaicRadius ?? 0,
+        x: Math.min(a.x1, a.x2), y: Math.min(a.y1, a.y2),
+        width: Math.abs(a.x2 - a.x1), height: Math.abs(a.y2 - a.y1),
+        block: mosaicBlockForWidth(a.lineWidth), mode: a.mosaicMode ?? "mosaic", radius: a.mosaicRadius ?? 0,
       }))
       .filter((r) => r.width >= 1 && r.height >= 1);
-    return regions.length > 0 ? JSON.stringify(regions) : "";
+    return regions.length ? JSON.stringify(regions) : "";
   };
 
-  const handleCopy = async (rect: Rect, annotations: Annotation[], exportStyle: ExportStyle) => {
+  const cropAndCompose = async (cur: CaptureSession, rect: Rect, annotations: Annotation[], style: ExportStyle) => {
+    const res = JSON.parse(ScreenCapture.cropToDataUrl(cur.imagePath, rect.x, rect.y, rect.width, rect.height, cur.screenWidth, cur.screenHeight, mosaicsJsonOf(annotations))) as NativeCropPayload;
+    if (!res.ok || !res.dataUrl) throw new Error(res.error || strings().errCropFailed);
+    return composeAnnotated(res.dataUrl, rect.width, rect.height, res.pixelWidth ?? rect.width * cur.scaleFactor, annotations, style);
+  };
+
+  const detachCaptureWindowForExport = (): CaptureSession | null => {
     const cur = captureSession();
+    if (!cur) return null;
+    captureSession.set(null);
+    const win = captureWinRef; captureWinRef = null;
+    safeClose(win);
+    return cur;
+  };
+  const finishExportCleanup = (imagePath: string, shouldRestore = true) => {
+    ScreenCapture.cleanupCapture(imagePath);
+    scheduleTrimMemory(200);
+    if (shouldRestore) restorePrefsIfNeeded();
+  };
+
+  const handleCopy = async (rect: Rect, annotations: Annotation[], style: ExportStyle) => {
+    const cur = detachCaptureWindowForExport();
     if (!cur) return;
     try {
-      const raw = ScreenCapture.cropToDataUrl(
-        cur.imagePath,
-        rect.x,
-        rect.y,
-        rect.width,
-        rect.height,
-        cur.screenWidth,
-        cur.screenHeight,
-        mosaicsJsonOf(annotations),
-      );
-      const res = JSON.parse(raw) as NativeCropPayload;
-      if (!res.ok || !res.dataUrl) {
-        lastAction.set({ kind: "error", message: res.error || "裁剪图像失败" });
-        closeCapture();
-        return;
+      const t = strings();
+      const hasVectorAnnots = annotations.some((a) => a.tool !== "mosaic");
+      if (!hasVectorAnnots) {
+        const res = JSON.parse(ScreenCapture.cropCopyFast(
+          cur.imagePath, rect.x, rect.y, rect.width, rect.height,
+          cur.screenWidth, cur.screenHeight, style.cornerRadius, mosaicsJsonOf(annotations), t.historyNoteClipboard,
+        )) as NativeCropPayload;
+        if (!res.ok) throw new Error(res.error || t.errCropFailed);
+        if (!res.copied && res.dataUrl) await Clipboard.writeImage(res.dataUrl);
+        if (historyWinRef) setTimeout(refreshHistory, 180);
+        lastAction.set({ kind: "copy", message: t.msgCopied(Math.round(rect.width), Math.round(rect.height), style.cornerRadius) });
+      } else {
+        const composed = await cropAndCompose(cur, rect, annotations, style);
+        await Clipboard.writeImage(composed.dataUrl);
+        recordHistoryPng("screenshot", composed.dataUrl, composed.width, composed.height, t.historyNoteClipboard);
+        lastAction.set({ kind: "copy", message: t.msgCopied(composed.width, composed.height, style.cornerRadius) });
       }
-      const composed = await composeAnnotated(
-        res.dataUrl,
-        rect.width,
-        rect.height,
-        res.pixelWidth ?? rect.width * cur.scaleFactor,
-        annotations,
-        exportStyle,
-      );
-      await Clipboard.writeImage(composed.dataUrl);
-      recordHistoryPng("screenshot", composed.dataUrl, composed.width, composed.height, "剪贴板截图");
-      const styleNote = exportStyle.cornerRadius > 0 ? ` · 圆角${exportStyle.cornerRadius}` : "";
-      lastAction.set({
-        kind: "copy",
-        message: `已复制到剪贴板 · ${composed.width} × ${composed.height}${styleNote}`,
-      });
     } catch (err) {
       console.error("[Vonono] copy failed:", err);
-      lastAction.set({ kind: "error", message: `写入剪贴板失败: ${String(err)}` });
-    } finally {
-      closeCapture();
-    }
+      lastAction.set({ kind: "error", message: strings().errClipboardWrite(String(err)) });
+    } finally { finishExportCleanup(cur.imagePath); }
   };
 
-  const handleSave = async (rect: Rect, annotations: Annotation[], exportStyle: ExportStyle) => {
-    const cur = captureSession();
+  const handleSave = async (rect: Rect, annotations: Annotation[], style: ExportStyle) => {
+    const cur = detachCaptureWindowForExport();
     if (!cur) return;
     try {
-      const hasVector = annotations.some((a) => a.tool !== "mosaic");
-      const needsCompose = hasVector || exportStyle.cornerRadius > 0;
-      let raw: string;
-      let outW = rect.width;
-      let outH = rect.height;
-      if (needsCompose) {
-        const cropRaw = ScreenCapture.cropToDataUrl(
-          cur.imagePath,
-          rect.x,
-          rect.y,
-          rect.width,
-          rect.height,
-          cur.screenWidth,
-          cur.screenHeight,
-          mosaicsJsonOf(annotations),
-        );
-        const crop = JSON.parse(cropRaw) as NativeCropPayload;
-        if (!crop.ok || !crop.dataUrl) {
-          lastAction.set({ kind: "error", message: crop.error || "裁剪图像失败" });
-          closeCapture();
-          return;
-        }
-        const composed = await composeAnnotated(
-          crop.dataUrl,
-          rect.width,
-          rect.height,
-          crop.pixelWidth ?? rect.width * cur.scaleFactor,
-          annotations,
-          exportStyle,
-        );
-        outW = composed.width;
-        outH = composed.height;
+      const t = strings();
+      const hasVectorAnnots = annotations.some((a) => a.tool !== "mosaic");
+      let raw: string, outW = Math.round(rect.width), outH = Math.round(rect.height);
+      if (hasVectorAnnots) {
+        const composed = await cropAndCompose(cur, rect, annotations, style);
+        outW = composed.width; outH = composed.height;
         raw = ScreenCapture.saveDataUrlPng(composed.dataUrl, settings().saveDir);
+        const res = JSON.parse(raw) as NativeCropPayload;
+        if (!res.ok || !res.savedPath) lastAction.set({ kind: "error", message: res.error || t.errSavePng });
+        else { recordHistoryFile("screenshot", res.savedPath, outW, outH, t.historyNoteSavedPng); lastAction.set({ kind: "save", message: t.msgSavedPng(outW, outH), path: res.savedPath }); }
       } else {
-        raw = ScreenCapture.cropAndSave(
-          cur.imagePath,
-          rect.x,
-          rect.y,
-          rect.width,
-          rect.height,
-          cur.screenWidth,
-          cur.screenHeight,
-          settings().saveDir,
-          mosaicsJsonOf(annotations),
+        raw = ScreenCapture.cropSaveFast(
+          cur.imagePath, rect.x, rect.y, rect.width, rect.height,
+          cur.screenWidth, cur.screenHeight, style.cornerRadius, settings().saveDir, mosaicsJsonOf(annotations), t.historyNoteSavedPng,
         );
-      }
-      const res = JSON.parse(raw) as NativeCropPayload;
-      if (!res.ok || !res.savedPath) {
-        lastAction.set({ kind: "error", message: res.error || "保存 PNG 失败" });
-      } else {
-        recordHistoryFile("screenshot", res.savedPath, outW, outH, "已保存 PNG");
-        lastAction.set({
-          kind: "save",
-          message: `已保存 PNG · ${outW} × ${outH}`,
-          path: res.savedPath,
-        });
+        const res = JSON.parse(raw) as NativeCropPayload;
+        if (!res.ok || !res.savedPath) lastAction.set({ kind: "error", message: res.error || t.errSavePng });
+        else { if (historyWinRef) setTimeout(refreshHistory, 180); lastAction.set({ kind: "save", message: t.msgSavedPng(outW, outH), path: res.savedPath }); }
       }
     } catch (err) {
       console.error("[Vonono] save failed:", err);
-      lastAction.set({ kind: "error", message: `保存失败: ${String(err)}` });
-    } finally {
-      closeCapture();
-    }
+      lastAction.set({ kind: "error", message: strings().errSaveFailed(String(err)) });
+    } finally { finishExportCleanup(cur.imagePath); }
   };
 
-  const openPinFromDataUrl = (
-    dataUrl: string,
-    width: number,
-    height: number,
-    pinX: number,
-    pinY: number,
-    cornerRadius: number,
+  const openPinWindow = (
+    opts: { imageSrc: string; filePath?: string; tempFilePath?: string; fallbackDataUrl?: string },
+    width: number, height: number, pinX: number, pinY: number, cornerRadius: number,
   ) => {
     const pinId = `pin-${nextPinId++}`;
-    // Cap initial pin window dimensions cleanly so tall scroll captures stay manageable
-    const maxW = Math.max(320, captureScreenSize.width - 80);
-    const maxH = Math.max(320, captureScreenSize.height - 120);
-    const scale = Math.min(1, maxW / Math.max(1, width), maxH / Math.max(1, height));
-    const displayW = Math.max(48, Math.round(width * scale));
-    const displayH = Math.max(48, Math.round(height * scale));
-
+    const scale = Math.min(1, Math.max(320, captureScreenSize.width - 80) / Math.max(1, width), Math.max(320, captureScreenSize.height - 120) / Math.max(1, height));
+    const displayW = Math.max(48, Math.round(width * scale)), displayH = Math.max(48, Math.round(height * scale));
+    const copyPinnedImage = async () => {
+      if (opts.filePath) {
+        if (ScreenCapture.copyImageFileToClipboard(opts.filePath)) { scheduleTrimMemory(250); return; }
+        const p = JSON.parse(ScreenCapture.readFileDataUrl(opts.filePath)) as { ok?: boolean; dataUrl?: string };
+        if (p.ok && p.dataUrl) { await Clipboard.writeImage(p.dataUrl); scheduleTrimMemory(250); return; }
+      }
+      if (opts.fallbackDataUrl) await Clipboard.writeImage(opts.fallbackDataUrl);
+    };
     let pinWin: WindowRef | null = null;
     pinWin = Window.open(
       () => (
         <PinWindow
-          dataUrl={dataUrl}
-          width={displayW}
-          height={displayH}
-          cornerRadius={cornerRadius}
-          palette={palette}
-          onResize={(w, h) => {
-            pinWin?.setBounds({ size: { width: w, height: h } });
-          }}
-          onClose={() => {
-            pinWin?.close();
-          }}
+          imageSrc={opts.imageSrc} dataUrl={opts.fallbackDataUrl} onCopyImage={copyPinnedImage}
+          width={displayW} height={displayH} cornerRadius={cornerRadius} palette={palette} strings={strings}
+          onResize={(w, h) => pinWin?.setBounds({ size: { width: w, height: h } })}
+          onClose={() => pinWin?.close()}
         />
       ),
       {
-        id: pinId,
-        kind: "panel",
-        frame: "none",
-        level: "floating",
-        focusable: true,
-        activate: true,
-        resizable: false,
-        movable: true,
-        closeOnEscape: true,
-        transparent: true,
-        shadow: false,
-        workspaces: "all",
-        defaultPosition: { x: pinX, y: pinY },
-        defaultSize: {
-          width: Math.max(PIN_MIN_WIDTH, displayW),
-          height: displayH + PIN_BAR_HEIGHT,
-        },
+        ...FLOATING_PANEL_OPTS, id: pinId, activate: true, closeOnEscape: true,
+        defaultPosition: { x: pinX, y: pinY }, defaultSize: { width: Math.max(PIN_MIN_WIDTH, displayW), height: displayH + PIN_BAR_HEIGHT },
       },
     );
     pinWins.set(pinId, pinWin);
     pinWin.on("close", () => {
       pinWins.delete(pinId);
+      if (opts.tempFilePath) { try { ScreenCapture.cleanupTempPin(opts.tempFilePath); } catch { /* ignore */ } }
+      scheduleTrimMemory(200);
     });
   };
 
-  const handlePin = async (rect: Rect, annotations: Annotation[], exportStyle: ExportStyle) => {
-    const cur = captureSession();
-    if (!cur) return;
+  const openPinFromDataUrl = (dataUrl: string, width: number, height: number, pinX: number, pinY: number, cornerRadius: number) => {
     try {
-      const raw = ScreenCapture.cropToDataUrl(
-        cur.imagePath,
-        rect.x,
-        rect.y,
-        rect.width,
-        rect.height,
-        cur.screenWidth,
-        cur.screenHeight,
-        mosaicsJsonOf(annotations),
-      );
-      const res = JSON.parse(raw) as NativeCropPayload;
-      if (!res.ok || !res.dataUrl) {
-        lastAction.set({ kind: "error", message: res.error || "贴图裁剪失败" });
-        closeCapture();
+      const saved = JSON.parse(ScreenCapture.saveTempPin(dataUrl)) as { ok?: boolean; filePath?: string; fileUrl?: string };
+      if (saved.ok && saved.filePath && saved.fileUrl) {
+        openPinWindow({ imageSrc: saved.fileUrl, filePath: saved.filePath, tempFilePath: saved.filePath }, width, height, pinX, pinY, cornerRadius);
         return;
       }
-      const composed = await composeAnnotated(
-        res.dataUrl,
-        rect.width,
-        rect.height,
-        res.pixelWidth ?? rect.width * cur.scaleFactor,
-        annotations,
-        exportStyle,
-      );
-      const pinX = Math.round(captureOrigin.x + rect.x);
-      const pinY = Math.round(captureOrigin.y + rect.y);
-      closeCapture();
-      recordHistoryPng("screenshot", composed.dataUrl, composed.width, composed.height, "贴图截图");
-      openPinFromDataUrl(
-        composed.dataUrl,
-        composed.width,
-        composed.height,
-        pinX,
-        pinY,
-        exportStyle.cornerRadius,
-      );
-      lastAction.set({
-        kind: "info",
-        message: `已贴图到屏幕 · ${composed.width} × ${composed.height}`,
-      });
-    } catch (err) {
-      console.error("[Vonono] pin failed:", err);
-      lastAction.set({ kind: "error", message: `贴图失败: ${String(err)}` });
-      closeCapture();
-    }
+    } catch { /* fallback */ }
+    openPinWindow({ imageSrc: dataUrl, fallbackDataUrl: dataUrl }, width, height, pinX, pinY, cornerRadius);
   };
 
-  // --- Stage 1: Scrolling Long Screenshot ---
+  const handlePin = async (rect: Rect, annotations: Annotation[], style: ExportStyle) => {
+    const cur = detachCaptureWindowForExport();
+    if (!cur) return;
+    try {
+      const composed = await cropAndCompose(cur, rect, annotations, style);
+      const pinX = Math.round(captureOrigin.x + rect.x), pinY = Math.round(captureOrigin.y + rect.y);
+      const t = strings();
+      recordHistoryPng("screenshot", composed.dataUrl, composed.width, composed.height, t.historyNotePin);
+      openPinFromDataUrl(composed.dataUrl, composed.width, composed.height, pinX, pinY, style.cornerRadius);
+      lastAction.set({ kind: "info", message: t.msgPinned(composed.width, composed.height) });
+    } catch (err) {
+      console.error("[Vonono] pin failed:", err);
+      lastAction.set({ kind: "error", message: strings().errPinFailed(String(err)) });
+    } finally { finishExportCleanup(cur.imagePath); }
+  };
 
+  // --- Scrolling Long Screenshot ---
   const closeScrollWindows = () => {
-    if (scrollTimer) {
-      clearInterval(scrollTimer);
-      scrollTimer = null;
-    }
-    try {
-      scrollFrameWin?.close();
-    } catch {
-      // ignore
-    }
-    try {
-      scrollHudWin?.close();
-    } catch {
-      // ignore
-    }
-    try {
-      scrollPreviewWin?.close();
-    } catch {
-      // ignore
-    }
-    scrollFrameWin = null;
-    scrollHudWin = null;
-    scrollPreviewWin = null;
+    if (scrollTimer) { clearInterval(scrollTimer); scrollTimer = null; }
+    safeClose(scrollFrameWin); safeClose(scrollHudWin); safeClose(scrollPreviewWin);
+    scrollFrameWin = scrollHudWin = scrollPreviewWin = null;
+    scheduleTrimMemory(220);
   };
 
   const handleStartScrollCapture = (rect: Rect) => {
-    const cur = captureSession();
-    const scaleFactor = cur?.scaleFactor ?? 2;
-    const sx = Math.round(captureOrigin.x + rect.x);
-    const sy = Math.round(captureOrigin.y + rect.y);
-    const sw = Math.round(rect.width);
-    const sh = Math.round(rect.height);
-
-    closeCapture(false);
-    closeScrollWindows();
+    const scaleFactor = captureSession()?.scaleFactor ?? 2;
+    const sx = Math.round(captureOrigin.x + rect.x), sy = Math.round(captureOrigin.y + rect.y);
+    const sw = Math.round(rect.width), sh = Math.round(rect.height);
+    closeCapture(false); closeScrollWindows();
 
     setTimeout(() => {
-      const startRaw = ScreenCapture.startScrollCapture(sx, sy, sw, sh);
-      const startRes = JSON.parse(startRaw) as NativeScrollStepPayload;
-      if (!startRes.ok || !startRes.sessionId) {
-        lastAction.set({ kind: "error", message: startRes.error || "启动长截图失败" });
-        return;
-      }
-
-      const sid = startRes.sessionId;
-      activeScrollId = sid;
+      const startRes = JSON.parse(ScreenCapture.startScrollCapture(sx, sy, sw, sh)) as NativeScrollStepPayload;
+      if (!startRes.ok || !startRes.sessionId) { lastAction.set({ kind: "error", message: startRes.error || strings().errScrollStart }); return; }
+      activeScrollId = startRes.sessionId;
       let stepping = false;
-
       const stats = signal<ScrollCaptureStats>({
-        totalWidth: startRes.totalWidth,
-        totalHeight: startRes.totalHeight,
-        frameCount: startRes.frameCount,
-        previewUrl: startRes.previewUrl ?? null,
-        busy: false,
-        statusText: "请在选区内向上或向下滚动",
+        totalWidth: startRes.totalWidth, totalHeight: startRes.totalHeight, frameCount: startRes.frameCount,
+        previewUrl: startRes.previewUrl ?? null, busy: false, statusText: strings().scrollPromptInitial,
       });
 
       const cancelScroll = () => {
-        const id = activeScrollId;
-        activeScrollId = null;
+        const id = activeScrollId; activeScrollId = null;
         closeScrollWindows();
         if (id) ScreenCapture.cancelScrollCapture(id);
         restorePrefsIfNeeded();
@@ -941,313 +523,150 @@ function App() {
       const finishScroll = async (mode: "copy" | "save" | "pin") => {
         const id = activeScrollId;
         if (!id || stats().busy) return;
-        stats.update((s) => ({ ...s, busy: true, statusText: "正在生成长图…" }));
+        const t = strings();
+        stats.update((s) => ({ ...s, busy: true, statusText: t.scrollStitching }));
         activeScrollId = null;
-        if (scrollTimer) {
-          clearInterval(scrollTimer);
-          scrollTimer = null;
-        }
+        if (scrollTimer) { clearInterval(scrollTimer); scrollTimer = null; }
         try {
-          const finishRaw = ScreenCapture.finishScrollCapture(
-            id,
-            mode === "save" ? settings().saveDir : "",
-          );
-          const finishRes = JSON.parse(finishRaw) as NativeScrollFinishPayload;
-          closeScrollWindows();
-          restorePrefsIfNeeded();
-          if (!finishRes.ok || !finishRes.dataUrl) {
-            lastAction.set({ kind: "error", message: finishRes.error || "生成长截图失败" });
-            return;
-          }
-          const lw = Math.round(finishRes.pixelWidth / scaleFactor);
-          const lh = Math.round(finishRes.pixelHeight / scaleFactor);
-
+          const res = JSON.parse(ScreenCapture.finishScrollCapture(id, mode === "save" ? settings().saveDir : "")) as NativeScrollFinishPayload;
+          closeScrollWindows(); restorePrefsIfNeeded();
+          if (!res.ok || (!res.savedPath && !res.dataUrl)) { lastAction.set({ kind: "error", message: res.error || t.errScrollFinish }); return; }
+          const lw = Math.round(res.pixelWidth / scaleFactor), lh = Math.round(res.pixelHeight / scaleFactor);
           if (mode === "copy") {
-            await Clipboard.writeImage(finishRes.dataUrl);
-            recordHistoryPng("scroll", finishRes.dataUrl, lw, lh, "滚动长截图");
-            lastAction.set({
-              kind: "copy",
-              message: `长截图已复制到剪贴板 · ${finishRes.pixelWidth} × ${finishRes.pixelHeight} px`,
-            });
-          } else if (mode === "save" && finishRes.savedPath) {
-            recordHistoryFile("scroll", finishRes.savedPath, lw, lh, "滚动长截图");
-            lastAction.set({
-              kind: "save",
-              message: `已保存长截图 · ${finishRes.pixelWidth} × ${finishRes.pixelHeight} px`,
-              path: finishRes.savedPath,
-            });
+            if (res.savedPath) {
+              let copied = ScreenCapture.copyImageFileToClipboard(res.savedPath);
+              if (!copied) {
+                const p = JSON.parse(ScreenCapture.readFileDataUrl(res.savedPath)) as { ok?: boolean; dataUrl?: string };
+                if (p.ok && p.dataUrl) { await Clipboard.writeImage(p.dataUrl); copied = true; }
+              }
+              if (!copied && res.dataUrl) await Clipboard.writeImage(res.dataUrl);
+              recordHistoryFile("scroll", res.savedPath, lw, lh, t.historyNoteScroll, true);
+              ScreenCapture.cleanupTempPin(res.savedPath);
+            } else if (res.dataUrl) {
+              await Clipboard.writeImage(res.dataUrl);
+              recordHistoryPng("scroll", res.dataUrl, lw, lh, t.historyNoteScroll);
+            }
+            scheduleTrimMemory(200);
+            lastAction.set({ kind: "copy", message: t.msgScrollCopied(res.pixelWidth, res.pixelHeight) });
+          } else if (mode === "save" && res.savedPath) {
+            recordHistoryFile("scroll", res.savedPath, lw, lh, t.historyNoteScroll);
+            scheduleTrimMemory(200);
+            lastAction.set({ kind: "save", message: t.msgScrollSaved(res.pixelWidth, res.pixelHeight), path: res.savedPath });
           } else if (mode === "pin") {
-            recordHistoryPng("scroll", finishRes.dataUrl, lw, lh, "滚动长截图");
-            openPinFromDataUrl(finishRes.dataUrl, lw, lh, sx, sy, 0);
-            lastAction.set({
-              kind: "info",
-              message: `长截图已贴图到屏幕 · ${lw} × ${lh}`,
-            });
+            if (res.savedPath && res.fileUrl) {
+              recordHistoryFile("scroll", res.savedPath, lw, lh, t.historyNoteScroll);
+              openPinWindow({ imageSrc: res.fileUrl, filePath: res.savedPath, tempFilePath: res.savedPath }, lw, lh, sx, sy, 0);
+            } else if (res.dataUrl) {
+              recordHistoryPng("scroll", res.dataUrl, lw, lh, t.historyNoteScroll);
+              openPinFromDataUrl(res.dataUrl, lw, lh, sx, sy, 0);
+            }
+            scheduleTrimMemory(200);
+            lastAction.set({ kind: "info", message: t.msgScrollPinned(lw, lh) });
           }
         } catch (err) {
-          closeScrollWindows();
-          lastAction.set({ kind: "error", message: `长截图导出失败: ${String(err)}` });
+          closeScrollWindows(); lastAction.set({ kind: "error", message: strings().errScrollExport(String(err)) });
         }
       };
 
+      const scrollFrame = computeRegionFrameBounds(sx, sy, sw, sh, captureOrigin.x, captureOrigin.y, captureScreenSize.width, captureScreenSize.height);
+      const scrollLevel = scrollFrame.touchesMenuBar ? ("aboveDock" as const) : ("floating" as const);
       scrollFrameWin = Window.open(
-        () => <RegionFrameWindow width={sw} height={sh} mode="scroll" palette={palette} />,
+        () => <RegionFrameWindow width={scrollFrame.width} height={scrollFrame.height} mode="scroll" isFullscreen={scrollFrame.isFullscreen} palette={palette} />,
         {
-          id: "scroll-frame",
-          kind: "overlay",
-          frame: "none",
-          level: "floating",
-          focusable: false,
-          activate: false,
-          pointerEvents: "none",
-          transparent: true,
-          shadow: false,
-          resizable: false,
-          movable: false,
-          workspaces: "all",
-          defaultPosition: { x: sx - REGION_FRAME_PAD, y: sy - REGION_FRAME_PAD },
-          defaultSize: { width: sw + REGION_FRAME_PAD * 2, height: sh + REGION_FRAME_PAD * 2 },
+          ...FLOATING_OVERLAY_OPTS, id: "scroll-frame", level: scrollLevel,
+          defaultPosition: { x: scrollFrame.x, y: scrollFrame.y },
+          defaultSize: { width: scrollFrame.width, height: scrollFrame.height },
         },
       );
-
-      const hudPos = clampHudPosition(
-        sx,
-        sy,
-        sw,
-        sh,
-        SCROLL_WIN_WIDTH,
-        SCROLL_WIN_HEIGHT,
-        captureOrigin.x,
-        captureOrigin.y,
-        captureScreenSize.width,
-        captureScreenSize.height,
-      );
-
       scrollHudWin = Window.open(
-        () => (
-          <ScrollCaptureWindow
-            stats={stats}
-            palette={palette}
-            strings={strings}
-            onFinishCopy={() => finishScroll("copy")}
-            onFinishSave={() => finishScroll("save")}
-            onFinishPin={() => finishScroll("pin")}
-            onCancel={cancelScroll}
-          />
-        ),
+        () => <ScrollCaptureWindow stats={stats} palette={palette} strings={strings} onFinishCopy={() => finishScroll("copy")} onFinishSave={() => finishScroll("save")} onFinishPin={() => finishScroll("pin")} onCancel={cancelScroll} />,
         {
-          id: "scroll-hud",
-          kind: "panel",
-          frame: "none",
-          level: "floating",
-          focusable: true,
-          activate: false,
-          transparent: true,
-          shadow: false,
-          resizable: false,
-          movable: true,
-          closeOnEscape: false,
-          workspaces: "all",
-          defaultPosition: hudPos,
+          ...FLOATING_PANEL_OPTS, id: "scroll-hud", level: scrollLevel,
+          defaultPosition: clampHudPos({ x: sx, y: sy, width: sw, height: sh }, SCROLL_WIN_WIDTH, SCROLL_WIN_HEIGHT, captureOrigin.x, captureOrigin.y, captureScreenSize.width, captureScreenSize.height),
           defaultSize: { width: SCROLL_WIN_WIDTH, height: SCROLL_WIN_HEIGHT },
         },
       );
-
-      // Right-side live stitched preview strip (flips to left if region hugs the right screen edge)
-      const previewPanelH = Math.max(
-        200,
-        Math.min(sh, captureScreenSize.height - 96),
-      );
+      const previewPanelH = Math.max(200, Math.min(sh, captureScreenSize.height - 96));
       const previewWinH = previewPanelH + SCROLL_PREVIEW_PAD * 2;
-      const rightEdge = captureOrigin.x + captureScreenSize.width;
-      const bottomEdge = captureOrigin.y + captureScreenSize.height;
       let previewX = sx + sw + 8 - SCROLL_PREVIEW_PAD;
-      if (previewX + SCROLL_PREVIEW_WIN_WIDTH > rightEdge - 4) {
-        previewX = Math.max(
-          captureOrigin.x + 4,
-          sx - SCROLL_PREVIEW_WIN_WIDTH - 8 + SCROLL_PREVIEW_PAD,
-        );
+      if (previewX + SCROLL_PREVIEW_WIN_WIDTH > captureOrigin.x + captureScreenSize.width - 4) {
+        previewX = Math.max(captureOrigin.x + 4, sx - SCROLL_PREVIEW_WIN_WIDTH - 8 + SCROLL_PREVIEW_PAD);
       }
-      const previewY = Math.max(
-        captureOrigin.y + 8,
-        Math.min(sy - SCROLL_PREVIEW_PAD, bottomEdge - previewWinH - 8),
-      );
-
+      const previewY = Math.max(captureOrigin.y + 8, Math.min(sy - SCROLL_PREVIEW_PAD, captureOrigin.y + captureScreenSize.height - previewWinH - 8));
       scrollPreviewWin = Window.open(
-        () => (
-          <ScrollPreviewWindow
-            stats={stats}
-            palette={palette}
-            strings={strings}
-            panelHeight={previewPanelH}
-          />
-        ),
-        {
-          id: "scroll-preview",
-          kind: "overlay",
-          frame: "none",
-          level: "floating",
-          focusable: false,
-          activate: false,
-          pointerEvents: "none",
-          transparent: true,
-          shadow: false,
-          resizable: false,
-          movable: false,
-          workspaces: "all",
-          defaultPosition: { x: previewX, y: previewY },
-          defaultSize: { width: SCROLL_PREVIEW_WIN_WIDTH, height: previewWinH },
-        },
+        () => <ScrollPreviewWindow stats={stats} palette={palette} strings={strings} panelHeight={previewPanelH} />,
+        { ...FLOATING_OVERLAY_OPTS, id: "scroll-preview", defaultPosition: { x: previewX, y: previewY }, defaultSize: { width: SCROLL_PREVIEW_WIN_WIDTH, height: previewWinH } },
       );
 
-      // Non-blocking background scroll stitcher: triggers capture/stitch on a worker thread
-      // and polls finished results every 130ms so UI scrolling stays 100% smooth.
       scrollTimer = setInterval(() => {
         if (!activeScrollId || stats().busy) return;
         const polled = ScreenCapture.pollScrollStep(activeScrollId);
         if (polled) {
           try {
-            const stepRes = JSON.parse(polled) as NativeScrollStepPayload;
-            if (stepRes.ok) {
-              const dirText = stepRes.appended
-                ? stepRes.direction === "up"
-                  ? "已向上无缝拼接新内容"
-                  : "已向下无缝拼接新内容"
-                : "可继续向上或向下滚动";
+            const step = JSON.parse(polled) as NativeScrollStepPayload;
+            if (step.ok) {
               stats.update((prev) => ({
-                ...prev,
-                totalWidth: stepRes.totalWidth,
-                totalHeight: stepRes.totalHeight,
-                frameCount: stepRes.frameCount,
-                previewUrl: stepRes.previewUrl ?? prev.previewUrl,
-                statusText: dirText,
-                lastDirection:
-                  stepRes.appended && (stepRes.direction === "up" || stepRes.direction === "down")
-                    ? stepRes.direction
-                    : prev.lastDirection,
+                ...prev, totalWidth: step.totalWidth, totalHeight: step.totalHeight, frameCount: step.frameCount,
+                previewUrl: step.previewUrl ?? prev.previewUrl,
+                statusText: step.appended ? (step.direction === "up" ? strings().scrollStitchedUp : strings().scrollStitchedDown) : strings().scrollContinueHint,
+                lastDirection: step.appended && (step.direction === "up" || step.direction === "down") ? step.direction : prev.lastDirection,
               }));
             }
-          } catch {
-            // ignore malformed poll payload
-          }
+          } catch { /* ignore */ }
           stepping = false;
         }
-        if (!stepping && activeScrollId) {
-          stepping = ScreenCapture.triggerScrollStepAsync(activeScrollId);
-        }
+        if (!stepping && activeScrollId) stepping = ScreenCapture.triggerScrollStepAsync(activeScrollId);
       }, 95);
     }, 120);
   };
 
-  // --- Stage 2: Region GIF Recording ---
-
+  // --- Region GIF Recording ---
   const closeGifWindows = () => {
-    if (gifTimer) {
-      clearInterval(gifTimer);
-      gifTimer = null;
-    }
-    if (gifPollTimer) {
-      clearInterval(gifPollTimer);
-      gifPollTimer = null;
-    }
-    try {
-      gifFrameWin?.close();
-    } catch {
-      // ignore
-    }
-    try {
-      gifHudWin?.close();
-    } catch {
-      // ignore
-    }
-    gifFrameWin = null;
-    gifHudWin = null;
+    if (gifTimer) { clearInterval(gifTimer); gifTimer = null; }
+    if (gifPollTimer) { clearInterval(gifPollTimer); gifPollTimer = null; }
+    safeClose(gifFrameWin); safeClose(gifHudWin);
+    gifFrameWin = gifHudWin = null;
+    scheduleTrimMemory(220);
   };
 
   const handleStartGifRecord = (rect: Rect) => {
-    const sx = Math.round(captureOrigin.x + rect.x);
-    const sy = Math.round(captureOrigin.y + rect.y);
-    const sw = Math.round(rect.width);
-    const sh = Math.round(rect.height);
+    const sx = Math.round(captureOrigin.x + rect.x), sy = Math.round(captureOrigin.y + rect.y);
+    const sw = Math.round(rect.width), sh = Math.round(rect.height);
+    closeCapture(false); closeGifWindows();
 
-    closeCapture(false);
-    closeGifWindows();
-
-    // Start recording immediately after the frozen capture overlay clears
     setTimeout(() => {
-      const startRaw = ScreenCapture.startGifRecording(sx, sy, sw, sh, 15);
-      const startRes = JSON.parse(startRaw) as NativeGifStartPayload;
-      if (!startRes.ok) {
-        lastAction.set({ kind: "error", message: startRes.error || "启动 GIF 录制失败" });
-        return;
-      }
-
-      const gifState = signal<GifRecordState>({
-        phase: "recording",
-        elapsedSec: 0,
-      });
-
-      const cancelGif = () => {
-        closeGifWindows();
-        ScreenCapture.cancelGifRecording();
-        restorePrefsIfNeeded();
-      };
+      const startRes = JSON.parse(ScreenCapture.startGifRecording(sx, sy, sw, sh, 15)) as NativeGifStartPayload;
+      if (!startRes.ok) { lastAction.set({ kind: "error", message: startRes.error || strings().errGifStart }); return; }
+      const gifState = signal<GifRecordState>({ phase: "recording", elapsedSec: 0 });
+      const cancelGif = () => { closeGifWindows(); ScreenCapture.cancelGifRecording(); restorePrefsIfNeeded(); };
 
       const stopGif = () => {
         if (gifState().phase !== "recording") return;
-        if (gifTimer) {
-          clearInterval(gifTimer);
-          gifTimer = null;
-        }
-        // Immediately dismiss the red recording border for instant tactile feedback
-        try {
-          gifFrameWin?.close();
-        } catch {
-          // ignore
-        }
-        gifFrameWin = null;
+        if (gifTimer) { clearInterval(gifTimer); gifTimer = null; }
+        safeClose(gifFrameWin); gifFrameWin = null;
         gifState.update((s) => ({ ...s, phase: "encoding" }));
-
-        // Run ffmpeg + clipboard copy off the main thread so the UI never freezes
-        const started = ScreenCapture.stopGifRecordingAsync(settings().saveDir);
-        if (!started) {
-          closeGifWindows();
-          lastAction.set({ kind: "error", message: "GIF 停止失败" });
-          return;
+        if (!ScreenCapture.stopGifRecordingAsync(settings().saveDir)) {
+          closeGifWindows(); lastAction.set({ kind: "error", message: strings().errGifStop }); return;
         }
-
         gifPollTimer = setInterval(() => {
           try {
-            const raw = ScreenCapture.pollGifEncodeResult();
-            const poll = JSON.parse(raw) as NativeGifPollPayload;
+            const poll = JSON.parse(ScreenCapture.pollGifEncodeResult()) as NativeGifPollPayload;
             if (!poll.done) return;
-            closeGifWindows();
-            restorePrefsIfNeeded();
+            closeGifWindows(); restorePrefsIfNeeded();
             const res = poll.result;
-            if (!res || !res.ok || !res.savedPath) {
-              lastAction.set({ kind: "error", message: res?.error || "GIF 导出失败" });
-              return;
-            }
-            console.log(
-              "[TRI] gif stop result:",
-              res.ok,
-              res.copiedFile,
-              res.sizeBytes,
-              res.savedPath,
-            );
-            recordHistoryFile("gif", res.savedPath, res.width, res.height, "GIF 录屏");
+            const t = strings();
+            if (!res?.ok || !res.savedPath) { lastAction.set({ kind: "error", message: res?.error || t.errGifExport }); return; }
+            console.log("[TRI] gif stop result:", res.ok, res.copiedFile, res.sizeBytes, res.savedPath);
+            recordHistoryFile("gif", res.savedPath, res.width, res.height, t.historyNoteGif);
             const kb = Math.max(1, Math.round(res.sizeBytes / 1024));
             const sizeLabel = kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`;
             lastAction.set({
               kind: res.copiedFile ? "copy" : "save",
-              message: res.copiedFile
-                ? `GIF 已写入剪贴板并保存（${sizeLabel}）`
-                : `GIF 已保存（${sizeLabel}，剪贴板写入失败）`,
+              message: res.copiedFile ? t.msgGifCopiedSaved(sizeLabel) : t.msgGifSavedNoClip(sizeLabel),
               path: res.savedPath,
             });
           } catch (err) {
-            closeGifWindows();
-            lastAction.set({ kind: "error", message: `GIF 编码失败: ${String(err)}` });
+            closeGifWindows(); lastAction.set({ kind: "error", message: strings().errGifEncode(String(err)) });
           }
         }, 100);
       };
@@ -1255,717 +674,463 @@ function App() {
       gifTimer = setInterval(() => {
         const nextSec = gifState().elapsedSec + 1;
         gifState.update((s) => ({ ...s, elapsedSec: nextSec }));
-        if (nextSec >= startRes.maxSeconds) {
-          stopGif();
-        }
+        if (nextSec >= startRes.maxSeconds) stopGif();
       }, 1000);
 
+      const gifFrame = computeRegionFrameBounds(sx, sy, sw, sh, captureOrigin.x, captureOrigin.y, captureScreenSize.width, captureScreenSize.height);
+      const gifLevel = gifFrame.touchesMenuBar ? ("aboveDock" as const) : ("floating" as const);
       gifFrameWin = Window.open(
-        () => (
-          <RegionFrameWindow
-            width={sw}
-            height={sh}
-            mode="gif"
-            recording={() => gifState().phase === "recording"}
-            palette={palette}
-          />
-        ),
+        () => <RegionFrameWindow width={gifFrame.width} height={gifFrame.height} mode="gif" isFullscreen={gifFrame.isFullscreen} recording={() => gifState().phase === "recording"} palette={palette} />,
         {
-          id: "gif-frame",
-          kind: "overlay",
-          frame: "none",
-          level: "floating",
-          focusable: false,
-          activate: false,
-          pointerEvents: "none",
-          transparent: true,
-          shadow: false,
-          resizable: false,
-          movable: false,
-          workspaces: "all",
-          defaultPosition: { x: sx - REGION_FRAME_PAD, y: sy - REGION_FRAME_PAD },
-          defaultSize: { width: sw + REGION_FRAME_PAD * 2, height: sh + REGION_FRAME_PAD * 2 },
+          ...FLOATING_OVERLAY_OPTS, id: "gif-frame", level: gifLevel,
+          defaultPosition: { x: gifFrame.x, y: gifFrame.y },
+          defaultSize: { width: gifFrame.width, height: gifFrame.height },
         },
       );
-
-      const hudPos = clampHudPosition(
-        sx,
-        sy,
-        sw,
-        sh,
-        GIF_WIN_WIDTH,
-        GIF_WIN_HEIGHT,
-        captureOrigin.x,
-        captureOrigin.y,
-        captureScreenSize.width,
-        captureScreenSize.height,
-      );
-
-      gifHudWin = Window.open(
-        () => (
-          <GifRecordWindow
-            state={gifState}
-            palette={palette}
-            strings={strings}
-            onStop={stopGif}
-            onCancel={cancelGif}
-          />
-        ),
-        {
-          id: "gif-hud",
-          kind: "panel",
-          frame: "none",
-          level: "floating",
-          focusable: true,
-          activate: false,
-          transparent: true,
-          shadow: false,
-          resizable: false,
-          movable: true,
-          closeOnEscape: false,
-          workspaces: "all",
-          defaultPosition: hudPos,
-          defaultSize: { width: GIF_WIN_WIDTH, height: GIF_WIN_HEIGHT },
-        },
-      );
+      gifHudWin = Window.open(() => <GifRecordWindow state={gifState} palette={palette} strings={strings} onStop={stopGif} onCancel={cancelGif} />, {
+        ...FLOATING_PANEL_OPTS, id: "gif-hud", level: gifLevel,
+        defaultPosition: clampHudPos({ x: sx, y: sy, width: sw, height: sh }, GIF_WIN_WIDTH, GIF_WIN_HEIGHT, captureOrigin.x, captureOrigin.y, captureScreenSize.width, captureScreenSize.height),
+        defaultSize: { width: GIF_WIN_WIDTH, height: GIF_WIN_HEIGHT },
+      });
     }, 120);
   };
 
-  // --- Stage 3: Fast Offline macOS Vision OCR (closes overlay immediately before recognizing) ---
+  const clearOcrTimers = () => {
+    if (ocrPollTimer) { clearInterval(ocrPollTimer); ocrPollTimer = null; }
+    if (ocrSecTimer) { clearInterval(ocrSecTimer); ocrSecTimer = null; }
+  };
 
+  // --- Offline OCR & QR ---
   const handleOcr = (rect: Rect) => {
     const cur = captureSession();
     if (!cur) return;
     const { imagePath, screenWidth, screenHeight } = cur;
-    // Detach session without deleting imagePath yet, close overlay immediately for snappy UX
-    captureSession.set(null);
-    const win = captureWinRef;
-    captureWinRef = null;
-    if (win) {
-      try {
-        win.close();
-      } catch {
-        // ignore
-      }
+    clearOcrTimers();
+
+    // Start cropping & out-of-process Vision OCR BEFORE releasing full-screen capture cache
+    let started = false;
+    try {
+      started = ScreenCapture.startOcrCropRegionAsync(imagePath, rect.x, rect.y, rect.width, rect.height, screenWidth, screenHeight);
+    } catch {
+      started = false;
     }
-    lastAction.set({ kind: "info", message: "正在离线识字…" });
+    closeCapture(false);
 
-    setTimeout(() => {
-      void (async () => {
-        try {
-          const raw = ScreenCapture.ocrCropRegion(
-            imagePath,
-            rect.x,
-            rect.y,
-            rect.width,
-            rect.height,
-            screenWidth,
-            screenHeight,
-          );
-          const res = JSON.parse(raw) as OcrResultPayload;
-          if (!res.ok) {
-            lastAction.set({ kind: "error", message: res.error || "离线 OCR 识别失败" });
-            return;
-          }
-          if (res.text.length > 0) {
-            await Clipboard.writeText(res.text);
-            lastAction.set({
-              kind: "copy",
-              message: `OCR 已识别 ${res.lineCount} 行文字并复制（${res.elapsedMs}ms）`,
-            });
-          } else {
-            lastAction.set({ kind: "info", message: "选区内未识别到文字" });
-          }
+    const ocrState = signal<OcrSheetState>(
+      started
+        ? { loading: true, elapsedSec: 0, text: "", lineCount: 0, elapsedMs: 0, error: null }
+        : { loading: false, elapsedSec: 0, text: "", lineCount: 0, elapsedMs: 0, error: strings().errOcrStart },
+    );
 
-          try {
-            ocrWinRef?.close();
-          } catch {
-            // ignore
-          }
-          ocrWinRef = Window.open(
-            () => (
-              <OcrResultWindow
-                initialText={res.text}
-                lineCount={res.lineCount}
-                elapsedMs={res.elapsedMs}
-                palette={palette}
-                onClose={() => {
-                  ocrWinRef?.close();
-                  ocrWinRef = null;
-                }}
-              />
-            ),
-            {
-              id: "ocr-result",
-              kind: "panel",
-              frame: "none",
-              level: "floating",
-              focusable: true,
-              activate: false,
-              transparent: true,
-              shadow: true,
-              resizable: false,
-              movable: true,
-              closeOnEscape: true,
-              workspaces: "all",
-              defaultPosition: "center",
-              defaultSize: { width: OCR_WIN_WIDTH, height: OCR_WIN_HEIGHT },
-            },
-          );
-          ocrWinRef.on("close", () => {
+    safeClose(ocrWinRef);
+    ocrWinRef = Window.open(
+      () => (
+        <OcrResultWindow
+          state={ocrState}
+          palette={palette}
+          strings={strings}
+          onClose={() => {
+            clearOcrTimers();
+            safeClose(ocrWinRef);
             ocrWinRef = null;
-          });
-        } catch (err) {
-          lastAction.set({ kind: "error", message: `OCR 执行失败: ${String(err)}` });
-        } finally {
-          ScreenCapture.cleanupCapture(imagePath);
+          }}
+        />
+      ),
+      { ...FLOATING_PANEL_OPTS, id: "ocr-result", activate: true, shadow: true, closeOnEscape: true, defaultPosition: "center", defaultSize: { width: OCR_WIN_WIDTH, height: OCR_WIN_HEIGHT } },
+    );
+    ocrWinRef.on("close", () => { clearOcrTimers(); ocrWinRef = null; scheduleTrimMemory(200); });
+    ocrWinRef.focus();
+
+    if (!started) return;
+
+    ocrSecTimer = setInterval(() => {
+      ocrState.update((s) => (s.loading ? { ...s, elapsedSec: s.elapsedSec + 1 } : s));
+    }, 1000);
+
+    ocrPollTimer = setInterval(() => {
+      try {
+        const poll = JSON.parse(ScreenCapture.pollOcrResult()) as { done: boolean; result?: OcrResultPayload };
+        if (!poll.done) return;
+        clearOcrTimers();
+        const res = poll.result;
+        const t = strings();
+        if (!res || !res.ok) {
+          const msg = res?.error || t.errOcrFailed;
+          ocrState.set({ loading: false, elapsedSec: 0, text: "", lineCount: 0, elapsedMs: res?.elapsedMs ?? 0, error: msg });
+          lastAction.set({ kind: "error", message: msg });
+          return;
         }
-      })();
-    }, 24);
+        ocrState.set({ loading: false, elapsedSec: 0, text: res.text, lineCount: res.lineCount, elapsedMs: res.elapsedMs, error: null });
+        if (res.text.length > 0) {
+          void Clipboard.writeText(res.text).catch(() => {});
+          lastAction.set({ kind: "copy", message: t.msgOcrCopied(res.lineCount, res.elapsedMs) });
+        } else {
+          lastAction.set({ kind: "info", message: t.msgOcrEmpty });
+        }
+      } catch (err) {
+        clearOcrTimers();
+        ocrState.set({ loading: false, elapsedSec: 0, text: "", lineCount: 0, elapsedMs: 0, error: strings().errOcrExec(String(err)) });
+      }
+    }, 25);
   };
 
   const handleQrCopy = async (payload: string) => {
     try {
       await Clipboard.writeText(payload);
-      const preview = payload.length > 44 ? `${payload.slice(0, 44)}…` : payload;
-      lastAction.set({
-        kind: "copy",
-        message: `已复制二维码内容 · ${preview}`,
-      });
+      lastAction.set({ kind: "copy", message: strings().msgQrCopied(payload.length > 44 ? `${payload.slice(0, 44)}…` : payload) });
     } catch (err) {
-      lastAction.set({ kind: "error", message: `复制二维码内容失败: ${String(err)}` });
-    } finally {
-      closeCapture();
-    }
+      lastAction.set({ kind: "error", message: strings().errQrCopy(String(err)) });
+    } finally { closeCapture(); }
   };
 
-  // --- Stage 4: Local Lightweight Capture History actions ---
-
+  // --- History Drawer & Hover Preview ---
   const handleHistoryCopy = async (item: CaptureHistoryItem) => {
     try {
+      const t = strings();
       if (item.kind === "gif") {
         const ok = ScreenCapture.copyFileToClipboard(item.filePath);
-        lastAction.set({
-          kind: ok ? "copy" : "error",
-          message: ok ? `已复制 GIF 文件到剪贴板` : "复制 GIF 文件失败",
-        });
+        lastAction.set({ kind: ok ? "copy" : "error", message: ok ? t.msgGifFileCopied : t.msgGifFileCopyFailed });
         return;
       }
-      const raw = ScreenCapture.readHistoryDataUrl(item.id);
-      const res = JSON.parse(raw) as NativeHistoryDataPayload;
+      const res = JSON.parse(ScreenCapture.readHistoryDataUrl(item.id)) as NativeHistoryDataPayload;
       if (res.ok && res.dataUrl) {
         await Clipboard.writeImage(res.dataUrl);
-        lastAction.set({
-          kind: "copy",
-          message: `已重新复制历史截图 · ${item.width} × ${item.height}`,
-        });
+        lastAction.set({ kind: "copy", message: t.msgHistoryCopied(item.width, item.height) });
       }
-    } catch (err) {
-      lastAction.set({ kind: "error", message: `复制历史失败: ${String(err)}` });
-    }
+    } catch (err) { lastAction.set({ kind: "error", message: strings().errHistoryCopy(String(err)) }); }
   };
 
   const handleHistoryPin = async (item: CaptureHistoryItem) => {
     try {
-      const raw = ScreenCapture.readHistoryDataUrl(item.id);
-      const res = JSON.parse(raw) as NativeHistoryDataPayload;
+      const t = strings();
+      if (item.fileUrl && item.filePath && item.kind !== "gif") {
+        openPinWindow({ imageSrc: item.fileUrl, filePath: item.filePath }, item.width, item.height, 120, 120, 0);
+        lastAction.set({ kind: "info", message: t.msgHistoryPinned(item.width, item.height) });
+        return;
+      }
+      const res = JSON.parse(ScreenCapture.readHistoryDataUrl(item.id)) as NativeHistoryDataPayload;
       if (res.ok && res.dataUrl) {
         openPinFromDataUrl(res.dataUrl, item.width, item.height, 120, 120, 0);
-        lastAction.set({
-          kind: "info",
-          message: `已重新贴图 · ${item.width} × ${item.height}`,
-        });
+        lastAction.set({ kind: "info", message: t.msgHistoryPinned(item.width, item.height) });
       }
-    } catch (err) {
-      lastAction.set({ kind: "error", message: `历史贴图失败: ${String(err)}` });
-    }
+    } catch (err) { lastAction.set({ kind: "error", message: strings().errHistoryPin(String(err)) }); }
   };
 
-  const handleHistoryDelete = (id: string) => {
-    try {
-      const raw = ScreenCapture.deleteHistoryItem(id);
-      const res = JSON.parse(raw) as NativeHistoryListPayload;
-      if (res.ok) historyItems.set(res.items ?? []);
-    } catch {
-      // ignore
-    }
+  const mutateHistory = (rawFn: () => string) => {
+    try { const res = JSON.parse(rawFn()) as NativeHistoryListPayload; if (res.ok) historyItems.set(res.items ?? []); } catch { /* ignore */ }
   };
-
-  const handleHistoryClearAll = () => {
-    try {
-      const raw = ScreenCapture.clearHistory();
-      const res = JSON.parse(raw) as NativeHistoryListPayload;
-      if (res.ok) historyItems.set(res.items ?? []);
-    } catch {
-      // ignore
-    }
-  };
-
-  let historyPreviewWinRef: WindowRef | null = null;
-  let lastPreviewX: number | null = null;
-  let lastPreviewY: number | null = null;
-  let cachedHistScreen = { x: 0, y: 0, w: 1440, h: 900 };
-  let cachedHistOrigin: { x: number; y: number } | null = null;
-  const hoveredHistoryItem = signal<CaptureHistoryItem | null>(null);
 
   const closeHistoryPreviewWindow = () => {
-    hoveredHistoryItem.set(null);
-    lastPreviewX = null;
-    lastPreviewY = null;
-    const pwin = historyPreviewWinRef;
-    historyPreviewWinRef = null;
-    if (pwin) {
-      try {
-        pwin.close();
-      } catch {
-        // ignore
-      }
-    }
+    const wasGif = hoveredHistoryItem()?.kind === "gif";
+    hoveredHistoryItem.set(null); lastPreviewX = lastPreviewY = null;
+    const pwin = historyPreviewWinRef; historyPreviewWinRef = null; safeClose(pwin);
+    if (wasGif) scheduleTrimMemory(300);
   };
 
   const syncHistoryPreviewWindow = (item: CaptureHistoryItem | null, anchorY?: number) => {
-    if (!item || !historyWinRef) {
-      closeHistoryPreviewWindow();
-      return;
-    }
-    // Skip redundant window moves when staying on the same history row
-    if (hoveredHistoryItem()?.id === item.id && historyPreviewWinRef) {
-      return;
-    }
+    if (!item || !historyWinRef) { closeHistoryPreviewWindow(); return; }
+    const prev = hoveredHistoryItem();
+    if (prev?.id === item.id && historyPreviewWinRef) return;
     hoveredHistoryItem.set(item);
+    if (prev?.kind === "gif" && prev.id !== item.id) scheduleTrimMemory(300);
 
-    const { x: screenX, y: screenY, w: screenW, h: screenH } = cachedHistScreen;
-    let histX = cachedHistOrigin?.x ?? Math.round(screenX + (screenW - HISTORY_WIN_WIDTH) / 2);
-    let histY = cachedHistOrigin?.y ?? Math.round(screenY + (screenH - HISTORY_WIN_HEIGHT) / 2);
+    const { x: sx, y: sy, w: sw, h: sh } = cachedHistScreen;
+    let histX = cachedHistOrigin?.x ?? Math.round(sx + (sw - HISTORY_WIN_WIDTH) / 2);
+    let histY = cachedHistOrigin?.y ?? Math.round(sy + (sh - HISTORY_WIN_HEIGHT) / 2);
     if (!cachedHistOrigin) {
       try {
-        const st = historyWinRef.state();
-        if (st?.placement?.bounds) {
-          histX = Math.round(st.placement.bounds.origin.x);
-          histY = Math.round(st.placement.bounds.origin.y);
-          cachedHistOrigin = { x: histX, y: histY };
-        }
-      } catch {
-        // use centered fallback
-      }
+        const b = historyWinRef.state()?.placement?.bounds;
+        if (b) { histX = Math.round(b.origin.x); histY = Math.round(b.origin.y); cachedHistOrigin = { x: histX, y: histY }; }
+      } catch { /* fallback */ }
     }
-
-    // Place preview cleanly to the LEFT of the history drawer, aligned on the
-    // hovered row's horizontal line (repositioned once per row change for zero stutter).
     let px = histX - HISTORY_PREVIEW_WIN_WIDTH + 6;
-    if (px < screenX + 6) {
-      px = Math.min(screenX + screenW - HISTORY_PREVIEW_WIN_WIDTH - 6, histX + HISTORY_WIN_WIDTH - 6);
-    }
-    const targetCenterY =
-      typeof anchorY === "number" && Number.isFinite(anchorY)
-        ? histY + anchorY
-        : histY + HISTORY_WIN_HEIGHT / 2;
-    const py = Math.max(
-      screenY + 8,
-      Math.min(
-        Math.round(targetCenterY - HISTORY_PREVIEW_WIN_HEIGHT / 2),
-        screenY + screenH - HISTORY_PREVIEW_WIN_HEIGHT - 8,
-      ),
-    );
+    if (px < sx + 6) px = Math.min(sx + sw - HISTORY_PREVIEW_WIN_WIDTH - 6, histX + HISTORY_WIN_WIDTH - 6);
+    const centerY = typeof anchorY === "number" && Number.isFinite(anchorY) ? histY + anchorY : histY + HISTORY_WIN_HEIGHT / 2;
+    const py = Math.max(sy + 8, Math.min(Math.round(centerY - HISTORY_PREVIEW_WIN_HEIGHT / 2), sy + sh - HISTORY_PREVIEW_WIN_HEIGHT - 8));
 
     if (historyPreviewWinRef) {
       try {
         if (lastPreviewX !== px || lastPreviewY === null || Math.abs(py - lastPreviewY) >= 4) {
-          lastPreviewX = px;
-          lastPreviewY = py;
-          historyPreviewWinRef.setBounds({ origin: { x: px, y: py } });
+          lastPreviewX = px; lastPreviewY = py; historyPreviewWinRef.setBounds({ origin: { x: px, y: py } });
         }
         return;
-      } catch {
-        historyPreviewWinRef = null;
-      }
+      } catch { historyPreviewWinRef = null; }
     }
-
-    lastPreviewX = px;
-    lastPreviewY = py;
+    lastPreviewX = px; lastPreviewY = py;
     historyPreviewWinRef = Window.open(
-      () => (
-        <HistoryPreviewWindow
-          item={hoveredHistoryItem}
-          palette={palette}
-          strings={strings}
-        />
-      ),
-      {
-        id: "history-preview",
-        kind: "overlay",
-        frame: "none",
-        level: "floating",
-        focusable: false,
-        activate: false,
-        pointerEvents: "none",
-        transparent: true,
-        shadow: false,
-        resizable: false,
-        movable: false,
-        workspaces: "all",
-        defaultPosition: { x: px, y: py },
-        defaultSize: { width: HISTORY_PREVIEW_WIN_WIDTH, height: HISTORY_PREVIEW_WIN_HEIGHT },
-      },
+      () => <HistoryPreviewWindow item={hoveredHistoryItem} palette={palette} strings={strings} />,
+      { ...FLOATING_OVERLAY_OPTS, id: "history-preview", defaultPosition: { x: px, y: py }, defaultSize: { width: HISTORY_PREVIEW_WIN_WIDTH, height: HISTORY_PREVIEW_WIN_HEIGHT } },
     );
   };
 
   const closeHistoryWindow = () => {
     closeHistoryPreviewWindow();
-    const win = historyWinRef;
-    historyWinRef = null;
-    if (win) {
-      try {
-        win.close();
-      } catch {
-        // ignore
-      }
-    }
+    const win = historyWinRef; historyWinRef = null; safeClose(win);
+    historyItems.set([]);
+    scheduleTrimMemory(220);
   };
 
   const openHistoryWindow = () => {
     refreshHistory();
-    const allDisplays = displays();
-    const primary = allDisplays.find((d) => d.primary) ?? allDisplays[0];
-    cachedHistScreen = {
-      x: primary?.bounds.origin.x ?? 0,
-      y: primary?.bounds.origin.y ?? 0,
-      w: primary?.bounds.size.width ?? 1440,
-      h: primary?.bounds.size.height ?? 900,
-    };
+    const p = primaryDisplay();
+    cachedHistScreen = { x: p?.bounds.origin.x ?? 0, y: p?.bounds.origin.y ?? 0, w: p?.bounds.size.width ?? 1440, h: p?.bounds.size.height ?? 900 };
     cachedHistOrigin = null;
-    if (historyWinRef) {
-      try {
-        historyWinRef.focus();
-        return;
-      } catch {
-        historyWinRef = null;
-      }
-    }
+    if (historyWinRef) { try { historyWinRef.focus(); return; } catch { historyWinRef = null; } }
     const win = Window.open(
       () => (
         <HistoryWindow
-          items={historyItems}
-          palette={palette}
-          strings={strings}
-          onHoverItem={syncHistoryPreviewWindow}
-          onCopyItem={async (item) => {
-            await handleHistoryCopy(item);
-            closeHistoryWindow();
-          }}
-          onPinItem={async (item) => {
-            await handleHistoryPin(item);
-            closeHistoryWindow();
-          }}
-          onRevealItem={(item) => {
-            ScreenCapture.revealInFinder(item.filePath);
-            closeHistoryWindow();
-          }}
-          onDeleteItem={handleHistoryDelete}
-          onClearAll={handleHistoryClearAll}
+          items={historyItems} palette={palette} strings={strings} onHoverItem={syncHistoryPreviewWindow}
+          onCopyItem={async (item) => { await handleHistoryCopy(item); closeHistoryWindow(); }}
+          onPinItem={async (item) => { await handleHistoryPin(item); closeHistoryWindow(); }}
+          onRevealItem={(item) => { ScreenCapture.revealInFinder(item.filePath); closeHistoryWindow(); }}
+          onDeleteItem={(id) => mutateHistory(() => ScreenCapture.deleteHistoryItem(id))}
+          onClearAll={() => mutateHistory(() => ScreenCapture.clearHistory())}
           onClose={closeHistoryWindow}
         />
       ),
-      {
-        id: "history",
-        kind: "panel",
-        frame: "none",
-        level: "floating",
-        focusable: true,
-        activate: false,
-        transparent: true,
-        shadow: false,
-        resizable: false,
-        movable: true,
-        closeOnEscape: true,
-        closeOnBlur: true,
-        workspaces: "all",
-        defaultPosition: "center",
-        defaultSize: { width: HISTORY_WIN_WIDTH, height: HISTORY_WIN_HEIGHT },
-      },
+      { ...FLOATING_PANEL_OPTS, id: "history", closeOnEscape: true, closeOnBlur: true, defaultPosition: "center", defaultSize: { width: HISTORY_WIN_WIDTH, height: HISTORY_WIN_HEIGHT } },
     );
     historyWinRef = win;
     win.on("boundsChange", (ev) => {
-      if (historyWinRef === win && ev?.bounds?.origin) {
-        cachedHistOrigin = {
-          x: Math.round(ev.bounds.origin.x),
-          y: Math.round(ev.bounds.origin.y),
-        };
-      }
+      if (historyWinRef === win && ev?.bounds?.origin) cachedHistOrigin = { x: Math.round(ev.bounds.origin.x), y: Math.round(ev.bounds.origin.y) };
     });
     win.on("close", () => {
-      if (historyWinRef === win) {
-        historyWinRef = null;
-        cachedHistOrigin = null;
-        closeHistoryPreviewWindow();
-      }
+      if (historyWinRef === win) { historyWinRef = null; cachedHistOrigin = null; closeHistoryPreviewWindow(); scheduleTrimMemory(220); }
     });
     win.focus();
   };
 
-  const toggleHistoryWindow = () => {
-    if (historyWinRef) {
-      closeHistoryWindow();
-    } else {
-      openHistoryWindow();
-    }
-  };
-
   const handlePickColor = async (colorText: string) => {
-    try {
-      await Clipboard.writeText(colorText);
-      lastAction.set({
-        kind: "copy",
-        message: `已复制像素色值 · ${colorText}`,
-      });
-    } catch (err) {
-      lastAction.set({ kind: "error", message: `复制色值失败: ${String(err)}` });
-    } finally {
-      closeCapture();
-    }
+    try { await Clipboard.writeText(colorText); lastAction.set({ kind: "copy", message: strings().msgColorCopied(colorText) }); }
+    catch (err) { lastAction.set({ kind: "error", message: strings().errColorCopy(String(err)) }); }
+    finally { closeCapture(); }
   };
 
-  const startCapture = (
-    initialAction: "capture" | "fullscreen" | "gif" = "capture",
-    hidePrefs = false,
-  ) => {
+  const startCapture = (initialAction: "capture" | "fullscreen" | "gif" = "capture", hidePrefs = false) => {
     if (capturePending) return;
-    if (captureWinRef || captureSession()) {
-      closeCapture(false);
-    }
+    if (captureWinRef || captureSession()) closeCapture(false);
     capturePending = true;
+    const shouldHide = hidePrefs && prefsOpen();
+    if (shouldHide) { restorePrefsAfterCapture = true; prefsOpen.set(false); }
 
-    // Scheme 2B: global shortcuts NEVER hide Preferences (so you can capture TRI itself);
-    // only clicking the in-window Capture/Record buttons hides Preferences temporarily and restores it after.
-    const shouldHidePrefs = hidePrefs && prefsOpen();
-    if (shouldHidePrefs) {
-      restorePrefsAfterCapture = true;
-      prefsOpen.set(false);
-    }
-
-    const delayMs = shouldHidePrefs ? 150 : 12;
     setTimeout(() => {
       try {
         console.log("[TRI] startCapture invoking native captureScreen");
-        const raw = ScreenCapture.captureScreen();
-        const res = JSON.parse(raw) as NativeCapturePayload;
+        const res = JSON.parse(ScreenCapture.captureScreen()) as NativeCapturePayload;
         hasPermission.set(ScreenCapture.hasScreenPermission());
-
         if (!res.ok || !res.imageUrl || !res.imagePath) {
           console.error("[TRI] captureScreen failed:", res.error);
-          lastAction.set({
-            kind: "error",
-            message: res.error || "抓屏失败，请检查屏幕录制权限",
-          });
-          restorePrefsIfNeeded();
-          return;
+          lastAction.set({ kind: "error", message: res.error || strings().errCaptureScreen });
+          restorePrefsIfNeeded(); return;
         }
-
-        const allDisplays = displays();
-        const primary = allDisplays.find((d) => d.primary) ?? allDisplays[0];
+        const primary = primaryDisplay();
         const scaleFactor = primary?.scaleFactor ?? 2;
-        const originX = primary?.bounds.origin.x ?? 0;
-        const originY = primary?.bounds.origin.y ?? 0;
+        const originX = primary?.bounds.origin.x ?? 0, originY = primary?.bounds.origin.y ?? 0;
         captureOrigin = { x: originX, y: originY };
-        const screenWidth =
-          primary?.bounds.size.width ?? Math.round((res.pixelWidth ?? 2880) / scaleFactor);
-        const screenHeight =
-          primary?.bounds.size.height ?? Math.round((res.pixelHeight ?? 1800) / scaleFactor);
+        const screenWidth = primary?.bounds.size.width ?? Math.round((res.pixelWidth ?? 2880) / scaleFactor);
+        const screenHeight = primary?.bounds.size.height ?? Math.round((res.pixelHeight ?? 1800) / scaleFactor);
         captureScreenSize = { width: screenWidth, height: screenHeight };
-
-        const session: CaptureSession = {
-          imagePath: res.imagePath,
-          imageUrl: res.imageUrl,
-          screenWidth,
-          screenHeight,
-          scaleFactor,
-          windows: res.windows ?? [],
-        };
+        const session: CaptureSession = { imagePath: res.imagePath, imageUrl: res.imageUrl, screenWidth, screenHeight, scaleFactor, windows: res.windows ?? [] };
         captureSession.set(session);
-
-        console.log(
-          `[Vonono] opening capture window ${screenWidth}x${screenHeight} at (${originX},${originY}), windows=${session.windows.length}`,
-        );
-
+        console.log(`[Vonono] opening capture window ${screenWidth}x${screenHeight} at (${originX},${originY}), windows=${session.windows.length}`);
         const isLinux = (platform.os ?? "").toLowerCase() === "linux";
         const win = Window.open(
           () => (
             <CaptureOverlay
-              session={() => session}
-              palette={palette}
-              doubleClickCopy={() => settings().doubleClickCopy}
-              initialAction={initialAction}
-              enabledToolbarItems={() => settings().toolbarItems}
-              initialPrefs={() => settings().capturePrefs}
-              onUpdatePrefs={updateCapturePrefs}
-              customColors={() => settings().customColors}
-              lang={resolvedLang}
-              strings={strings}
-              onCopy={handleCopy}
-              onSave={handleSave}
-              onPin={handlePin}
-              onScrollCapture={handleStartScrollCapture}
-              onGifRecord={handleStartGifRecord}
-              onOcr={handleOcr}
-              onQrCopy={handleQrCopy}
-              onPickColor={handlePickColor}
+              session={() => session} palette={palette} doubleClickCopy={() => settings().doubleClickCopy}
+              initialAction={initialAction} enabledToolbarItems={() => settings().toolbarItems}
+              initialPrefs={() => settings().capturePrefs} onUpdatePrefs={updateCapturePrefs}
+              customColors={() => settings().customColors} lang={resolvedLang} strings={strings}
+              onCopy={handleCopy} onSave={handleSave} onPin={handlePin}
+              onScrollCapture={handleStartScrollCapture} onGifRecord={handleStartGifRecord}
+              onOcr={handleOcr} onQrCopy={handleQrCopy} onPickColor={handlePickColor}
               onCancel={() => closeCapture()}
             />
           ),
           {
-            id: "capture",
-            // On Linux X11/Wayland (XFCE/GNOME/KDE), a frameless panel window gets pushed
-            // below the top desktop panel strut (e.g. +27px). True fullscreen mode covers
-            // struts cleanly at (0,0), while macOS/Windows keep non-activating panel mode.
-            kind: isLinux ? "normal" : "panel",
-            frame: "none",
-            level: "aboveDock",
-            defaultMode: isLinux ? "fullScreen" : "normal",
-            taskbar: false,
-            focusable: true,
-            activate: isLinux,
-            pointerEvents: "auto",
-            transparent: true,
-            shadow: false,
-            resizable: false,
-            movable: false,
-            closeOnEscape: false,
-            workspaces: "all",
-            defaultPosition: { x: originX, y: originY },
-            defaultSize: { width: screenWidth, height: screenHeight },
+            id: "capture", kind: isLinux ? "normal" : "panel", frame: "none", level: "aboveDock",
+            defaultMode: isLinux ? "fullScreen" : "normal", taskbar: false, focusable: true, activate: isLinux,
+            pointerEvents: "auto", transparent: true, shadow: false, resizable: false, movable: false,
+            closeOnEscape: false, workspaces: "all",
+            defaultPosition: { x: originX, y: originY }, defaultSize: { width: screenWidth, height: screenHeight },
           },
         );
         captureWinRef = win;
-        win.on("close", () => {
-          cleanupSessionState();
-        });
+        win.on("close", () => cleanupSessionState());
         win.focus();
       } catch (err) {
         console.error("[Vonono] startCapture error:", err);
         cleanupSessionState();
-        lastAction.set({
-          kind: "error",
-          message: `打开截图选区失败: ${String(err)}`,
-        });
+        lastAction.set({ kind: "error", message: strings().errOpenOverlay(String(err)) });
         restorePrefsIfNeeded();
-      } finally {
-        capturePending = false;
-      }
-    }, delayMs);
+      } finally { capturePending = false; }
+    }, shouldHide ? 120 : 0);
   };
 
-  // Desktop-only lifecycle: stay alive in tray, register tray menu and global shortcut
+  const bindGlobalHotkey = (
+    tag: string,
+    getKey: () => string | null,
+    statusSig: { set(v: boolean): void },
+    onFire: () => void,
+  ) => {
+    effect(() => {
+      if (recordingHotkey()) return;
+      const hk = getKey();
+      if (!hk) return;
+      let cancelled = false;
+      void GlobalShortcut.register(hk, () => { console.log(`${tag} pressed:`, hk); onFire(); }).then((ok) => {
+        console.log(`${tag} register:`, hk, ok);
+        if (!cancelled) statusSig.set(ok);
+      });
+      return () => { cancelled = true; GlobalShortcut.unregister(hk); };
+    });
+  };
+
+  const triggerHotkeyAction = (kind: "capture" | "gif" | "history") => {
+    if (recordingHotkey()) return;
+    const now = Date.now();
+    if (now - lastHotkeyFireAt < 220) return;
+    lastHotkeyFireAt = now;
+    if (kind === "capture") startCapture("capture");
+    else if (kind === "gif") startCapture("gif");
+    else if (historyWinRef) closeHistoryWindow();
+    else openHistoryWindow();
+  };
+
+  const openOnboardingWindow = () => {
+    if (!desktopAvailable) return;
+    if (onboardingWinRef) { try { onboardingWinRef.focus(); return; } catch { onboardingWinRef = null; } }
+    const finishOnboarding = (openPrefsAfter: boolean, startTryCapture = false) => {
+      recordingHotkey.set(false);
+      void Storage.setItem(ONBOARDING_KEY, "1").catch(() => {});
+      const win = onboardingWinRef; onboardingWinRef = null; safeClose(win);
+      if (openPrefsAfter) prefsOpen.set(true);
+      if (startTryCapture) setTimeout(() => startCapture("capture", false), 140);
+      scheduleTrimMemory(250);
+    };
+    onboardingWinRef = Window.open(
+      () => (
+        <OnboardingWindow
+          settings={settings}
+          palette={palette}
+          lang={resolvedLang}
+          strings={strings}
+          hasScreenPermission={hasPermission}
+          onRefreshPermission={() => {
+            try { const ok = ScreenCapture.hasScreenPermission(); hasPermission.set(ok); return ok; } catch { return true; }
+          }}
+          onOpenPermissionSettings={() => ScreenCapture.openScreenPermissionSettings()}
+          onChangeHotkey={(hotkey) => patchSettings({ hotkey })}
+          onChangeRecordHotkey={(recordHotkey) => patchSettings({ recordHotkey })}
+          onChangeHistoryHotkey={(historyHotkey) => patchSettings({ historyHotkey })}
+          onRecordingHotkeyChange={(rec) => recordingHotkey.set(rec)}
+          onTryCapture={() => finishOnboarding(false, true)}
+          onFinish={() => finishOnboarding(true, false)}
+        />
+      ),
+      {
+        id: "onboarding", title: strings().appName, kind: "normal", frame: "default",
+        titleBar: { style: "hidden", height: 46 },
+        focusable: true, activate: true, resizable: false, minimizable: false, maximizable: false,
+        movable: true, closeOnEscape: false, defaultPosition: "center",
+        defaultSize: { width: ONBOARDING_WIN_WIDTH, height: ONBOARDING_WIN_HEIGHT },
+      },
+    );
+    onboardingWinRef.on("close", () => {
+      recordingHotkey.set(false);
+      onboardingWinRef = null;
+      void Storage.setItem(ONBOARDING_KEY, "1").catch(() => {});
+      scheduleTrimMemory(250);
+    });
+    onboardingWinRef.focus();
+  };
+
   if (desktopAvailable) {
     Application.setQuitMode("explicit");
     Application.on("reopen", () => prefsOpen.set(true));
 
+    // Show native 3-step onboarding wizard once on first launch of the real packaged app
+    void (async () => {
+      try {
+        let isPackaged = false;
+        try { isPackaged = Boolean(shellInfo()?.version); } catch { /* headless test */ }
+        if (!isPackaged) return;
+        const done = await Storage.getItem(ONBOARDING_KEY);
+        if (done !== "1") {
+          prefsOpen.set(false);
+          openOnboardingWindow();
+        }
+      } catch { /* ignore */ }
+    })();
+
+    // Left-top macOS system Application Menu (owns About, Check for Updates, Preferences, Edit, and in-app hotkey fallback)
     effect(() => {
-      const cfg = settings();
-      const t = strings();
-      const hkLabel = formatHotkeyLabel(cfg.hotkey);
-      const recHkLabel = formatHotkeyLabel(cfg.recordHotkey);
-      const histHkLabel = formatHotkeyLabel(cfg.historyHotkey);
+      const cfg = settings(), t = strings(), rec = recordingHotkey();
+      Menu.setApplicationMenu([
+        {
+          label: t.appName,
+          submenu: [
+            { label: t.trayAbout, onSelect: openAboutWindow },
+            { label: t.trayCheckUpdates, onSelect: () => void handleCheckForUpdates() },
+            { type: "separator" },
+            { label: t.trayPrefs, shortcut: "mod+,", onSelect: () => prefsOpen.set(true) },
+            { type: "separator" },
+            { role: "hide" },
+            { role: "hideOthers" },
+            { role: "showAll" },
+            { type: "separator" },
+            { label: t.trayQuit, role: "quit" },
+          ],
+        },
+        {
+          label: t.menuCaptureGroup,
+          submenu: [
+            { label: t.trayCapture, shortcut: rec ? undefined : cfg.hotkey, when: "notEditing", onSelect: () => triggerHotkeyAction("capture") },
+            { label: t.trayQuickRecord, shortcut: rec ? undefined : cfg.recordHotkey, when: "notEditing", onSelect: () => triggerHotkeyAction("gif") },
+            { label: t.trayHistory, shortcut: rec ? undefined : cfg.historyHotkey, when: "notEditing", onSelect: () => triggerHotkeyAction("history") },
+          ],
+        },
+        {
+          label: t.menuEditGroup,
+          submenu: [
+            { role: "undo" },
+            { role: "redo" },
+            { type: "separator" },
+            { role: "cut" },
+            { role: "copy" },
+            { role: "paste" },
+            { role: "selectAll" },
+          ],
+        },
+      ]);
+    });
+
+    // Right-top ultra-clean Tray Menu (Capture, GIF, History, Settings, Quit — no duplicate About/Update!)
+    effect(() => {
+      const cfg = settings(), t = strings();
+      const hkLabel = formatHotkeyLabel(cfg.hotkey), recLabel = formatHotkeyLabel(cfg.recordHotkey);
       Tray.set({
         icon: trayIcon,
-        tooltip: `TRI (${hkLabel} / ${recHkLabel})`,
+        tooltip: `TRI (${hkLabel} / ${recLabel})`,
         menu: [
-          {
-            label: `${t.trayCapture} (${hkLabel})`,
-            onSelect: () => startCapture("capture", false),
-          },
-          {
-            label: `${t.trayQuickRecord} (${recHkLabel})`,
-            onSelect: () => startCapture("gif", false),
-          },
-          {
-            label: `${t.trayHistory} (${histHkLabel})`,
-            onSelect: () => openHistoryWindow(),
-          },
+          { label: t.trayCapture, shortcut: cfg.hotkey, onSelect: () => startCapture("capture", false) },
+          { label: t.trayQuickRecord, shortcut: cfg.recordHotkey, onSelect: () => startCapture("gif", false) },
+          { label: t.trayHistory, shortcut: cfg.historyHotkey, onSelect: openHistoryWindow },
           { type: "separator" },
-          {
-            label: t.trayPrefs,
-            onSelect: () => {
-              prefsOpen.set(true);
-            },
-          },
-          {
-            label: t.trayThemes,
-            submenu: THEME_STYLE_OPTIONS.map((opt) => ({
-              label: opt.label,
-              checked: cfg.themeStyle === opt.value,
-              onSelect: () => setThemeStyle(opt.value),
-            })),
-          },
+          { label: t.trayPrefs, shortcut: "mod+,", onSelect: () => prefsOpen.set(true) },
           { type: "separator" },
-          {
-            label: t.trayCheckUpdates,
-            onSelect: () => void handleCheckForUpdates(),
-          },
-          {
-            label: t.trayAbout,
-            onSelect: () => openAboutWindow(),
-          },
-          { type: "separator" },
-          {
-            label: t.trayQuit,
-            role: "quit",
-          },
+          { label: t.trayQuit, role: "quit" },
         ],
       });
     });
 
-    effect(() => {
-      if (recordingHotkey()) return;
-      const hk = settings().hotkey;
-      let cancelled = false;
-      void GlobalShortcut.register(hk, () => {
-        console.log("[Vonono] global shortcut pressed:", hk);
-        startCapture("capture");
-      }).then((ok) => {
-        console.log("[Vonono] global shortcut register:", hk, ok);
-        if (!cancelled) hotkeyRegistered.set(ok);
-      });
-      return () => {
-        cancelled = true;
-        GlobalShortcut.unregister(hk);
-      };
-    });
-
-    effect(() => {
-      if (recordingHotkey()) return;
-      const recHk = settings().recordHotkey;
-      if (!recHk || recHk === settings().hotkey) return;
-      let cancelled = false;
-      void GlobalShortcut.register(recHk, () => {
-        console.log("[Vonono] quick record shortcut pressed:", recHk);
-        startCapture("gif");
-      }).then((ok) => {
-        console.log("[Vonono] quick record shortcut register:", recHk, ok);
-        if (!cancelled) recordHotkeyRegistered.set(ok);
-      });
-      return () => {
-        cancelled = true;
-        GlobalShortcut.unregister(recHk);
-      };
-    });
-
-    effect(() => {
-      if (recordingHotkey()) return;
-      const histHk = settings().historyHotkey;
-      if (!histHk || histHk === settings().hotkey || histHk === settings().recordHotkey) return;
-      let cancelled = false;
-      void GlobalShortcut.register(histHk, () => {
-        console.log("[TRI] history shortcut pressed:", histHk);
-        toggleHistoryWindow();
-      }).then((ok) => {
-        console.log("[TRI] history shortcut register:", histHk, ok);
-        if (!cancelled) historyHotkeyRegistered.set(ok);
-      });
-      return () => {
-        cancelled = true;
-        GlobalShortcut.unregister(histHk);
-      };
-    });
+    bindGlobalHotkey("[Vonono] global shortcut", () => settings().hotkey, hotkeyRegistered, () => triggerHotkeyAction("capture"));
+    bindGlobalHotkey("[Vonono] quick record shortcut", () => {
+      const s = settings(); return s.recordHotkey && s.recordHotkey !== s.hotkey ? s.recordHotkey : null;
+    }, recordHotkeyRegistered, () => triggerHotkeyAction("gif"));
+    bindGlobalHotkey("[TRI] history shortcut", () => {
+      const s = settings(); return s.historyHotkey && s.historyHotkey !== s.hotkey && s.historyHotkey !== s.recordHotkey ? s.historyHotkey : null;
+    }, historyHotkeyRegistered, () => triggerHotkeyAction("history"));
   }
 
   return (
@@ -1973,42 +1138,42 @@ function App() {
       id="prefs"
       title={strings().prefsTitle}
       open={prefsOpen()}
-      onOpenChange={(e) => {
-        if (!e.open) prefsOpen.set(false);
-      }}
-      defaultSize={{ width: 560, height: 496 }}
+      onOpenChange={(e) => { if (!e.open) { recordingHotkey.set(false); prefsOpen.set(false); scheduleTrimMemory(250); } }}
+      titleBar={{ style: "hidden", height: 40 }}
+      defaultSize={{ width: 616, height: 504 }}
+      minSize={{ width: 576, height: 460 }}
       defaultPosition="center"
       resizable={true}
     >
-      <PreferencesWindow
-        settings={settings}
-        palette={palette}
-        systemScheme={colorScheme}
-        lang={resolvedLang}
-        strings={strings}
-        hasScreenPermission={hasPermission}
-        hotkeyRegistered={hotkeyRegistered}
-        recordHotkeyRegistered={recordHotkeyRegistered}
-        historyHotkeyRegistered={historyHotkeyRegistered}
-        onChangeColorMode={setColorMode}
-        onChangeThemeStyle={setThemeStyle}
-        onChangeLanguage={setLanguage}
-        onChangeCustomColor={setCustomColor}
-        onResetCustomColors={resetCustomColors}
-        onChangeHotkey={setHotkey}
-        onChangeRecordHotkey={setRecordHotkey}
-        onChangeHistoryHotkey={setHistoryHotkey}
-        onRecordingHotkeyChange={(rec) => recordingHotkey.set(rec)}
-        onToggleDoubleClickCopy={toggleDoubleClickCopy}
-        onToggleToolbarItem={toggleToolbarItem}
-        onSelectAllToolbarItems={selectAllToolbarItems}
-        onOpenSaveDir={() => {
-          ScreenCapture.openDirectory(settings().saveDir);
-        }}
-        onOpenPermissionSettings={() => {
-          ScreenCapture.openScreenPermissionSettings();
-        }}
-      />
+      <If when={prefsOpen()}>
+        <PreferencesWindow
+          settings={settings} palette={palette} systemScheme={colorScheme} systemAccent={systemAccent} lang={resolvedLang} strings={strings}
+          hasScreenPermission={hasPermission} hotkeyRegistered={hotkeyRegistered}
+          recordHotkeyRegistered={recordHotkeyRegistered} historyHotkeyRegistered={historyHotkeyRegistered}
+          version={currentAppVersion()} checkingUpdate={checkingUpdate} updateMessage={updateMessage}
+          onCheckUpdates={() => void handleCheckForUpdates()}
+          onChangeColorMode={(colorMode) => patchSettings({ colorMode })}
+          onChangeThemeStyle={(themeStyle) => patchSettings({ themeStyle })}
+          onChangeLanguage={(language) => patchSettings({ language })}
+          onChangeCustomColor={setCustomColor}
+          onResetCustomColors={() => patchSettings({ customColors: [...DEFAULT_ANNOTATION_COLORS], capturePrefs: { ...settings().capturePrefs, annotColor: DEFAULT_ANNOTATION_COLORS[0] } })}
+          onChangeHotkey={(hotkey) => patchSettings({ hotkey })}
+          onChangeRecordHotkey={(recordHotkey) => patchSettings({ recordHotkey })}
+          onChangeHistoryHotkey={(historyHotkey) => patchSettings({ historyHotkey })}
+          onRecordingHotkeyChange={(rec) => recordingHotkey.set(rec)}
+          onToggleDoubleClickCopy={() => patchSettings({ doubleClickCopy: !settings().doubleClickCopy })}
+          onToggleToolbarItem={toggleToolbarItem}
+          onSelectAllToolbarItems={() => patchSettings({ toolbarItems: [...ALL_TOOLBAR_KEYS] })}
+          onOpenSaveDir={() => ScreenCapture.openDirectory(settings().saveDir)}
+          onChooseSaveDir={() => {
+            try {
+              const picked = ScreenCapture.chooseDirectory(settings().saveDir);
+              if (picked && picked.trim().length > 0) patchSettings({ saveDir: picked.trim() });
+            } catch { /* ignore */ }
+          }}
+          onOpenPermissionSettings={() => ScreenCapture.openScreenPermissionSettings()}
+        />
+      </If>
     </Window>
   );
 }

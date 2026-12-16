@@ -1,132 +1,31 @@
 import { platform } from "nsh";
-import type { AppearanceMode, ColorMode, ResolvedTheme, ThemeStyle } from "./types";
+import type { ColorMode, ResolvedTheme, ThemeStyle } from "./types";
 
-/**
- * T1 Native Dual-Track typography: resolves to macOS native SF Mono via system monospace.
- */
 export const FONT_MONO = "monospace";
 
-/** Default 5 annotation palette colors (user-customizable in Preferences). */
 export const DEFAULT_ANNOTATION_COLORS: string[] = [
-  "#ff5555",
-  "#ffb86c",
-  "#50fa7b",
-  "#8be9fd",
-  "#bd93f9",
+  "#ff5555", "#ffb86c", "#50fa7b", "#8be9fd", "#bd93f9",
 ];
 
-/** 16 curated color swatches for the Preferences 5-color customizer. */
 export const PRESET_COLOR_SWATCHES: string[] = [
-  "#ff5555",
-  "#ff3b30",
-  "#ff79c6",
-  "#ff9f0a",
-  "#ffb86c",
-  "#ffd60a",
-  "#50fa7b",
-  "#30d158",
-  "#34d399",
-  "#8be9fd",
-  "#0a84ff",
-  "#38bdf8",
-  "#bd93f9",
-  "#af52de",
-  "#f8f8f2",
-  "#1d1d1f",
+  "#ff5555", "#ff3b30", "#ff79c6", "#ff9f0a", "#ffb86c", "#ffd60a", "#50fa7b", "#30d158",
+  "#34d399", "#8be9fd", "#0a84ff", "#38bdf8", "#bd93f9", "#af52de", "#f8f8f2", "#1d1d1f",
 ];
 
-/**
- * Layer 1 — Official developer palettes exported as first-class constants so
- * themes, brushes, badges, and export backdrops can reference canonical colors.
- */
-export const DRACULA_PALETTE = {
-  background: "#282a36",
-  surfaceElevated: "#343746",
-  currentLine: "#44475a",
-  deep: "#21222c",
-  foreground: "#f8f8f2",
-  comment: "#6272a4",
-  cyan: "#8be9fd",
-  green: "#50fa7b",
-  orange: "#ffb86c",
-  pink: "#ff79c6",
-  purple: "#bd93f9",
-  red: "#ff5555",
-  yellow: "#f1fa8c",
-} as const;
+export type NativeOsFamily = "macos" | "windows" | "linux";
 
-export const TOKYO_NIGHT_PALETTE = {
-  background: "#1a1b26",
-  surfaceElevated: "#24283b",
-  currentLine: "#2f3549",
-  deep: "#16161e",
-  foreground: "#c0caf5",
-  comment: "#565f89",
-  blue: "#7aa2f7",
-  cyan: "#7dcfff",
-  green: "#9ece6a",
-  purple: "#bb9af7",
-  red: "#f7768e",
-  orange: "#ff9e64",
-} as const;
-
-export const CATPPUCCIN_MOCHA_PALETTE = {
-  background: "#1e1e2e",
-  surfaceElevated: "#2a2b3d",
-  currentLine: "#313244",
-  deep: "#181825",
-  foreground: "#cdd6f4",
-  comment: "#6c7086",
-  mauve: "#cba6f7",
-  pink: "#f5c2e7",
-  sky: "#89dceb",
-  green: "#a6e3a1",
-  peach: "#fab387",
-  red: "#f38ba8",
-} as const;
-
-export const NORD_PALETTE = {
-  background: "#2e3440",
-  surfaceElevated: "#3b4252",
-  currentLine: "#434c5e",
-  deep: "#242933",
-  foreground: "#eceff4",
-  comment: "#7b88a1",
-  frost: "#88c0d0",
-  frostBlue: "#81a1c1",
-  green: "#a3be8c",
-  yellow: "#ebcb8b",
-  red: "#bf616a",
-  purple: "#b48ead",
-} as const;
-
-export const ONE_DARK_PALETTE = {
-  background: "#282c34",
-  surfaceElevated: "#323842",
-  currentLine: "#3e4451",
-  deep: "#21252b",
-  foreground: "#abb2bf",
-  comment: "#5c6370",
-  blue: "#61afef",
-  cyan: "#56b6c2",
-  green: "#98c379",
-  purple: "#c678dd",
-  red: "#e06c75",
-  orange: "#d19a66",
-} as const;
-
-/**
- * Layer 2 — Semantic UI Design Tokens consumed by all Vonono views and icons.
- */
 export interface ThemePalette {
   name: ResolvedTheme;
   label: string;
+  surfaceSidebar: string;
   surfaceWindow: string;
   surfaceSubtle: string;
   surfaceDock: string;
   surfaceHover: string;
   surfaceTitlebar: string;
   surfaceTooltip: string;
+  segTrack: string;
+  segActive: string;
   borderHairline: string;
   borderStrong: string;
   inkPrimary: string;
@@ -150,458 +49,17 @@ export interface ThemePalette {
   kbdBg: string;
   kbdBorder: string;
   kbdInk: string;
-  /** True when the resolved palette is light-mode (used for segmented controls & shadows). */
   isLight?: boolean;
-  /** Gradient backdrop colors for rounded beautify export. */
   backdropFrom: string;
   backdropTo: string;
+  shadowDock: string;
+  shadowCard: string;
 }
 
-/**
- * Layer 3 — Theme Registry mapping resolved theme IDs to semantic palettes.
- */
-export const THEME_PALETTES: Record<ResolvedTheme, ThemePalette> = {
-  light: {
-    name: "light",
-    label: "浅色（系统）",
-    surfaceWindow: "#f5f5f7",
-    surfaceSubtle: "#ffffff",
-    surfaceDock: "rgba(246, 246, 248, 0.94)",
-    surfaceHover: "rgba(0, 0, 0, 0.06)",
-    surfaceTitlebar: "#ececef",
-    surfaceTooltip: "rgba(28, 28, 30, 0.94)",
-    borderHairline: "rgba(0, 0, 0, 0.09)",
-    borderStrong: "rgba(0, 0, 0, 0.16)",
-    inkPrimary: "#1d1d1f",
-    inkSecondary: "#6e6e73",
-    inkMuted: "#86868b",
-    accent: "#007aff",
-    accentSoft: "rgba(0, 122, 255, 0.12)",
-    accentBorder: "rgba(0, 122, 255, 0.34)",
-    snapDot: "#007aff",
-    ctaBg: "#007aff",
-    ctaBgHover: "#0066d6",
-    ctaInk: "#ffffff",
-    radioBg: "#d1d1d6",
-    radioDot: "#ffffff",
-    toggleOff: "#d1d1d6",
-    selBorder: "#007aff",
-    handleBg: "#ffffff",
-    handleBorder: "#007aff",
-    pinRing: "rgba(0, 122, 255, 0.72)",
-    success: "#28cd41",
-    kbdBg: "#ffffff",
-    kbdBorder: "rgba(0, 0, 0, 0.14)",
-    kbdInk: "#1d1d1f",
-    backdropFrom: "#dbeafe",
-    backdropTo: "#ede9fe",
-  },
-  dark: {
-    name: "dark",
-    label: "深色（系统）",
-    surfaceWindow: "#1e1e1e",
-    surfaceSubtle: "#28282a",
-    surfaceDock: "rgba(36, 36, 38, 0.94)",
-    surfaceHover: "rgba(255, 255, 255, 0.09)",
-    surfaceTitlebar: "#242426",
-    surfaceTooltip: "rgba(44, 44, 46, 0.97)",
-    borderHairline: "rgba(255, 255, 255, 0.10)",
-    borderStrong: "rgba(255, 255, 255, 0.18)",
-    inkPrimary: "#f5f5f7",
-    inkSecondary: "#98989d",
-    inkMuted: "#636366",
-    accent: "#0a84ff",
-    accentSoft: "rgba(10, 132, 255, 0.20)",
-    accentBorder: "rgba(10, 132, 255, 0.44)",
-    snapDot: "#0a84ff",
-    ctaBg: "#0a84ff",
-    ctaBgHover: "#3399ff",
-    ctaInk: "#ffffff",
-    radioBg: "#48484a",
-    radioDot: "#ffffff",
-    toggleOff: "#48484a",
-    selBorder: "#0a84ff",
-    handleBg: "#ffffff",
-    handleBorder: "#0a84ff",
-    pinRing: "rgba(10, 132, 255, 0.78)",
-    success: "#30d158",
-    kbdBg: "#2c2c2e",
-    kbdBorder: "rgba(255, 255, 255, 0.14)",
-    kbdInk: "#f5f5f7",
-    backdropFrom: "#1c1c1e",
-    backdropTo: "#2c2c2e",
-  },
-  dracula: {
-    name: "dracula",
-    label: "Dracula",
-    surfaceWindow: DRACULA_PALETTE.background,
-    surfaceSubtle: DRACULA_PALETTE.surfaceElevated,
-    surfaceDock: "rgba(40, 42, 54, 0.96)",
-    surfaceHover: DRACULA_PALETTE.currentLine,
-    surfaceTitlebar: DRACULA_PALETTE.deep,
-    surfaceTooltip: "rgba(33, 34, 44, 0.98)",
-    borderHairline: "rgba(98, 114, 164, 0.42)",
-    borderStrong: "rgba(189, 147, 249, 0.48)",
-    inkPrimary: DRACULA_PALETTE.foreground,
-    inkSecondary: "#b4bedf",
-    inkMuted: "#8b96bd",
-    accent: DRACULA_PALETTE.purple,
-    accentSoft: "rgba(189, 147, 249, 0.20)",
-    accentBorder: "rgba(189, 147, 249, 0.48)",
-    snapDot: DRACULA_PALETTE.cyan,
-    ctaBg: DRACULA_PALETTE.purple,
-    ctaBgHover: "#caa6ff",
-    ctaInk: "#1e1f29",
-    radioBg: DRACULA_PALETTE.currentLine,
-    radioDot: "#1e1f29",
-    toggleOff: DRACULA_PALETTE.currentLine,
-    selBorder: DRACULA_PALETTE.purple,
-    handleBg: DRACULA_PALETTE.foreground,
-    handleBorder: DRACULA_PALETTE.purple,
-    pinRing: "rgba(189, 147, 249, 0.85)",
-    success: DRACULA_PALETTE.green,
-    kbdBg: DRACULA_PALETTE.deep,
-    kbdBorder: "rgba(98, 114, 164, 0.55)",
-    kbdInk: DRACULA_PALETTE.pink,
-    backdropFrom: "#432c7a",
-    backdropTo: "#8d3b72",
-  },
-  "tokyo-night": {
-    name: "tokyo-night",
-    label: "Tokyo Night",
-    surfaceWindow: TOKYO_NIGHT_PALETTE.background,
-    surfaceSubtle: TOKYO_NIGHT_PALETTE.surfaceElevated,
-    surfaceDock: "rgba(26, 27, 38, 0.96)",
-    surfaceHover: TOKYO_NIGHT_PALETTE.currentLine,
-    surfaceTitlebar: TOKYO_NIGHT_PALETTE.deep,
-    surfaceTooltip: "rgba(22, 22, 30, 0.98)",
-    borderHairline: "rgba(86, 95, 137, 0.42)",
-    borderStrong: "rgba(122, 162, 247, 0.50)",
-    inkPrimary: TOKYO_NIGHT_PALETTE.foreground,
-    inkSecondary: "#9aa5ce",
-    inkMuted: "#737aa2",
-    accent: TOKYO_NIGHT_PALETTE.blue,
-    accentSoft: "rgba(122, 162, 247, 0.20)",
-    accentBorder: "rgba(122, 162, 247, 0.48)",
-    snapDot: TOKYO_NIGHT_PALETTE.cyan,
-    ctaBg: TOKYO_NIGHT_PALETTE.blue,
-    ctaBgHover: "#92b5ff",
-    ctaInk: "#15161e",
-    radioBg: TOKYO_NIGHT_PALETTE.currentLine,
-    radioDot: "#15161e",
-    toggleOff: TOKYO_NIGHT_PALETTE.currentLine,
-    selBorder: TOKYO_NIGHT_PALETTE.blue,
-    handleBg: TOKYO_NIGHT_PALETTE.foreground,
-    handleBorder: TOKYO_NIGHT_PALETTE.blue,
-    pinRing: "rgba(122, 162, 247, 0.85)",
-    success: TOKYO_NIGHT_PALETTE.green,
-    kbdBg: TOKYO_NIGHT_PALETTE.deep,
-    kbdBorder: "rgba(86, 95, 137, 0.55)",
-    kbdInk: TOKYO_NIGHT_PALETTE.purple,
-    backdropFrom: "#1f2b5c",
-    backdropTo: "#4a337a",
-  },
-  catppuccin: {
-    name: "catppuccin",
-    label: "Catppuccin Mocha",
-    surfaceWindow: CATPPUCCIN_MOCHA_PALETTE.background,
-    surfaceSubtle: CATPPUCCIN_MOCHA_PALETTE.surfaceElevated,
-    surfaceDock: "rgba(30, 30, 46, 0.96)",
-    surfaceHover: CATPPUCCIN_MOCHA_PALETTE.currentLine,
-    surfaceTitlebar: CATPPUCCIN_MOCHA_PALETTE.deep,
-    surfaceTooltip: "rgba(24, 24, 37, 0.98)",
-    borderHairline: "rgba(108, 112, 134, 0.40)",
-    borderStrong: "rgba(203, 166, 247, 0.50)",
-    inkPrimary: CATPPUCCIN_MOCHA_PALETTE.foreground,
-    inkSecondary: "#bac2de",
-    inkMuted: "#9399b2",
-    accent: CATPPUCCIN_MOCHA_PALETTE.mauve,
-    accentSoft: "rgba(203, 166, 247, 0.20)",
-    accentBorder: "rgba(203, 166, 247, 0.48)",
-    snapDot: CATPPUCCIN_MOCHA_PALETTE.sky,
-    ctaBg: CATPPUCCIN_MOCHA_PALETTE.mauve,
-    ctaBgHover: "#d8bdfc",
-    ctaInk: "#181825",
-    radioBg: CATPPUCCIN_MOCHA_PALETTE.currentLine,
-    radioDot: "#181825",
-    toggleOff: CATPPUCCIN_MOCHA_PALETTE.currentLine,
-    selBorder: CATPPUCCIN_MOCHA_PALETTE.mauve,
-    handleBg: CATPPUCCIN_MOCHA_PALETTE.foreground,
-    handleBorder: CATPPUCCIN_MOCHA_PALETTE.mauve,
-    pinRing: "rgba(203, 166, 247, 0.85)",
-    success: CATPPUCCIN_MOCHA_PALETTE.green,
-    kbdBg: CATPPUCCIN_MOCHA_PALETTE.deep,
-    kbdBorder: "rgba(108, 112, 134, 0.52)",
-    kbdInk: CATPPUCCIN_MOCHA_PALETTE.pink,
-    backdropFrom: "#4b3869",
-    backdropTo: "#7c4569",
-  },
-  nord: {
-    name: "nord",
-    label: "Nord",
-    surfaceWindow: NORD_PALETTE.background,
-    surfaceSubtle: NORD_PALETTE.surfaceElevated,
-    surfaceDock: "rgba(46, 52, 64, 0.96)",
-    surfaceHover: NORD_PALETTE.currentLine,
-    surfaceTitlebar: NORD_PALETTE.deep,
-    surfaceTooltip: "rgba(36, 41, 51, 0.98)",
-    borderHairline: "rgba(123, 136, 161, 0.38)",
-    borderStrong: "rgba(136, 192, 208, 0.52)",
-    inkPrimary: NORD_PALETTE.foreground,
-    inkSecondary: "#d8dee9",
-    inkMuted: "#9aa7be",
-    accent: NORD_PALETTE.frost,
-    accentSoft: "rgba(136, 192, 208, 0.20)",
-    accentBorder: "rgba(136, 192, 208, 0.48)",
-    snapDot: NORD_PALETTE.frost,
-    ctaBg: NORD_PALETTE.frost,
-    ctaBgHover: "#9dd1e0",
-    ctaInk: "#242933",
-    radioBg: NORD_PALETTE.currentLine,
-    radioDot: "#242933",
-    toggleOff: NORD_PALETTE.currentLine,
-    selBorder: NORD_PALETTE.frost,
-    handleBg: NORD_PALETTE.foreground,
-    handleBorder: NORD_PALETTE.frostBlue,
-    pinRing: "rgba(136, 192, 208, 0.85)",
-    success: NORD_PALETTE.green,
-    kbdBg: NORD_PALETTE.deep,
-    kbdBorder: "rgba(123, 136, 161, 0.50)",
-    kbdInk: NORD_PALETTE.frost,
-    backdropFrom: "#2e4057",
-    backdropTo: "#4c6a82",
-  },
-  "one-dark": {
-    name: "one-dark",
-    label: "One Dark",
-    surfaceWindow: ONE_DARK_PALETTE.background,
-    surfaceSubtle: ONE_DARK_PALETTE.surfaceElevated,
-    surfaceDock: "rgba(40, 44, 52, 0.96)",
-    surfaceHover: ONE_DARK_PALETTE.currentLine,
-    surfaceTitlebar: ONE_DARK_PALETTE.deep,
-    surfaceTooltip: "rgba(33, 37, 43, 0.98)",
-    borderHairline: "rgba(92, 99, 112, 0.44)",
-    borderStrong: "rgba(97, 175, 239, 0.50)",
-    inkPrimary: "#e6ebf5",
-    inkSecondary: ONE_DARK_PALETTE.foreground,
-    inkMuted: "#828997",
-    accent: ONE_DARK_PALETTE.blue,
-    accentSoft: "rgba(97, 175, 239, 0.20)",
-    accentBorder: "rgba(97, 175, 239, 0.48)",
-    snapDot: ONE_DARK_PALETTE.cyan,
-    ctaBg: ONE_DARK_PALETTE.blue,
-    ctaBgHover: "#7cc0f7",
-    ctaInk: "#1d2026",
-    radioBg: ONE_DARK_PALETTE.currentLine,
-    radioDot: "#1d2026",
-    toggleOff: ONE_DARK_PALETTE.currentLine,
-    selBorder: ONE_DARK_PALETTE.blue,
-    handleBg: "#ffffff",
-    handleBorder: ONE_DARK_PALETTE.blue,
-    pinRing: "rgba(97, 175, 239, 0.85)",
-    success: ONE_DARK_PALETTE.green,
-    kbdBg: ONE_DARK_PALETTE.deep,
-    kbdBorder: "rgba(92, 99, 112, 0.55)",
-    kbdInk: ONE_DARK_PALETTE.purple,
-    backdropFrom: "#233247",
-    backdropTo: "#4a2c59",
-  },
-};
-
-export const THEME_REGISTRY = THEME_PALETTES;
-
-/**
- * Orthogonal Light-Mode counterparts for the 5 developer themes so
- * ColorMode (system / light / dark) × ThemeStyle (classic / dracula / tokyo-night / catppuccin / nord / one-dark)
- * are 100% independent and never overwrite each other.
- */
-export const DEVELOPER_LIGHT_PALETTES: Record<Exclude<ThemeStyle, "classic">, ThemePalette> = {
-  dracula: {
-    // Official Dracula Alucard (Light)
-    name: "dracula",
-    label: "Dracula",
-    isLight: true,
-    surfaceWindow: "#fffbeb",
-    surfaceSubtle: "#f7f3e3",
-    surfaceDock: "rgba(255, 251, 235, 0.96)",
-    surfaceHover: "rgba(100, 74, 201, 0.10)",
-    surfaceTitlebar: "#efe9d5",
-    surfaceTooltip: "rgba(31, 31, 31, 0.96)",
-    borderHairline: "rgba(108, 102, 75, 0.22)",
-    borderStrong: "rgba(100, 74, 201, 0.42)",
-    inkPrimary: "#1f1f1f",
-    inkSecondary: "#544f3d",
-    inkMuted: "#6c664b",
-    accent: "#644ac9",
-    accentSoft: "rgba(100, 74, 201, 0.14)",
-    accentBorder: "rgba(100, 74, 201, 0.40)",
-    snapDot: "#036a96",
-    ctaBg: "#644ac9",
-    ctaBgHover: "#5238b5",
-    ctaInk: "#ffffff",
-    radioBg: "#d8d1ba",
-    radioDot: "#ffffff",
-    toggleOff: "#cfc7ad",
-    selBorder: "#644ac9",
-    handleBg: "#ffffff",
-    handleBorder: "#644ac9",
-    pinRing: "rgba(100, 74, 201, 0.78)",
-    success: "#14710a",
-    kbdBg: "#ffffff",
-    kbdBorder: "rgba(108, 102, 75, 0.28)",
-    kbdInk: "#a3144d",
-    backdropFrom: "#efe7ff",
-    backdropTo: "#fde8f2",
-  },
-  "tokyo-night": {
-    // Official Tokyo Night Day
-    name: "tokyo-night",
-    label: "Tokyo Night",
-    isLight: true,
-    surfaceWindow: "#e1e2e7",
-    surfaceSubtle: "#edeef2",
-    surfaceDock: "rgba(233, 234, 238, 0.96)",
-    surfaceHover: "rgba(46, 125, 233, 0.10)",
-    surfaceTitlebar: "#d5d6db",
-    surfaceTooltip: "rgba(26, 27, 38, 0.96)",
-    borderHairline: "rgba(97, 114, 176, 0.22)",
-    borderStrong: "rgba(46, 125, 233, 0.40)",
-    inkPrimary: "#3760bf",
-    inkSecondary: "#6172b0",
-    inkMuted: "#848cb5",
-    accent: "#2e7de9",
-    accentSoft: "rgba(46, 125, 233, 0.14)",
-    accentBorder: "rgba(46, 125, 233, 0.40)",
-    snapDot: "#007197",
-    ctaBg: "#2e7de9",
-    ctaBgHover: "#1f6bd6",
-    ctaInk: "#ffffff",
-    radioBg: "#c4c8da",
-    radioDot: "#ffffff",
-    toggleOff: "#c4c8da",
-    selBorder: "#2e7de9",
-    handleBg: "#ffffff",
-    handleBorder: "#2e7de9",
-    pinRing: "rgba(46, 125, 233, 0.78)",
-    success: "#587539",
-    kbdBg: "#ffffff",
-    kbdBorder: "rgba(97, 114, 176, 0.28)",
-    kbdInk: "#7847bd",
-    backdropFrom: "#dbe7ff",
-    backdropTo: "#e6dcff",
-  },
-  catppuccin: {
-    // Official Catppuccin Latte
-    name: "catppuccin",
-    label: "Catppuccin",
-    isLight: true,
-    surfaceWindow: "#eff1f5",
-    surfaceSubtle: "#ffffff",
-    surfaceDock: "rgba(239, 241, 245, 0.96)",
-    surfaceHover: "rgba(136, 57, 239, 0.10)",
-    surfaceTitlebar: "#e6e9ef",
-    surfaceTooltip: "rgba(30, 30, 46, 0.96)",
-    borderHairline: "rgba(140, 143, 161, 0.24)",
-    borderStrong: "rgba(136, 57, 239, 0.38)",
-    inkPrimary: "#4c4f69",
-    inkSecondary: "#5c5f77",
-    inkMuted: "#7c7f93",
-    accent: "#8839ef",
-    accentSoft: "rgba(136, 57, 239, 0.13)",
-    accentBorder: "rgba(136, 57, 239, 0.38)",
-    snapDot: "#04a5e5",
-    ctaBg: "#8839ef",
-    ctaBgHover: "#752ad6",
-    ctaInk: "#ffffff",
-    radioBg: "#ccd0da",
-    radioDot: "#ffffff",
-    toggleOff: "#ccd0da",
-    selBorder: "#8839ef",
-    handleBg: "#ffffff",
-    handleBorder: "#8839ef",
-    pinRing: "rgba(136, 57, 239, 0.76)",
-    success: "#40a02b",
-    kbdBg: "#ffffff",
-    kbdBorder: "rgba(140, 143, 161, 0.30)",
-    kbdInk: "#ea76cb",
-    backdropFrom: "#efe5ff",
-    backdropTo: "#ffe4f4",
-  },
-  nord: {
-    // Official Nord Snow Storm (Light)
-    name: "nord",
-    label: "Nord",
-    isLight: true,
-    surfaceWindow: "#eceff4",
-    surfaceSubtle: "#f8fafc",
-    surfaceDock: "rgba(236, 239, 244, 0.96)",
-    surfaceHover: "rgba(94, 129, 172, 0.11)",
-    surfaceTitlebar: "#e5e9f0",
-    surfaceTooltip: "rgba(46, 52, 64, 0.96)",
-    borderHairline: "rgba(76, 86, 106, 0.18)",
-    borderStrong: "rgba(94, 129, 172, 0.42)",
-    inkPrimary: "#2e3440",
-    inkSecondary: "#4c566a",
-    inkMuted: "#6c7a96",
-    accent: "#5e81ac",
-    accentSoft: "rgba(94, 129, 172, 0.15)",
-    accentBorder: "rgba(94, 129, 172, 0.42)",
-    snapDot: "#81a1c1",
-    ctaBg: "#5e81ac",
-    ctaBgHover: "#4d6f99",
-    ctaInk: "#ffffff",
-    radioBg: "#d8dee9",
-    radioDot: "#ffffff",
-    toggleOff: "#d8dee9",
-    selBorder: "#5e81ac",
-    handleBg: "#ffffff",
-    handleBorder: "#5e81ac",
-    pinRing: "rgba(94, 129, 172, 0.78)",
-    success: "#6b8e55",
-    kbdBg: "#ffffff",
-    kbdBorder: "rgba(76, 86, 106, 0.24)",
-    kbdInk: "#5e81ac",
-    backdropFrom: "#dce7f2",
-    backdropTo: "#e7eef6",
-  },
-  "one-dark": {
-    // Official Atom One Light
-    name: "one-dark",
-    label: "One Dark",
-    isLight: true,
-    surfaceWindow: "#fafafa",
-    surfaceSubtle: "#ffffff",
-    surfaceDock: "rgba(250, 250, 250, 0.96)",
-    surfaceHover: "rgba(64, 120, 242, 0.09)",
-    surfaceTitlebar: "#f0f0f1",
-    surfaceTooltip: "rgba(40, 44, 52, 0.96)",
-    borderHairline: "rgba(56, 58, 66, 0.12)",
-    borderStrong: "rgba(64, 120, 242, 0.36)",
-    inkPrimary: "#383a42",
-    inkSecondary: "#696c77",
-    inkMuted: "#a0a1a7",
-    accent: "#4078f2",
-    accentSoft: "rgba(64, 120, 242, 0.12)",
-    accentBorder: "rgba(64, 120, 242, 0.36)",
-    snapDot: "#0184bc",
-    ctaBg: "#4078f2",
-    ctaBgHover: "#2f66de",
-    ctaInk: "#ffffff",
-    radioBg: "#d4d5d8",
-    radioDot: "#ffffff",
-    toggleOff: "#d4d5d8",
-    selBorder: "#4078f2",
-    handleBg: "#ffffff",
-    handleBorder: "#4078f2",
-    pinRing: "rgba(64, 120, 242, 0.75)",
-    success: "#50a14f",
-    kbdBg: "#ffffff",
-    kbdBorder: "rgba(56, 58, 66, 0.18)",
-    kbdInk: "#a626a4",
-    backdropFrom: "#e5efff",
-    backdropTo: "#f4e6ff",
-  },
-};
+export interface SystemAccentColors {
+  light: string;
+  dark: string;
+}
 
 export interface ThemeStyleMeta {
   value: ThemeStyle;
@@ -609,157 +67,6 @@ export interface ThemeStyleMeta {
   swatchDarkBg: string;
   swatchLightBg: string;
   swatchAccent: string;
-}
-
-export const COLOR_MODE_OPTIONS: { value: ColorMode }[] = [
-  { value: "system" },
-  { value: "light" },
-  { value: "dark" },
-];
-
-export const THEME_STYLE_OPTIONS: ThemeStyleMeta[] = [
-  {
-    value: "classic",
-    label: "Classic",
-    swatchDarkBg: "#1e1e1e",
-    swatchLightBg: "#f5f5f7",
-    swatchAccent: "#0a84ff",
-  },
-  {
-    value: "dracula",
-    label: "Dracula",
-    swatchDarkBg: DRACULA_PALETTE.background,
-    swatchLightBg: "#fffbeb",
-    swatchAccent: DRACULA_PALETTE.purple,
-  },
-  {
-    value: "tokyo-night",
-    label: "Tokyo Night",
-    swatchDarkBg: TOKYO_NIGHT_PALETTE.background,
-    swatchLightBg: "#e1e2e7",
-    swatchAccent: TOKYO_NIGHT_PALETTE.blue,
-  },
-  {
-    value: "catppuccin",
-    label: "Catppuccin",
-    swatchDarkBg: CATPPUCCIN_MOCHA_PALETTE.background,
-    swatchLightBg: "#eff1f5",
-    swatchAccent: CATPPUCCIN_MOCHA_PALETTE.mauve,
-  },
-  {
-    value: "nord",
-    label: "Nord",
-    swatchDarkBg: NORD_PALETTE.background,
-    swatchLightBg: "#eceff4",
-    swatchAccent: NORD_PALETTE.frost,
-  },
-  {
-    value: "one-dark",
-    label: "One Dark",
-    swatchDarkBg: ONE_DARK_PALETTE.background,
-    swatchLightBg: "#fafafa",
-    swatchAccent: ONE_DARK_PALETTE.blue,
-  },
-];
-
-export function isValidColorMode(value: unknown): value is ColorMode {
-  return value === "system" || value === "light" || value === "dark";
-}
-
-export function isValidThemeStyle(value: unknown): value is ThemeStyle {
-  return typeof value === "string" && THEME_STYLE_OPTIONS.some((opt) => opt.value === value);
-}
-
-/** Migrates legacy single-field `appearance` into orthogonal `{ colorMode, themeStyle }`. */
-export function migrateLegacyAppearance(raw: unknown): { colorMode: ColorMode; themeStyle: ThemeStyle } {
-  if (raw === "light") return { colorMode: "light", themeStyle: "classic" };
-  if (raw === "dark") return { colorMode: "dark", themeStyle: "classic" };
-  if (raw === "system") return { colorMode: "system", themeStyle: "classic" };
-  if (isValidThemeStyle(raw)) return { colorMode: "dark", themeStyle: raw };
-  return { colorMode: "system", themeStyle: "classic" };
-}
-
-/** Resolves the final ThemePalette from orthogonal ColorMode × ThemeStyle × OS scheme × OS accent. */
-export function resolveThemePalette(
-  colorMode: ColorMode,
-  themeStyle: ThemeStyle,
-  systemScheme: "light" | "dark",
-  systemAccent?: SystemAccentColors | null,
-): ThemePalette {
-  const effectiveScheme: "light" | "dark" =
-    colorMode === "system" ? systemScheme : colorMode;
-  if (themeStyle === "classic") {
-    const base = effectiveScheme === "dark" ? THEME_PALETTES.dark : { ...THEME_PALETTES.light, isLight: true };
-    return applySystemAccent(base, systemAccent);
-  }
-  if (effectiveScheme === "light") {
-    return DEVELOPER_LIGHT_PALETTES[themeStyle] ?? DEVELOPER_LIGHT_PALETTES.dracula;
-  }
-  return THEME_PALETTES[themeStyle] ?? THEME_PALETTES.dracula;
-}
-
-export interface AppearanceOptionMeta {
-  value: AppearanceMode;
-  label: string;
-  trayLabel: string;
-  group: "base" | "developer";
-  swatchBg?: string;
-  swatchAccent?: string;
-}
-
-export const APPEARANCE_OPTIONS: AppearanceOptionMeta[] = [
-  { value: "system", label: "系统", trayLabel: "System", group: "base" },
-  { value: "light", label: "浅色", trayLabel: "Light", group: "base" },
-  { value: "dark", label: "深色", trayLabel: "Dark", group: "base" },
-  {
-    value: "dracula",
-    label: "Dracula",
-    trayLabel: "Dracula",
-    group: "developer",
-    swatchBg: DRACULA_PALETTE.background,
-    swatchAccent: DRACULA_PALETTE.purple,
-  },
-  {
-    value: "tokyo-night",
-    label: "Tokyo Night",
-    trayLabel: "Tokyo Night",
-    group: "developer",
-    swatchBg: TOKYO_NIGHT_PALETTE.background,
-    swatchAccent: TOKYO_NIGHT_PALETTE.blue,
-  },
-  {
-    value: "catppuccin",
-    label: "Catppuccin",
-    trayLabel: "Catppuccin",
-    group: "developer",
-    swatchBg: CATPPUCCIN_MOCHA_PALETTE.background,
-    swatchAccent: CATPPUCCIN_MOCHA_PALETTE.mauve,
-  },
-  {
-    value: "nord",
-    label: "Nord",
-    trayLabel: "Nord",
-    group: "developer",
-    swatchBg: NORD_PALETTE.background,
-    swatchAccent: NORD_PALETTE.frost,
-  },
-  {
-    value: "one-dark",
-    label: "One Dark",
-    trayLabel: "One Dark",
-    group: "developer",
-    swatchBg: ONE_DARK_PALETTE.background,
-    swatchAccent: ONE_DARK_PALETTE.blue,
-  },
-];
-
-export function isValidAppearanceMode(value: unknown): value is AppearanceMode {
-  return typeof value === "string" && APPEARANCE_OPTIONS.some((opt) => opt.value === value);
-}
-
-export interface SystemAccentColors {
-  light: string;
-  dark: string;
 }
 
 function parseHexRgb(hex: string): [number, number, number] | null {
@@ -772,35 +79,319 @@ function parseHexRgb(hex: string): [number, number, number] | null {
   ];
 }
 
+function rgba(hex: string, alpha: number): string {
+  const rgb = parseHexRgb(hex);
+  return rgb ? `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})` : hex;
+}
+
 function adjustHexBrightness(r: number, g: number, b: number, factor: number): string {
-  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
-  const toHex = (v: number) => clamp(v).toString(16).padStart(2, "0");
+  const toHex = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
   return `#${toHex(r * factor)}${toHex(g * factor)}${toHex(b * factor)}`;
 }
 
-/**
- * Applies the live OS accent color (e.g. macOS `NSColor.controlAccentColor`,
- * supporting Blue, Graphite, Purple, Pink, Red, Orange, Yellow, Green) to
- * the native `light` / `dark` palettes while preserving developer themes as-is.
- */
-export function applySystemAccent(
-  base: ThemePalette,
-  systemAccent?: SystemAccentColors | null,
-): ThemePalette {
-  if (!systemAccent || (base.name !== "light" && base.name !== "dark")) {
-    return base;
-  }
-  const hex = base.name === "dark" ? systemAccent.dark : systemAccent.light;
+interface PaletteSpec {
+  name: ResolvedTheme;
+  label: string;
+  isLight?: boolean;
+  sidebar: string;
+  win: string;
+  subtle: string;
+  dock: string;
+  hover: string;
+  bar: string;
+  tip: string;
+  segTrack: string;
+  segActive: string;
+  hair: string;
+  strong?: string;
+  ink: string;
+  ink2: string;
+  muted: string;
+  accent: string;
+  snap?: string;
+  ctaHover: string;
+  ctaInk?: string;
+  track: string;
+  toggleOff?: string;
+  handleBg?: string;
+  handleBorder?: string;
+  success: string;
+  kbdBg?: string;
+  kbdBorder: string;
+  kbdInk: string;
+  from: string;
+  to: string;
+}
+
+function makePalette(s: PaletteSpec): ThemePalette {
+  const light = Boolean(s.isLight);
+  const ctaInk = s.ctaInk ?? (light ? "#ffffff" : "#181a22");
+  return {
+    name: s.name,
+    label: s.label,
+    ...(light ? { isLight: true } : {}),
+    surfaceSidebar: s.sidebar,
+    surfaceWindow: s.win,
+    surfaceSubtle: s.subtle,
+    surfaceDock: s.dock,
+    surfaceHover: s.hover,
+    surfaceTitlebar: s.bar,
+    surfaceTooltip: s.tip,
+    segTrack: s.segTrack,
+    segActive: s.segActive,
+    borderHairline: s.hair,
+    borderStrong: s.strong ?? rgba(s.accent, light ? 0.36 : 0.46),
+    inkPrimary: s.ink,
+    inkSecondary: s.ink2,
+    inkMuted: s.muted,
+    accent: s.accent,
+    accentSoft: rgba(s.accent, light ? 0.13 : 0.2),
+    accentBorder: rgba(s.accent, light ? 0.38 : 0.46),
+    snapDot: s.snap ?? s.accent,
+    ctaBg: s.accent,
+    ctaBgHover: s.ctaHover,
+    ctaInk,
+    radioBg: s.track,
+    radioDot: ctaInk,
+    toggleOff: s.toggleOff ?? s.track,
+    selBorder: s.accent,
+    handleBg: s.handleBg ?? (light ? "#ffffff" : s.ink),
+    handleBorder: s.handleBorder ?? s.accent,
+    pinRing: rgba(s.accent, light ? 0.76 : 0.85),
+    success: s.success,
+    kbdBg: s.kbdBg ?? (light ? "#ffffff" : s.bar),
+    kbdBorder: s.kbdBorder,
+    kbdInk: s.kbdInk,
+    backdropFrom: s.from,
+    backdropTo: s.to,
+    shadowDock: light
+      ? "0 12px 32px rgba(15, 23, 42, 0.15), 0 2px 8px rgba(15, 23, 42, 0.08)"
+      : "0 14px 36px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28)",
+    shadowCard: light
+      ? "0 1px 3px rgba(15, 23, 42, 0.06)"
+      : "0 2px 8px rgba(0, 0, 0, 0.24)",
+  };
+}
+
+export function resolveOsFamily(osOverride?: string): NativeOsFamily {
+  const os = (osOverride ?? platform.os ?? "macos").toLowerCase();
+  if (os === "windows" || os === "win32" || os === "win") return "windows";
+  if (os === "linux") return "linux";
+  return "macos";
+}
+
+export const CLASSIC_OS_PALETTES: Record<NativeOsFamily, { light: ThemePalette; dark: ThemePalette }> = {
+  macos: {
+    light: makePalette({
+      name: "light", label: "Classic (macOS)", isLight: true,
+      sidebar: "#ececef", win: "#f5f5f7", subtle: "#ffffff", bar: "#ececef",
+      segTrack: "#e4e4e7", segActive: "#ffffff", dock: "rgba(246, 246, 248, 0.95)",
+      hover: "rgba(0, 0, 0, 0.055)", tip: "rgba(28, 28, 30, 0.94)",
+      hair: "rgba(0, 0, 0, 0.085)", strong: "rgba(0, 0, 0, 0.16)",
+      ink: "#1d1d1f", ink2: "#636366", muted: "#8e8e93",
+      accent: "#007aff", ctaHover: "#0066d6", ctaInk: "#ffffff",
+      track: "#d1d1d6", success: "#28cd41", kbdBg: "#ffffff", kbdBorder: "rgba(0, 0, 0, 0.14)", kbdInk: "#1d1d1f",
+      from: "#dbeafe", to: "#ede9fe",
+    }),
+    dark: makePalette({
+      name: "dark", label: "Classic (macOS)",
+      sidebar: "#252527", win: "#1e1e1e", subtle: "#2a2a2c", bar: "#252527",
+      segTrack: "#18181a", segActive: "#3a3a3c", dock: "rgba(36, 36, 38, 0.95)",
+      hover: "rgba(255, 255, 255, 0.08)", tip: "rgba(44, 44, 46, 0.97)",
+      hair: "rgba(255, 255, 255, 0.09)", strong: "rgba(255, 255, 255, 0.17)",
+      ink: "#f5f5f7", ink2: "#a1a1a6", muted: "#6e6e73",
+      accent: "#0a84ff", ctaHover: "#3399ff", ctaInk: "#ffffff",
+      track: "#48484a", handleBg: "#ffffff", success: "#30d158",
+      kbdBg: "#323234", kbdBorder: "rgba(255, 255, 255, 0.14)", kbdInk: "#f5f5f7",
+      from: "#1c1c1e", to: "#2c2c2e",
+    }),
+  },
+  windows: {
+    light: makePalette({
+      name: "light", label: "Classic (Windows 11)", isLight: true,
+      sidebar: "#eeeeee", win: "#f3f3f3", subtle: "#fbfbfb", bar: "#eeeeee",
+      segTrack: "#e6e6e6", segActive: "#ffffff", dock: "rgba(249, 249, 249, 0.96)",
+      hover: "rgba(0, 0, 0, 0.045)", tip: "rgba(32, 32, 32, 0.95)",
+      hair: "rgba(0, 0, 0, 0.075)", strong: "rgba(0, 0, 0, 0.14)",
+      ink: "#1a1a1a", ink2: "#5c5c5c", muted: "#767676",
+      accent: "#0067c0", ctaHover: "#005a9e", ctaInk: "#ffffff",
+      track: "#cfcfcf", success: "#0f7b0f", kbdBg: "#ffffff", kbdBorder: "rgba(0, 0, 0, 0.12)", kbdInk: "#1a1a1a",
+      from: "#e1effc", to: "#eef4fb",
+    }),
+    dark: makePalette({
+      name: "dark", label: "Classic (Windows 11)",
+      sidebar: "#1c1c1c", win: "#202020", subtle: "#2b2b2b", bar: "#1c1c1c",
+      segTrack: "#181818", segActive: "#383838", dock: "rgba(44, 44, 44, 0.96)",
+      hover: "rgba(255, 255, 255, 0.065)", tip: "rgba(44, 44, 44, 0.98)",
+      hair: "rgba(255, 255, 255, 0.08)", strong: "rgba(255, 255, 255, 0.16)",
+      ink: "#ffffff", ink2: "#cccccc", muted: "#9a9a9a",
+      accent: "#60cdff", ctaHover: "#7cd6ff", ctaInk: "#001d35",
+      track: "#555555", handleBg: "#ffffff", success: "#6ccb5f",
+      kbdBg: "#333333", kbdBorder: "rgba(255, 255, 255, 0.13)", kbdInk: "#ffffff",
+      from: "#1b1f24", to: "#252a30",
+    }),
+  },
+  linux: {
+    light: makePalette({
+      name: "light", label: "Classic (Adwaita)", isLight: true,
+      sidebar: "#ebebeb", win: "#fafafa", subtle: "#ffffff", bar: "#ebebeb",
+      segTrack: "#e4e4e4", segActive: "#ffffff", dock: "rgba(250, 250, 250, 0.96)",
+      hover: "rgba(0, 0, 0, 0.06)", tip: "rgba(36, 36, 36, 0.95)",
+      hair: "rgba(0, 0, 0, 0.10)", strong: "rgba(0, 0, 0, 0.18)",
+      ink: "#2e3436", ink2: "#5e5c64", muted: "#77767b",
+      accent: "#3584e4", ctaHover: "#1c71d8", ctaInk: "#ffffff",
+      track: "#c0bfbc", success: "#2ec27e", kbdBg: "#ffffff", kbdBorder: "rgba(0, 0, 0, 0.15)", kbdInk: "#2e3436",
+      from: "#e5effb", to: "#f2f5fa",
+    }),
+    dark: makePalette({
+      name: "dark", label: "Classic (Adwaita)",
+      sidebar: "#303030", win: "#242424", subtle: "#363636", bar: "#303030",
+      segTrack: "#1e1e1e", segActive: "#424242", dock: "rgba(48, 48, 48, 0.96)",
+      hover: "rgba(255, 255, 255, 0.08)", tip: "rgba(54, 54, 54, 0.98)",
+      hair: "rgba(255, 255, 255, 0.10)", strong: "rgba(255, 255, 255, 0.18)",
+      ink: "#ffffff", ink2: "#c0bfbc", muted: "#9a9996",
+      accent: "#78aeed", ctaHover: "#99c1f1", ctaInk: "#102033",
+      track: "#5e5c64", handleBg: "#ffffff", success: "#57e389",
+      kbdBg: "#3c3c3c", kbdBorder: "rgba(255, 255, 255, 0.14)", kbdInk: "#ffffff",
+      from: "#22262b", to: "#30343a",
+    }),
+  },
+};
+
+export const THEME_PALETTES: Record<ResolvedTheme, ThemePalette> = {
+  light: CLASSIC_OS_PALETTES.macos.light,
+  dark: CLASSIC_OS_PALETTES.macos.dark,
+  dracula: makePalette({
+    name: "dracula", label: "Dracula",
+    sidebar: "#21222c", win: "#282a36", subtle: "#313444", bar: "#21222c",
+    segTrack: "#1d1e27", segActive: "#3d4054", dock: "rgba(40, 42, 54, 0.96)",
+    hover: "#3d4054", tip: "rgba(33, 34, 44, 0.98)", hair: "rgba(98, 114, 164, 0.34)",
+    ink: "#f8f8f2", ink2: "#bfc7e0", muted: "#8b95ba", accent: "#bd93f9", snap: "#8be9fd",
+    ctaHover: "#caa6ff", ctaInk: "#191a23", track: "#44475a", success: "#50fa7b",
+    kbdBg: "#252733", kbdBorder: "rgba(98, 114, 164, 0.48)", kbdInk: "#ff79c6", from: "#432c7a", to: "#8d3b72",
+  }),
+  "tokyo-night": makePalette({
+    name: "tokyo-night", label: "Tokyo Night",
+    sidebar: "#16161e", win: "#1a1b26", subtle: "#24283b", bar: "#16161e",
+    segTrack: "#13141c", segActive: "#2f3549", dock: "rgba(26, 27, 38, 0.96)",
+    hover: "#2f3549", tip: "rgba(22, 22, 30, 0.98)", hair: "rgba(86, 95, 137, 0.36)",
+    ink: "#c0caf5", ink2: "#9aa5ce", muted: "#6c759e", accent: "#7aa2f7", snap: "#7dcfff",
+    ctaHover: "#92b5ff", ctaInk: "#13141c", track: "#2f3549", success: "#9ece6a",
+    kbdBg: "#1f2335", kbdBorder: "rgba(86, 95, 137, 0.48)", kbdInk: "#bb9af7", from: "#1f2b5c", to: "#4a337a",
+  }),
+  catppuccin: makePalette({
+    name: "catppuccin", label: "Catppuccin",
+    sidebar: "#181825", win: "#1e1e2e", subtle: "#28293c", bar: "#181825",
+    segTrack: "#14141f", segActive: "#36374e", dock: "rgba(30, 30, 46, 0.96)",
+    hover: "#313244", tip: "rgba(24, 24, 37, 0.98)", hair: "rgba(108, 112, 134, 0.34)",
+    ink: "#cdd6f4", ink2: "#a6adc8", muted: "#7f849c", accent: "#cba6f7", snap: "#89dceb",
+    ctaHover: "#d8bdfc", ctaInk: "#181825", track: "#313244", success: "#a6e3a1",
+    kbdBg: "#232436", kbdBorder: "rgba(108, 112, 134, 0.46)", kbdInk: "#f5c2e7", from: "#4b3869", to: "#7c4569",
+  }),
+  nord: makePalette({
+    name: "nord", label: "Nord",
+    sidebar: "#242933", win: "#2e3440", subtle: "#384050", bar: "#242933",
+    segTrack: "#20252e", segActive: "#434c5e", dock: "rgba(46, 52, 64, 0.96)",
+    hover: "#434c5e", tip: "rgba(36, 41, 51, 0.98)", hair: "rgba(123, 136, 161, 0.32)",
+    ink: "#eceff4", ink2: "#d8dee9", muted: "#93a1b8", accent: "#88c0d0",
+    ctaHover: "#9dd1e0", ctaInk: "#1f242d", track: "#434c5e", handleBorder: "#81a1c1", success: "#a3be8c",
+    kbdBg: "#2b313d", kbdBorder: "rgba(123, 136, 161, 0.44)", kbdInk: "#88c0d0", from: "#2e4057", to: "#4c6a82",
+  }),
+  "one-dark": makePalette({
+    name: "one-dark", label: "Atom One",
+    sidebar: "#21252b", win: "#282c34", subtle: "#313640", bar: "#21252b",
+    segTrack: "#1c1f24", segActive: "#3d4350", dock: "rgba(40, 44, 52, 0.96)",
+    hover: "#3d4350", tip: "rgba(33, 37, 43, 0.98)", hair: "rgba(92, 99, 112, 0.38)",
+    ink: "#e6ebf5", ink2: "#abb2bf", muted: "#7d8594", accent: "#61afef", snap: "#56b6c2",
+    ctaHover: "#7cc0f7", ctaInk: "#1a1e24", track: "#3e4451", handleBg: "#ffffff", success: "#98c379",
+    kbdBg: "#2c313a", kbdBorder: "rgba(92, 99, 112, 0.48)", kbdInk: "#c678dd", from: "#233247", to: "#4a2c59",
+  }),
+};
+
+export const DEVELOPER_LIGHT_PALETTES: Record<Exclude<ThemeStyle, "classic">, ThemePalette> = {
+  dracula: makePalette({
+    name: "dracula", label: "Dracula", isLight: true,
+    sidebar: "#eeebf7", win: "#f6f5fb", subtle: "#ffffff", bar: "#eeebf7",
+    segTrack: "#e6e2f2", segActive: "#ffffff", dock: "rgba(246, 245, 251, 0.96)",
+    hover: "rgba(124, 77, 255, 0.08)", tip: "rgba(36, 33, 48, 0.96)", hair: "rgba(87, 82, 109, 0.14)",
+    ink: "#242130", ink2: "#57526d", muted: "#827c99", accent: "#7c4dff", snap: "#0284c7",
+    ctaHover: "#6538e6", ctaInk: "#ffffff", track: "#d5d0e6", toggleOff: "#cdc7df", success: "#1b8a4b",
+    kbdBg: "#ffffff", kbdBorder: "rgba(87, 82, 109, 0.20)", kbdInk: "#b8246b", from: "#efe7ff", to: "#fde8f2",
+  }),
+  "tokyo-night": makePalette({
+    name: "tokyo-night", label: "Tokyo Night", isLight: true,
+    sidebar: "#e7eaf2", win: "#f2f4f8", subtle: "#ffffff", bar: "#e7eaf2",
+    segTrack: "#dfe3ee", segActive: "#ffffff", dock: "rgba(242, 244, 248, 0.96)",
+    hover: "rgba(46, 125, 233, 0.08)", tip: "rgba(26, 27, 38, 0.96)", hair: "rgba(81, 89, 122, 0.14)",
+    ink: "#1f2335", ink2: "#51597a", muted: "#7a83a6", accent: "#2e7de9", snap: "#007197",
+    ctaHover: "#1f6bd6", ctaInk: "#ffffff", track: "#cbd1e3", success: "#387068",
+    kbdBg: "#ffffff", kbdBorder: "rgba(81, 89, 122, 0.20)", kbdInk: "#7847bd", from: "#dbe7ff", to: "#e6dcff",
+  }),
+  catppuccin: makePalette({
+    name: "catppuccin", label: "Catppuccin", isLight: true,
+    sidebar: "#e6e9ef", win: "#eff1f5", subtle: "#ffffff", bar: "#e6e9ef",
+    segTrack: "#dce0e8", segActive: "#ffffff", dock: "rgba(239, 241, 245, 0.96)",
+    hover: "rgba(136, 57, 239, 0.08)", tip: "rgba(30, 30, 46, 0.96)", hair: "rgba(108, 111, 133, 0.15)",
+    ink: "#4c4f69", ink2: "#6c6f85", muted: "#8c8fa1", accent: "#8839ef", snap: "#04a5e5",
+    ctaHover: "#752ad6", ctaInk: "#ffffff", track: "#ccd0da", success: "#40a02b",
+    kbdBg: "#ffffff", kbdBorder: "rgba(108, 111, 133, 0.22)", kbdInk: "#8839ef", from: "#efe5ff", to: "#ffe4f4",
+  }),
+  nord: makePalette({
+    name: "nord", label: "Nord", isLight: true,
+    sidebar: "#e5e9f0", win: "#eceff4", subtle: "#f8fafc", bar: "#e5e9f0",
+    segTrack: "#dce2ec", segActive: "#ffffff", dock: "rgba(236, 239, 244, 0.96)",
+    hover: "rgba(94, 129, 172, 0.09)", tip: "rgba(46, 52, 64, 0.96)", hair: "rgba(76, 86, 106, 0.14)",
+    ink: "#2e3440", ink2: "#4c566a", muted: "#728099", accent: "#5e81ac", snap: "#81a1c1",
+    ctaHover: "#4c6e96", ctaInk: "#ffffff", track: "#d8dee9", success: "#5d8752",
+    kbdBg: "#ffffff", kbdBorder: "rgba(76, 86, 106, 0.20)", kbdInk: "#5e81ac", from: "#dce7f2", to: "#e7eef6",
+  }),
+  "one-dark": makePalette({
+    name: "one-dark", label: "Atom One", isLight: true,
+    sidebar: "#ededee", win: "#f7f7f8", subtle: "#ffffff", bar: "#ededee",
+    segTrack: "#e4e4e6", segActive: "#ffffff", dock: "rgba(247, 247, 248, 0.96)",
+    hover: "rgba(64, 120, 242, 0.08)", tip: "rgba(40, 44, 52, 0.96)", hair: "rgba(44, 46, 52, 0.11)",
+    ink: "#2c2e34", ink2: "#5c606c", muted: "#8b8f9c", accent: "#4078f2", snap: "#0184bc",
+    ctaHover: "#2d65df", ctaInk: "#ffffff", track: "#d4d5d8", success: "#3e8e41",
+    kbdBg: "#ffffff", kbdBorder: "rgba(44, 46, 52, 0.16)", kbdInk: "#a626a4", from: "#e5efff", to: "#f4e6ff",
+  }),
+};
+
+export const COLOR_MODE_OPTIONS: { value: ColorMode }[] = [
+  { value: "system" },
+  { value: "light" },
+  { value: "dark" },
+];
+
+export const THEME_STYLE_OPTIONS: ThemeStyleMeta[] = [
+  { value: "classic", label: "Classic", swatchDarkBg: "#1e1e1e", swatchLightBg: "#f5f5f7", swatchAccent: "#0a84ff" },
+  { value: "dracula", label: "Dracula", swatchDarkBg: "#282a36", swatchLightBg: "#f6f5fb", swatchAccent: "#bd93f9" },
+  { value: "tokyo-night", label: "Tokyo Night", swatchDarkBg: "#1a1b26", swatchLightBg: "#f2f4f8", swatchAccent: "#7aa2f7" },
+  { value: "catppuccin", label: "Catppuccin", swatchDarkBg: "#1e1e2e", swatchLightBg: "#eff1f5", swatchAccent: "#cba6f7" },
+  { value: "nord", label: "Nord", swatchDarkBg: "#2e3440", swatchLightBg: "#eceff4", swatchAccent: "#88c0d0" },
+  { value: "one-dark", label: "Atom One", swatchDarkBg: "#282c34", swatchLightBg: "#f7f7f8", swatchAccent: "#61afef" },
+];
+
+export function isValidColorMode(v: unknown): v is ColorMode {
+  return v === "system" || v === "light" || v === "dark";
+}
+
+export function isValidThemeStyle(v: unknown): v is ThemeStyle {
+  return typeof v === "string" && THEME_STYLE_OPTIONS.some((o) => o.value === v);
+}
+
+export function migrateLegacyAppearance(raw: unknown): { colorMode: ColorMode; themeStyle: ThemeStyle } {
+  if (raw === "light" || raw === "dark" || raw === "system") return { colorMode: raw, themeStyle: "classic" };
+  return isValidThemeStyle(raw) ? { colorMode: "dark", themeStyle: raw } : { colorMode: "system", themeStyle: "classic" };
+}
+
+export function applySystemAccent(base: ThemePalette, systemAccent?: SystemAccentColors | null): ThemePalette {
+  if (!systemAccent || (base.name !== "light" && base.name !== "dark")) return base;
+  const isDark = base.name === "dark";
+  const hex = isDark ? systemAccent.dark : systemAccent.light;
   const rgb = parseHexRgb(hex);
   if (!rgb) return base;
   const [r, g, b] = rgb;
-  const isDark = base.name === "dark";
-  // Perceived luminance determines legible CTA ink (e.g. dark ink on Yellow accent)
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  const ctaInk = luminance > 0.68 ? "#1d1d1f" : "#ffffff";
-  const ctaBgHover = isDark
-    ? adjustHexBrightness(Math.min(255, r + 26), Math.min(255, g + 26), Math.min(255, b + 26), 1)
-    : adjustHexBrightness(r, g, b, 0.88);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   return {
     ...base,
     accent: hex,
@@ -808,26 +399,33 @@ export function applySystemAccent(
     accentBorder: `rgba(${r}, ${g}, ${b}, ${isDark ? 0.44 : 0.34})`,
     snapDot: hex,
     ctaBg: hex,
-    ctaBgHover,
-    ctaInk,
+    ctaBgHover: isDark
+      ? adjustHexBrightness(Math.min(255, r + 26), Math.min(255, g + 26), Math.min(255, b + 26), 1)
+      : adjustHexBrightness(r, g, b, 0.88),
+    ctaInk: lum > 0.68 ? "#1d1d1f" : "#ffffff",
     selBorder: hex,
     handleBorder: hex,
     pinRing: `rgba(${r}, ${g}, ${b}, ${isDark ? 0.78 : 0.72})`,
   };
 }
 
-export function getThemePalette(theme: ResolvedTheme): ThemePalette {
-  return THEME_REGISTRY[theme] ?? THEME_REGISTRY.dracula;
-}
-
-export function resolveAppearance(
-  mode: AppearanceMode,
+export function resolveThemePalette(
+  colorMode: ColorMode,
+  themeStyle: ThemeStyle,
   systemScheme: "light" | "dark",
-): ResolvedTheme {
-  if (mode === "system") {
-    return systemScheme === "dark" ? "dark" : "light";
+  systemAccent?: SystemAccentColors | null,
+  osOverride?: string,
+): ThemePalette {
+  const effective = colorMode === "system" ? systemScheme : colorMode;
+  if (themeStyle === "classic") {
+    const osFamily = resolveOsFamily(osOverride);
+    const nativePair = CLASSIC_OS_PALETTES[osFamily];
+    const base = effective === "dark" ? nativePair.dark : nativePair.light;
+    return applySystemAccent(base, systemAccent);
   }
-  return mode in THEME_REGISTRY ? mode : "dracula";
+  return effective === "light"
+    ? (DEVELOPER_LIGHT_PALETTES[themeStyle] ?? DEVELOPER_LIGHT_PALETTES.dracula)
+    : (THEME_PALETTES[themeStyle] ?? THEME_PALETTES.dracula);
 }
 
 export function isApplePlatform(osOverride?: string): boolean {
@@ -835,34 +433,28 @@ export function isApplePlatform(osOverride?: string): boolean {
   return os === "macos" || os === "ios";
 }
 
+const COMMON_KEYS: Record<string, [string, string]> = {
+  space: ["Space", "Space"], up: ["↑", "↑"], down: ["↓", "↓"], left: ["←", "←"], right: ["→", "→"],
+  enter: ["↵", "Enter"], tab: ["⇥", "Tab"], backspace: ["⌫", "Backspace"], delete: ["⌦", "Del"],
+};
+
 export function formatHotkeyLabel(shortcut: string, osOverride?: string): string {
   const os = (osOverride ?? platform.os ?? "macos").toLowerCase();
   const isMac = isApplePlatform(os);
-  const parts = shortcut
-    .split("+")
-    .map((part) => {
-      const p = part.trim().toLowerCase();
-      if (isMac) {
-        if (p === "mod" || p === "cmd" || p === "command") return "⌘";
-        if (p === "shift") return "⇧";
-        if (p === "alt" || p === "opt" || p === "option") return "⌥";
-        if (p === "ctrl" || p === "control") return "⌃";
-      } else {
-        if (p === "mod" || p === "ctrl" || p === "control") return "Ctrl";
-        if (p === "cmd" || p === "command") return os === "windows" ? "Win" : "Super";
-        if (p === "shift") return "Shift";
-        if (p === "alt" || p === "opt" || p === "option") return "Alt";
-      }
-      if (p === "space") return "Space";
-      if (p === "up") return "↑";
-      if (p === "down") return "↓";
-      if (p === "left") return "←";
-      if (p === "right") return "→";
-      if (p === "enter") return isMac ? "↵" : "Enter";
-      if (p === "tab") return isMac ? "⇥" : "Tab";
-      if (p === "backspace") return isMac ? "⌫" : "Backspace";
-      if (p === "delete") return isMac ? "⌦" : "Del";
-      return p.toUpperCase();
-    });
+  const parts = shortcut.split("+").map((part) => {
+    const p = part.trim().toLowerCase();
+    if (isMac) {
+      if (p === "mod" || p === "cmd" || p === "command") return "⌘";
+      if (p === "shift") return "⇧";
+      if (p === "alt" || p === "opt" || p === "option") return "⌥";
+      if (p === "ctrl" || p === "control") return "⌃";
+    } else {
+      if (p === "mod" || p === "ctrl" || p === "control") return "Ctrl";
+      if (p === "cmd" || p === "command") return os === "windows" ? "Win" : "Super";
+      if (p === "shift") return "Shift";
+      if (p === "alt" || p === "opt" || p === "option") return "Alt";
+    }
+    return COMMON_KEYS[p] ? COMMON_KEYS[p][isMac ? 0 : 1] : p.toUpperCase();
+  });
   return isMac ? parts.join(" ") : parts.join("+");
 }

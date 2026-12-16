@@ -1,364 +1,195 @@
 import { Clipboard, Image, keymap, signal, Text, View, type PinchEvent, type WheelEvent } from "nsh";
 import { Slider } from "nsh/base";
-import { AppIcon } from "./icons";
+import { getStrings, type Strings } from "./i18n";
+import { AppIcon, type IconName } from "./icons";
 import { FONT_MONO, type ThemePalette } from "./theme";
 
 export interface PinWindowProps {
-  /** Composited PNG data URL of the pinned region. */
-  dataUrl: string;
-  /** Logical size of the pinned region (points). */
+  dataUrl?: string;
+  imageSrc?: string;
+  onCopyImage?: () => Promise<void> | void;
   width: number;
   height: number;
-  /** Optional rounded corner radius to match rounded-export captures. */
   cornerRadius?: number;
   palette: () => ThemePalette;
-  /** Requests a window resize to the given content size (zoom). */
+  strings?: () => Strings;
   onResize: (width: number, height: number) => void;
   onClose: () => void;
 }
 
 export const PIN_BAR_HEIGHT = 0;
 export const PIN_MIN_WIDTH = 48;
-const MIN_SCALE = 0.25;
-const MAX_SCALE = 3;
 
-/**
- * Scheme 1A frameless always-on-top pinned screenshot:
- * - Window size and clip radius match the exact image bounds & rounded corner radius
- *   (scaled live during zoom) — zero crescent gaps or transparent bottom wedges.
- * - Controls live inside a floating translucent pill HUD that fades in smoothly on hover.
- * - Drag anywhere to move, double-click to close, two-finger trackpad pinch / wheel / ⌘± to zoom.
- */
 export function PinWindow(props: PinWindowProps) {
-  const scale = signal<number>(1);
-  const opacity = signal<number>(1);
-  const copied = signal<boolean>(false);
-  const mounted = signal<boolean>(false);
-  const hovered = signal<boolean>(false);
-  const showZoomBadge = signal<boolean>(false);
-  let zoomBadgeTimer: ReturnType<typeof setTimeout> | null = null;
-  let hoverHideTimer: ReturnType<typeof setTimeout> | null = null;
+  const scale = signal(1);
+  const opacity = signal(1);
+  const copied = signal(false);
+  const mounted = signal(false);
+  const hovered = signal(false);
+  const showZoomBadge = signal(false);
+  let zoomTimer: ReturnType<typeof setTimeout> | null = null;
+  let hoverTimer: ReturnType<typeof setTimeout> | null = null;
+  let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+  let pendingResize: [number, number] | null = null;
+  let lastResizeAt = 0;
 
   setTimeout(() => mounted.set(true), 16);
 
   const imageWidth = () => Math.max(PIN_MIN_WIDTH, Math.round(props.width * scale()));
   const imageHeight = () => Math.max(48, Math.round(props.height * scale()));
-  const effectiveRadius = () => {
-    const raw = (props.cornerRadius ?? 0) * scale();
-    const maxR = Math.floor(Math.min(imageWidth(), imageHeight()) / 2);
-    return Math.max(0, Math.min(Math.round(raw), maxR));
-  };
+  const effectiveRadius = () =>
+    Math.max(0, Math.min(Math.round((props.cornerRadius ?? 0) * scale()), Math.floor(Math.min(imageWidth(), imageHeight()) / 2)));
 
   const setHoveredSafe = (next: boolean) => {
-    if (hoverHideTimer) {
-      clearTimeout(hoverHideTimer);
-      hoverHideTimer = null;
-    }
-    if (next) {
-      hovered.set(true);
-    } else {
-      hoverHideTimer = setTimeout(() => {
-        hovered.set(false);
-        hoverHideTimer = null;
-      }, 140);
-    }
-  };
-
-  const flashZoomBadge = () => {
-    showZoomBadge.set(true);
-    if (zoomBadgeTimer) clearTimeout(zoomBadgeTimer);
-    zoomBadgeTimer = setTimeout(() => {
-      showZoomBadge.set(false);
-      zoomBadgeTimer = null;
-    }, 1100);
+    if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
+    if (next) hovered.set(true);
+    else hoverTimer = setTimeout(() => { hovered.set(false); hoverTimer = null; }, 140);
   };
 
   const applyScale = (next: number) => {
-    const clamped = Math.max(MIN_SCALE, Math.min(MAX_SCALE, next));
+    const clamped = Math.max(0.25, Math.min(3, next));
     if (Math.abs(clamped - scale()) < 0.002) return;
     scale.set(clamped);
-    flashZoomBadge();
-    const nextW = Math.max(PIN_MIN_WIDTH, Math.round(props.width * clamped));
-    const nextH = Math.max(48, Math.round(props.height * clamped));
-    props.onResize(nextW, nextH);
-  };
-
-  const handleWheel = (e: WheelEvent) => {
-    const factor = e.deltaMode === "lines" ? 0.08 : 0.01;
-    applyScale(scale() * (1 - e.delta.y * factor));
-  };
-
-  const handlePinch = (e: PinchEvent) => {
-    if (typeof e.delta === "number" && Number.isFinite(e.delta) && e.delta !== 0) {
-      applyScale(scale() * (1 + e.delta));
+    showZoomBadge.set(true);
+    if (zoomTimer) clearTimeout(zoomTimer);
+    zoomTimer = setTimeout(() => { showZoomBadge.set(false); zoomTimer = null; }, 1100);
+    const w = Math.max(PIN_MIN_WIDTH, Math.round(props.width * clamped));
+    const h = Math.max(48, Math.round(props.height * clamped));
+    const now = Date.now();
+    // Coalesce high-frequency trackpad wheel/pinch ticks (~30fps) to prevent IOSurface churn
+    if (now - lastResizeAt >= 32) {
+      lastResizeAt = now;
+      pendingResize = null;
+      if (resizeTimer) { clearTimeout(resizeTimer); resizeTimer = null; }
+      props.onResize(w, h);
+    } else {
+      pendingResize = [w, h];
+      if (!resizeTimer) {
+        resizeTimer = setTimeout(() => {
+          resizeTimer = null;
+          if (pendingResize) {
+            const [pw, ph] = pendingResize;
+            pendingResize = null;
+            lastResizeAt = Date.now();
+            props.onResize(pw, ph);
+          }
+        }, 32);
+      }
     }
   };
 
-  keymap.bind(
-    {
-      "mod+=": () => applyScale(scale() * 1.15),
-      "mod+plus": () => applyScale(scale() * 1.15),
-      "mod+-": () => applyScale(scale() / 1.15),
-      "mod+0": () => applyScale(1),
-    },
-    { when: "always" },
-  );
+  keymap.bind({
+    "mod+=": () => applyScale(scale() * 1.15),
+    "mod+plus": () => applyScale(scale() * 1.15),
+    "mod+-": () => applyScale(scale() / 1.15),
+    "mod+0": () => applyScale(1),
+  }, { when: "always" });
 
   const handleCopyPin = async () => {
     try {
-      await Clipboard.writeImage(props.dataUrl);
+      if (props.onCopyImage) await props.onCopyImage();
+      else if (props.dataUrl) await Clipboard.writeImage(props.dataUrl);
+      else return;
       copied.set(true);
       setTimeout(() => copied.set(false), 1200);
-    } catch {
-      // Ignore clipboard error
-    }
+    } catch { /* ignore */ }
   };
 
   const pal = () => props.palette();
-  const showFullHud = () => imageWidth() >= 224;
-  const showCompactSlider = () => !showFullHud() && imageWidth() >= 142;
+  const t = () => (props.strings ? props.strings() : getStrings("zh"));
+  const showFullHud = () => imageWidth() >= 248;
+  const showCompactSlider = () => !showFullHud() && imageWidth() >= 156;
+
+  const hudBtn = (testID: string, label: string, icon: IconName, color: string, onPress: () => void) => (
+    <View
+      role="button" testID={testID} accessibilityLabel={label} onPress={onPress}
+      hoverStyle={{ backgroundColor: pal().surfaceHover }} activeStyle={{ scale: 0.9 }}
+      style={{ width: 22, height: 22, borderRadius: 99, justifyContent: "center", alignItems: "center", cursor: "pointer" }}
+    >
+      <AppIcon name={icon} size={12} color={color} />
+    </View>
+  );
 
   return (
     <View
       testID="pin-root"
-      onPinch={handlePinch}
-      onWheel={handleWheel}
+      onPinch={(e: PinchEvent) => { if (typeof e.delta === "number" && Number.isFinite(e.delta) && e.delta !== 0) applyScale(scale() * (1 + e.delta)); }}
+      onWheel={(e: WheelEvent) => applyScale(scale() * (1 - e.delta.y * (e.deltaMode === "lines" ? 0.08 : 0.01)))}
       onMouseEnter={() => setHoveredSafe(true)}
       onMouseLeave={() => setHoveredSafe(false)}
       style={{
-        position: "relative",
-        width: imageWidth(),
-        height: imageHeight(),
-        backgroundColor: "transparent",
-        borderRadius: effectiveRadius(),
-        overflow: "hidden",
-        opacity: mounted() ? 1 : 0,
-        scale: mounted() ? 1 : 0.94,
-        transitionProperty: "opacity, transform",
-        transitionDuration: "220ms",
-        transitionTimingFunction: "spring(420, 30)",
+        position: "relative", width: imageWidth(), height: imageHeight(), backgroundColor: "transparent",
+        borderRadius: effectiveRadius(), overflow: "hidden", opacity: mounted() ? 1 : 0, scale: mounted() ? 1 : 0.94,
+        transitionProperty: "opacity, transform", transitionDuration: "220ms", transitionTimingFunction: "spring(420, 30)",
       }}
     >
-      {/* Pure image area: drag moves the window, double-click closes, pinch/wheel zooms */}
       <View
         testID="pin-image-area"
         desktop={{ windowDrag: true }}
-        onPress={(e) => {
-          if (e.clickCount >= 2) props.onClose();
-        }}
-        style={{
-          width: imageWidth(),
-          height: imageHeight(),
-          backgroundColor: "transparent",
-          opacity: opacity(),
-          cursor: "grab",
-        }}
+        onPress={(e) => { if (e.clickCount >= 2) props.onClose(); }}
+        style={{ width: imageWidth(), height: imageHeight(), backgroundColor: "transparent", opacity: opacity(), cursor: "grab" }}
       >
-        <Image
-          src={props.dataUrl}
-          fadeDuration={0}
-          style={{
-            width: imageWidth(),
-            height: imageHeight(),
-            objectFit: "fill",
-            pointerEvents: "none",
-          }}
-        />
+        <Image src={props.imageSrc ?? props.dataUrl ?? ""} fadeDuration={0} style={{ width: imageWidth(), height: imageHeight(), objectFit: "fill", pointerEvents: "none" }} />
       </View>
 
-      {/* Edge-accurate perimeter ring matching exact rounded corner radius (never clips or gaps) */}
-      <View
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          borderRadius: effectiveRadius(),
-          borderWidth: hovered() ? 1.5 : 1,
-          borderColor: hovered() ? pal().pinRing : "rgba(128, 134, 150, 0.24)",
-          pointerEvents: "none",
-          transitionProperty: "border-color",
-          transitionDuration: "140ms",
-        }}
-      />
+      <View style={{
+        position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: effectiveRadius(),
+        borderWidth: hovered() ? 1.5 : 1, borderColor: hovered() ? pal().pinRing : "rgba(128, 134, 150, 0.24)",
+        pointerEvents: "none", transitionProperty: "border-color", transitionDuration: "140ms",
+      }} />
 
-      {/* Transient zoom pill (fades in briefly during pinch / wheel zoom) */}
-      <View
-        style={{
-          position: "absolute",
-          top: 8,
-          right: 8,
-          paddingHorizontal: 7,
-          paddingVertical: 2.5,
-          borderRadius: 99,
-          backgroundColor: "rgba(22, 24, 31, 0.84)",
-          opacity: showZoomBadge() ? 1 : 0,
-          pointerEvents: "none",
-          transitionProperty: "opacity",
-          transitionDuration: "180ms",
-        }}
-      >
-        <Text
-          testID="pin-scale-label"
-          style={{
-            fontFamily: FONT_MONO,
-            fontSize: 10.5,
-            fontWeight: "600",
-            color: "#f5f5f7",
-            fontVariant: ["tabular-nums"],
-          }}
-        >
+      <View style={{
+        position: "absolute", top: 8, right: 8, paddingHorizontal: 7.5, paddingVertical: 3, borderRadius: 99,
+        backgroundColor: "rgba(22, 24, 31, 0.86)", borderWidth: 1, borderColor: "rgba(255, 255, 255, 0.14)",
+        boxShadow: pal().shadowCard, opacity: showZoomBadge() ? 1 : 0, pointerEvents: "none",
+        transitionProperty: "opacity", transitionDuration: "180ms",
+      }}>
+        <Text testID="pin-scale-label" style={{ fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: "600", color: "#f5f5f7", fontVariant: ["tabular-nums"] }}>
           {Math.round(scale() * 100)}%
         </Text>
       </View>
 
-      {/* Floating hover capsule HUD centered along bottom inside the pinned image */}
-      <View
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: 8,
-          alignItems: "center",
-          justifyContent: "center",
-          pointerEvents: "box-none",
-        }}
-      >
+      <View style={{ position: "absolute", left: 0, right: 0, bottom: 8, alignItems: "center", justifyContent: "center", pointerEvents: "box-none" }}>
         <View
           testID="pin-hover-hud"
           onMouseEnter={() => setHoveredSafe(true)}
           style={{
-            height: 28,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 6,
-            paddingHorizontal: 9,
-            borderRadius: 99,
-            backgroundColor: pal().surfaceDock,
-            borderWidth: 1,
-            borderColor: pal().borderStrong,
-            boxShadow: "0 6px 18px rgba(0, 0, 0, 0.36)",
-            opacity: hovered() ? 1 : 0,
-            pointerEvents: hovered() ? "auto" : "none",
-            transitionProperty: "opacity",
-            transitionDuration: "150ms",
+            height: 30, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, borderRadius: 99,
+            backgroundColor: pal().surfaceDock, borderWidth: 1, borderColor: pal().borderStrong,
+            boxShadow: pal().shadowDock, opacity: hovered() ? 1 : 0, pointerEvents: hovered() ? "auto" : "none",
+            transitionProperty: "opacity", transitionDuration: "150ms",
           }}
         >
           <If when={showFullHud() || showCompactSlider()}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               <If when={showFullHud()}>
                 <View style={{ justifyContent: "center", alignItems: "center" }}>
                   <AppIcon name="opacity" size={12} color={pal().inkSecondary} />
                 </View>
               </If>
-
-              <Slider
-                testID="pin-opacity"
-                accessibilityLabel="Opacity"
-                value={opacity()}
-                min={0.2}
-                max={1}
-                step={0.05}
-                onChange={(e) => {
-                  const v = e.value;
-                  if (typeof v === "number" && Number.isFinite(v)) opacity.set(v);
-                }}
-                trackStyle={{
-                  width: showFullHud() ? 72 : 52,
-                  height: 20,
-                  justifyContent: "center",
-                  cursor: "pointer",
-                }}
-                indicatorStyle={{
-                  width: showFullHud() ? 72 : 52,
-                  height: 4,
-                  borderRadius: 99,
-                  backgroundColor: pal().toggleOff,
-                }}
-                rangeStyle={{
-                  height: 4,
-                  borderRadius: 99,
-                  backgroundColor: pal().accent,
-                }}
-                thumbStyle={{
-                  width: 11,
-                  height: 11,
-                  borderRadius: 99,
-                  backgroundColor: pal().handleBg,
-                  borderWidth: 2,
-                  borderColor: pal().accent,
-                }}
-              />
-
-              <If when={showFullHud()}>
-                <Text
-                  testID="pin-opacity-label"
-                  style={{
-                    width: 32,
-                    fontFamily: FONT_MONO,
-                    fontSize: 10.5,
-                    fontWeight: "600",
-                    color: pal().inkSecondary,
-                    fontVariant: ["tabular-nums"],
+              <View style={{ paddingHorizontal: 6, justifyContent: "center" }}>
+                <Slider
+                  testID="pin-opacity" accessibilityLabel={t().pinOpacity} value={opacity()} min={0.2} max={1} step={0.05}
+                  onChange={(e) => { if (typeof e.value === "number" && Number.isFinite(e.value)) opacity.set(e.value); }}
+                  trackStyle={{ width: showFullHud() ? 68 : 48, height: 20, justifyContent: "center", cursor: "pointer" }}
+                  indicatorStyle={{ width: showFullHud() ? 68 : 48, height: 4, borderRadius: 99, backgroundColor: pal().toggleOff }}
+                  rangeStyle={{ height: 4, borderRadius: 99, backgroundColor: pal().accent }}
+                  thumbStyle={{
+                    width: 11, height: 11, borderRadius: 99, backgroundColor: pal().handleBg,
+                    borderWidth: 2, borderColor: pal().accent, boxShadow: "0 1px 3px rgba(0, 0, 0, 0.28)",
                   }}
-                >
+                />
+              </View>
+              <If when={showFullHud()}>
+                <Text testID="pin-opacity-label" style={{ width: 34, textAlign: "right", fontFamily: FONT_MONO, fontSize: 10, fontWeight: "600", color: pal().inkSecondary, fontVariant: ["tabular-nums"] }}>
                   {Math.round(opacity() * 100)}%
                 </Text>
               </If>
-
-              <View
-                style={{
-                  width: 1,
-                  height: 12,
-                  backgroundColor: pal().borderHairline,
-                  marginHorizontal: 1,
-                }}
-              />
+              <View style={{ width: 1, height: 12, backgroundColor: pal().borderHairline, marginHorizontal: 2 }} />
             </View>
           </If>
-
-          <View
-            role="button"
-            testID="pin-copy"
-            accessibilityLabel="Copy pinned image"
-            onPress={() => void handleCopyPin()}
-            hoverStyle={{ backgroundColor: pal().surfaceHover }}
-            activeStyle={{ scale: 0.9 }}
-            style={{
-              width: 22,
-              height: 22,
-              borderRadius: 99,
-              justifyContent: "center",
-              alignItems: "center",
-              cursor: "pointer",
-            }}
-          >
-            <AppIcon
-              name={copied() ? "check" : "copy"}
-              size={12}
-              color={copied() ? pal().success : pal().inkPrimary}
-            />
-          </View>
-
-          <View
-            role="button"
-            testID="pin-close"
-            accessibilityLabel="Close pin"
-            onPress={() => props.onClose()}
-            hoverStyle={{ backgroundColor: pal().surfaceHover }}
-            activeStyle={{ scale: 0.9 }}
-            style={{
-              width: 22,
-              height: 22,
-              borderRadius: 99,
-              justifyContent: "center",
-              alignItems: "center",
-              cursor: "pointer",
-            }}
-          >
-            <AppIcon name="close" size={12} color={pal().inkPrimary} />
-          </View>
+          {hudBtn("pin-copy", t().pinCopy, copied() ? "check" : "copy", copied() ? pal().success : pal().inkPrimary, () => void handleCopyPin())}
+          {hudBtn("pin-close", t().pinClose, "close", pal().inkPrimary, () => props.onClose())}
         </View>
       </View>
     </View>

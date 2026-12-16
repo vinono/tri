@@ -5,6 +5,7 @@ test("renders TRI tabbed preferences, switches zh/en language, orthogonal colorM
   expect(app.shows("id:prefs-tab-general")).toBe(true);
   expect(app.shows("id:prefs-tab-appearance")).toBe(true);
   expect(app.shows("id:prefs-tab-toolbar")).toBe(true);
+  expect(app.shows("id:prefs-perm-warning")).toBe(false);
 
   // Switch explicitly to Chinese and verify 3 clean tabs (History moved out to ⌘⇧H floating drawer)
   await app.press("id:lang-opt-zh");
@@ -39,7 +40,7 @@ test("renders TRI tabbed preferences, switches zh/en language, orthogonal colorM
   expect(app.texts()).toContain("Nord · 深色");
 
   await app.press("id:themestyle-one-dark");
-  expect(app.texts()).toContain("One Dark · 深色");
+  expect(app.texts()).toContain("Atom One · 深色");
 
   await app.press("id:themestyle-classic");
   await app.press("id:colormode-system");
