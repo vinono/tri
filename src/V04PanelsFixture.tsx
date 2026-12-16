@@ -134,6 +134,7 @@ function V04PanelsFixture() {
           pinClickThrough.set(next);
           log.set(`pin:passthrough:${next ? "on" : "off"}`);
         }}
+        onOcrPin={() => log.set("pin:ocr")}
         palette={pal}
         onResize={(w, h) => log.set(`pin:resize:${w}x${h}`)}
         onClose={() => log.set("pin:close")}

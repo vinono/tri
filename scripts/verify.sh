@@ -28,11 +28,10 @@ data = json.loads(sys.argv[1])
 if not data.get("ok") or data.get("errors", 1) != 0:
     print("FAIL: nsh check reported errors")
     sys.exit(1)
-fs_warns = [d for d in data.get("diagnostics", []) if d.get("code") == "nsh-fs-root"]
-if fs_warns:
-    print("FAIL: nsh-fs-root cross-platform warnings present:", fs_warns)
+if data.get("warnings", 0) != 0:
+    print("FAIL: nsh check reported warnings:", data.get("diagnostics"))
     sys.exit(1)
-print("OK: nsh check passed (0 errors, 0 nsh-fs-root warnings)")
+print("OK: nsh check passed (0 errors, 0 warnings)")
 PY
 
 echo "==> [4/4] Full NSH headless UI + Rust test suite"

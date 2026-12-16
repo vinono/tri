@@ -6,10 +6,16 @@ use image::codecs::png::{CompressionType, FilterType, PngEncoder};
 use image::{imageops, ImageEncoder};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 static HISTORY_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+static HISTORY_SEQ: AtomicU64 = AtomicU64::new(1);
 fn history_lock() -> &'static Mutex<()> { HISTORY_LOCK.get_or_init(|| Mutex::new(())) }
+fn next_history_id(ts: u64) -> String {
+    let seq = HISTORY_SEQ.fetch_add(1, Ordering::Relaxed);
+    format!("h-{ts}-{seq}")
+}
 
 const MAX_HISTORY_ITEMS: usize = 100;
 const THUMB_MAX_DIM: u32 = 420;
@@ -128,7 +134,7 @@ pub fn record_data_url_in(dir: &Path, kind: &str, data_url: &str, width: u32, he
     let bytes = decode_data_url_bytes(data_url)?;
     std::fs::create_dir_all(dir).map_err(|e| format!("创建历史目录失败: {e}"))?;
     let ts = unix_millis() as u64;
-    let id = format!("h-{ts}");
+    let id = next_history_id(ts);
     let target = dir.join(format!("{id}.png"));
     std::fs::write(&target, bytes).map_err(|e| format!("写入历史缓存图像失败: {e}"))?;
     push_item_in(dir, id, ts, kind, &target, width, height, label, true)
@@ -138,7 +144,7 @@ pub fn record_file_in(dir: &Path, kind: &str, file_path: &str, width: u32, heigh
     let p = Path::new(file_path);
     if !p.exists() { return Err("待记录文件不存在".to_owned()); }
     let ts = unix_millis() as u64;
-    let id = format!("h-{ts}");
+    let id = next_history_id(ts);
     // If the file is an ephemeral temp file (e.g. copy/pin scroll capture), copy it into
     // history storage so History stays valid after the temp file is cleaned up.
     let is_temp = p.starts_with(std::env::temp_dir()) || p.starts_with(crate::app_temp_dir());
@@ -241,7 +247,7 @@ pub fn record_png_bytes_async(kind: String, png_bytes: Vec<u8>, width: u32, heig
             let _g = history_lock().lock();
             if std::fs::create_dir_all(&dir).is_err() { return; }
             let ts = unix_millis() as u64;
-            let id = format!("h-{ts}");
+            let id = next_history_id(ts);
             let target = dir.join(format!("{id}.png"));
             if std::fs::write(&target, &png_bytes).is_ok() {
                 push_item_in(&dir, id, ts, &kind, &target, width, height, &label, true).ok()
@@ -365,6 +371,19 @@ mod tests {
         assert_eq!(m3[0].id, a.id);
 
         assert!(search_history_in(&tmp, "nonexistent-token-xyz").is_empty());
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn sub_millisecond_history_writes_never_collide() {
+        let tmp = std::env::temp_dir().join(format!("tri-hist-unique-{}", unix_millis()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let tiny_png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
+        let first = record_data_url_in(&tmp, "screenshot", tiny_png, 100, 100, "A").unwrap();
+        let second = record_data_url_in(&tmp, "screenshot", tiny_png, 100, 100, "B").unwrap();
+        assert_ne!(first.id, second.id);
+        assert_ne!(first.file_path, second.file_path);
+        assert_eq!(load_items_in(&tmp).len(), 2);
         let _ = std::fs::remove_dir_all(&tmp);
     }
 }

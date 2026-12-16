@@ -1,4 +1,4 @@
-import { Clipboard, Image, keymap, signal, Text, View, type PinchEvent, type WheelEvent } from "nsh";
+import { Clipboard, Image, keymap, signal, Text, View, type AuxClickEvent, type PinchEvent, type WheelEvent } from "nsh";
 import { Slider } from "nsh/base";
 import { getStrings, type Strings } from "./i18n";
 import { AppIcon, type IconName } from "./icons";
@@ -13,6 +13,7 @@ export interface PinWindowProps {
   cornerRadius?: number;
   clickThrough?: () => boolean;
   onToggleClickThrough?: () => void;
+  onOcrPin?: () => void;
   palette: () => ThemePalette;
   strings?: () => Strings;
   onResize: (width: number, height: number) => void;
@@ -132,6 +133,7 @@ export function PinWindow(props: PinWindowProps) {
         testID="pin-image-area"
         desktop={{ windowDrag: !isPassThrough() }}
         onPress={(e) => { if (!isPassThrough() && e.clickCount >= 2) props.onClose(); }}
+        onAuxClick={(e: AuxClickEvent) => { if (!isPassThrough() && e.button === "middle") props.onClose(); }}
         style={{ width: imageWidth(), height: imageHeight(), backgroundColor: "transparent", opacity: effectiveOpacity(), cursor: isPassThrough() ? "default" : "grab" }}
       >
         <Image src={props.imageSrc ?? props.dataUrl ?? ""} fadeDuration={0} style={{ width: imageWidth(), height: imageHeight(), objectFit: "fill", imageRendering: scale() > 1.5 ? "pixelated" : "auto", pointerEvents: "none" }} />
@@ -209,6 +211,9 @@ export function PinWindow(props: PinWindowProps) {
               </If>
               <View style={{ width: 1, height: 12, backgroundColor: pal().borderHairline, marginHorizontal: 2 }} />
             </View>
+          </If>
+          <If when={Boolean(props.onOcrPin)}>
+            {hudBtn("pin-ocr", t().toolbarTips.ocr, "ocr", pal().inkPrimary, () => props.onOcrPin?.())}
           </If>
           <If when={Boolean(props.onToggleClickThrough)}>
             {hudBtn("pin-clickthrough", t().pinClickThrough, "ghost", isPassThrough() ? pal().accent : pal().inkSecondary, () => props.onToggleClickThrough?.())}

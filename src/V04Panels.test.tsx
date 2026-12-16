@@ -177,8 +177,14 @@ test("HistoryWindow filters items live by offline OCR text, copies OCR text, and
   await app.press("id:history-search-clear");
   expect(app.shows("id:history-item-h-2")).toBe(true);
 
-  // PinWindow hover HUD toggles click-through mode and shows PASS/穿透 badge
+  // PinWindow hover HUD triggers offline OCR, toggles click-through, and middle-click closes
   await app.hover("id:pin-root");
+  await app.press("id:pin-ocr");
+  expect(app.texts()).toContain("pin:ocr");
+
+  await app.press("id:pin-image-area", { button: "middle" });
+  expect(app.texts()).toContain("pin:close");
+
   await app.press("id:pin-clickthrough");
   expect(app.texts()).toContain("pin:passthrough:on");
   expect(app.shows("id:pin-passthrough-badge")).toBe(true);

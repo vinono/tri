@@ -278,6 +278,7 @@ pub(crate) fn decode_data_url_bytes(data_url: &str) -> Result<Vec<u8>, String> {
     base64::engine::general_purpose::STANDARD.decode(encoded).map_err(|e| format!("解码 PNG 数据失败: {e}"))
 }
 
+/// Native cross-platform screen capture, scrolling stitch, pure-Rust GIF, offline OCR/QR, and local history engine.
 #[module]
 pub struct ScreenCapture;
 
@@ -302,17 +303,20 @@ impl ScreenCapture {
         expanded.to_string_lossy().to_string()
     }
 
+    /// Returns whether macOS Screen Recording permission is currently granted (always true on Win/Linux).
     pub fn has_screen_permission() -> bool {
         #[cfg(target_os = "macos")] { unsafe { CGPreflightScreenCaptureAccess() } }
         #[cfg(not(target_os = "macos"))] { true }
     }
 
+    /// Opens macOS Screen Recording privacy settings pane.
     pub fn open_screen_permission_settings() -> bool {
         #[cfg(target_os = "macos")]
         { Command::new("open").arg("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture").status().map(|s| s.success()).unwrap_or(false) }
         #[cfg(not(target_os = "macos"))] { false }
     }
 
+    /// Returns and creates the default screenshot output directory.
     pub fn default_save_dir() -> String {
         configure_low_memory_budget();
         let dir = std::env::var("HOME")
@@ -323,8 +327,10 @@ impl ScreenCapture {
         dir.to_string_lossy().to_string()
     }
 
+    /// Applies low-memory image decode/cache limits to the NSH runtime.
     pub fn configure_memory_budget() { configure_low_memory_budget(); }
 
+    /// Releases cached decoded images and asks the OS allocator to reclaim pages.
     pub fn trim_memory(clear_capture_cache: bool) -> String {
         configure_low_memory_budget();
         if clear_capture_cache {
@@ -342,6 +348,7 @@ impl ScreenCapture {
         format!(r#"{{"ok":true,"imageCacheUsed":{},"imageCacheLimit":{}}}"#, nsh_core::image::budget().used(), nsh_core::image::budget().limit())
     }
 
+    /// Saves a PNG data URL to an ephemeral cache file for a floating Pin window.
     pub fn save_temp_pin(data_url: String) -> String {
         let res = (|| -> Result<(String, String), String> {
             let bytes = decode_data_url_bytes(&data_url)?;
@@ -355,6 +362,7 @@ impl ScreenCapture {
         }
     }
 
+    /// Reads a local PNG file and returns it as a base64 data URL.
     pub fn read_file_data_url(file_path: String) -> String {
         match std::fs::read(&file_path) {
             Ok(bytes) => serde_json::json!({ "ok": true, "dataUrl": format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(&bytes)) }).to_string(),
@@ -362,6 +370,7 @@ impl ScreenCapture {
         }
     }
 
+    /// Removes an ephemeral Pin image file created by `save_temp_pin`.
     pub fn cleanup_temp_pin(file_path: String) {
         let path = Path::new(&file_path);
         if path.file_name().and_then(|n| n.to_str()).is_some_and(|n| (n.starts_with("tri-pin-") || n.starts_with("vonono-pin-")) && n.ends_with(".png")) {
@@ -369,6 +378,7 @@ impl ScreenCapture {
         }
     }
 
+    /// Fallback native folder opener for directories outside NSH fs capability roots.
     pub fn open_directory(path: String) -> bool {
         let expanded = expand_tilde(&path);
         let _ = std::fs::create_dir_all(&expanded);
@@ -378,6 +388,7 @@ impl ScreenCapture {
         Command::new(cmd).arg(&expanded).status().map(|s| s.success()).unwrap_or(false)
     }
 
+    /// Opens the OS native directory picker dialog and returns the selected directory path.
     pub fn choose_directory(initial_dir: String) -> String {
         let expanded = expand_tilde(&initial_dir);
         let picked: Option<String> = {
@@ -447,6 +458,7 @@ impl ScreenCapture {
         }
     }
 
+    /// Fallback native file-manager reveal for paths outside NSH fs capability roots.
     pub fn reveal_in_finder(path: String) -> bool {
         #[cfg(target_os = "macos")]
         { Command::new("open").args(["-R", &path]).status().map(|s| s.success()).unwrap_or(false) }
@@ -454,8 +466,10 @@ impl ScreenCapture {
         { Path::new(&path).parent().is_some_and(|p| Self::open_directory(p.to_string_lossy().to_string())) }
     }
 
+    /// Captures the active monitor under the cursor along with display-local window bounds.
     pub fn capture_screen() -> String { to_json(&capture_screen_impl()) }
 
+    /// Crops the cached screen capture and applies mosaic/blur redactions, returning a PNG data URL.
     pub fn crop_to_data_url(image_path: String, x: f64, y: f64, width: f64, height: f64, screen_width: f64, screen_height: f64, mosaics_json: String) -> String {
         let res = match crop_region_png_ex(&image_path, x, y, width, height, screen_width, screen_height, 0.0, &mosaics_json) {
             Ok((png, pw, ph)) => CropResult { ok: true, data_url: Some(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(&png))), pixel_width: Some(pw), pixel_height: Some(ph), ..Default::default() },
@@ -464,6 +478,7 @@ impl ScreenCapture {
         to_json(&res)
     }
 
+    /// Fast-path native crop directly to clipboard and async local history (with OCR indexing).
     pub fn crop_copy_fast(image_path: String, x: f64, y: f64, width: f64, height: f64, screen_width: f64, screen_height: f64, corner_radius: f64, mosaics_json: String, history_label: String) -> String {
         match crop_region_png_ex(&image_path, x, y, width, height, screen_width, screen_height, corner_radius, &mosaics_json) {
             Ok((png, pw, ph)) => {
@@ -490,10 +505,12 @@ impl ScreenCapture {
         }
     }
 
+    /// Crops and saves a rectangular region directly to disk as PNG.
     pub fn crop_and_save(image_path: String, x: f64, y: f64, width: f64, height: f64, screen_width: f64, screen_height: f64, save_dir: String, mosaics_json: String) -> String {
         Self::crop_save_fast(image_path, x, y, width, height, screen_width, screen_height, 0.0, save_dir, mosaics_json, String::new())
     }
 
+    /// Fast-path native crop with rounded corners and redactions directly to disk and history.
     pub fn crop_save_fast(image_path: String, x: f64, y: f64, width: f64, height: f64, screen_width: f64, screen_height: f64, corner_radius: f64, save_dir: String, mosaics_json: String, history_label: String) -> String {
         let res = (|| -> Result<CropResult, String> {
             let (png, pw, ph) = crop_region_png_ex(&image_path, x, y, width, height, screen_width, screen_height, corner_radius, &mosaics_json)?;
@@ -512,6 +529,7 @@ impl ScreenCapture {
         to_json(&res)
     }
 
+    /// Saves a composed PNG data URL to the target directory.
     pub fn save_data_url_png(data_url: String, save_dir: String) -> String {
         let res = (|| -> Result<CropResult, String> {
             let bytes = decode_data_url_bytes(&data_url)?;
@@ -525,6 +543,7 @@ impl ScreenCapture {
         to_json(&res)
     }
 
+    /// Samples block-averaged colors for live mosaic preview on the overlay canvas.
     pub fn sample_mosaic_tiles(image_path: String, screen_x: f64, screen_y: f64, width: f64, height: f64, screen_width: f64, screen_height: f64, block_pt: f64) -> String {
         let block = block_pt.clamp(8.0, 48.0);
         let res = get_cached_capture(&image_path)
@@ -534,6 +553,7 @@ impl ScreenCapture {
         to_json(&res)
     }
 
+    /// Samples a pixel neighborhood around the cursor as JSON for the magnifier loupe.
     pub fn sample_pixel_grid(image_path: String, screen_x: f64, screen_y: f64, screen_width: f64, screen_height: f64, radius: i32) -> String {
         let res = get_cached_capture(&image_path)
             .and_then(|img| sample_pixel_grid_from_image(&img, screen_x, screen_y, screen_width, screen_height, radius.clamp(2, 7)))
@@ -541,6 +561,7 @@ impl ScreenCapture {
         to_json(&res)
     }
 
+    /// Non-blocking packed string pixel sampler for zero-jank 60fps magnifier tracking.
     pub fn sample_pixel_grid_packed(image_path: String, screen_x: f64, screen_y: f64, screen_width: f64, screen_height: f64, radius: i32) -> String {
         match try_get_cached_capture_nonblocking(&image_path) {
             Some(img) => sample_pixel_grid_packed_from_image(&img, screen_x, screen_y, screen_width, screen_height, radius.clamp(2, 7)).unwrap_or_default(),
@@ -548,6 +569,7 @@ impl ScreenCapture {
         }
     }
 
+    /// Releases the active screen capture cache and removes its temporary image file.
     pub fn cleanup_capture(image_path: String) {
         let (lock, cvar) = capture_state();
         if let Ok(mut g) = lock.lock() {
@@ -568,23 +590,37 @@ impl ScreenCapture {
         release_os_allocator_memory();
     }
 
+    /// Starts a bidirectional scrolling capture session for the given screen rectangle.
     pub fn start_scroll_capture(x: f64, y: f64, width: f64, height: f64) -> String { to_json(&scroll::start_scroll_capture(x, y, width, height)) }
+    /// Captures and stitches one scroll frame synchronously.
     pub fn step_scroll_capture(session_id: String) -> String { to_json(&scroll::step_scroll_capture(&session_id)) }
+    /// Triggers one asynchronous scroll capture stitch step in the background.
     pub fn trigger_scroll_step_async(session_id: String) -> bool { scroll::trigger_scroll_step_async(&session_id) }
+    /// Polls the latest completed async scroll stitch step result.
     pub fn poll_scroll_step(session_id: String) -> String { scroll::poll_scroll_step(&session_id).map(|r| to_json(&r)).unwrap_or_default() }
+    /// Finalizes and exports the stitched scrolling capture image.
     pub fn finish_scroll_capture(session_id: String, save_dir: String) -> String {
         to_json(&scroll::finish_scroll_capture(&session_id, (!save_dir.trim().is_empty()).then_some(save_dir.as_str())))
     }
+    /// Cancels an active scrolling capture session and frees its memory.
     pub fn cancel_scroll_capture(session_id: String) { scroll::cancel_scroll_capture(&session_id); }
 
+    /// Starts pure-Rust streaming GIF recording for the specified screen region.
     pub fn start_gif_recording(x: f64, y: f64, width: f64, height: f64, fps: i32) -> String { to_json(&gif_rec::start_gif_recording(x, y, width, height, fps)) }
+    /// Stops GIF recording synchronously and writes the encoded file to `save_dir`.
     pub fn stop_gif_recording(save_dir: String) -> String { to_json(&gif_rec::stop_gif_recording(&save_dir)) }
+    /// Stops GIF recording asynchronously so the recording UI dismisses immediately.
     pub fn stop_gif_recording_async(save_dir: String) -> bool { gif_rec::stop_gif_recording_async(&save_dir) }
+    /// Polls the completion status of an async GIF stop/finalize operation.
     pub fn poll_gif_encode_result() -> String { serde_json::to_string(&gif_rec::poll_gif_encode_result()).unwrap_or_else(|_| r#"{"done":true}"#.into()) }
+    /// Cancels an active GIF recording and deletes temporary output.
     pub fn cancel_gif_recording() { gif_rec::cancel_gif_recording(); }
+    /// Copies a file path (e.g. GIF) to the OS clipboard across macOS/Windows/Linux.
     pub fn copy_file_to_clipboard(path: String) -> bool { gif_rec::copy_file_to_clipboard(Path::new(&path)) }
+    /// Copies an image file's pixel data to the OS clipboard across macOS/Windows/Linux.
     pub fn copy_image_file_to_clipboard(path: String) -> bool { gif_rec::copy_image_file_to_clipboard(Path::new(&path)) }
 
+    /// Runs offline OCR synchronously on a cropped region of the active capture.
     pub fn ocr_crop_region(image_path: String, x: f64, y: f64, width: f64, height: f64, screen_width: f64, screen_height: f64) -> String {
         let res = match crop_region_rgba(&image_path, x, y, width, height, screen_width, screen_height) {
             Ok(img) => ocr::recognize_rgba_image(&img),
@@ -593,6 +629,7 @@ impl ScreenCapture {
         to_json(&res)
     }
 
+    /// Starts asynchronous offline OCR on a cropped region of the active capture.
     pub fn start_ocr_crop_region_async(image_path: String, x: f64, y: f64, width: f64, height: f64, screen_width: f64, screen_height: f64) -> bool {
         match crop_region_rgba(&image_path, x, y, width, height, screen_width, screen_height) {
             Ok(img) => ocr::start_ocr_async(img),
@@ -600,10 +637,20 @@ impl ScreenCapture {
         }
     }
 
+    /// Starts asynchronous offline OCR directly on an image file (e.g. a pinned screenshot).
+    pub fn start_ocr_image_file_async(file_path: String) -> bool {
+        match image::open(&file_path).map(|img| img.to_rgba8()) {
+            Ok(img) => ocr::start_ocr_async(img),
+            Err(_) => false,
+        }
+    }
+
+    /// Polls the latest asynchronous offline OCR job result.
     pub fn poll_ocr_result() -> String {
         serde_json::to_string(&ocr::poll_ocr_result()).unwrap_or_else(|_| r#"{"done":true}"#.into())
     }
 
+    /// Scans a cropped capture region for one or more QR codes offline.
     pub fn scan_qr_crop_region(image_path: String, x: f64, y: f64, width: f64, height: f64, screen_width: f64, screen_height: f64) -> String {
         let res = match crop_region_rgba(&image_path, x, y, width, height, screen_width, screen_height) {
             Ok(img) => ocr::scan_qr_rgba_image(&img, width, height),
@@ -612,25 +659,33 @@ impl ScreenCapture {
         to_json(&res)
     }
 
+    /// Lists all locally stored capture history items (newest first).
     pub fn list_history() -> String { to_json(&history::list_history()) }
     /// Searches local capture history across OCR text, label, and kind.
     pub fn search_history(query: String) -> String { to_json(&history::search_history(&query)) }
     /// Updates cached offline OCR text for a local history item.
     pub fn update_history_ocr(id: String, text: String) -> bool { history::update_history_ocr(&id, &text) }
+    /// Records a PNG data URL into local history synchronously.
     pub fn record_history_data_url(kind: String, data_url: String, width: i32, height: i32, label: String) -> String {
         to_json(&history::record_history_data_url(&kind, &data_url, width.max(1) as u32, height.max(1) as u32, &label))
     }
+    /// Records a PNG data URL into local history asynchronously and triggers background OCR indexing.
     pub fn record_history_data_url_async(kind: String, data_url: String, width: i32, height: i32, label: String) {
         history::record_history_data_url_async(kind, data_url, width.max(1) as u32, height.max(1) as u32, label);
     }
+    /// Records an existing image/GIF file into local history synchronously.
     pub fn record_history_file(kind: String, file_path: String, width: i32, height: i32, label: String) -> String {
         to_json(&history::record_history_file(&kind, &file_path, width.max(1) as u32, height.max(1) as u32, &label))
     }
+    /// Records an existing image/GIF file into local history asynchronously and triggers background OCR indexing.
     pub fn record_history_file_async(kind: String, file_path: String, width: i32, height: i32, label: String) {
         history::record_history_file_async(kind, file_path, width.max(1) as u32, height.max(1) as u32, label);
     }
+    /// Reads a history item's image back as a base64 data URL.
     pub fn read_history_data_url(id: String) -> String { to_json(&history::read_history_data_url(&id)) }
+    /// Deletes a single item (and owned cache files) from local history.
     pub fn delete_history_item(id: String) -> String { to_json(&history::delete_history_item(&id)) }
+    /// Clears all local capture history and deletes owned cache files.
     pub fn clear_history() -> String { to_json(&history::clear_history()) }
 }
 

@@ -39,16 +39,16 @@ Download prebuilt installers from [GitHub Releases](https://github.com/vinono/tr
 
 ## Highlights
 
-- **Instant Window Snap & Direct Corner Radius**: Hover to snap any visible window or drag freely; pull inner corner handles (Figma-style) for real transparent rounded corners with seamless outer dimming.
+- **Multi-Monitor Capture & Direct Corner Radius**: Captures the active display under your cursor across heterogeneous DPI setups (macOS `ScreenCaptureKit` with dynamic fallback, Windows/Linux via `xcap`), snaps display-local windows, and pulls inner corner handles for real anti-aliased transparent rounded corners.
 - **Full Parameter Persistence**: Automatically remembers your last corner radius, per-tool stroke width/size, active color, shape style, step sequence format, recent emojis, and mosaic/blur mode & radius across sessions.
 - **Rich Non-Destructive Annotations**:
-  - **Shapes** (`△` / `□` / `○`), **Arrow**, **Highlighter** (hold `Shift` for straight line), **Spotlight** (multi-union highlight cutout), **Step Counter** (`1 2 3` / `a b c` / `A B C` / `Ⅰ Ⅱ Ⅲ`), **Text**, and **Emoji Stickers** (quick recents + full searchable 8-category 400+ macOS Emoji picker).
+  - **Shapes** (`△` / `□` / `○`), **Arrow**, **Highlighter** (hold `Shift` for straight line), **Spotlight** (multi-union highlight cutout), **Step Counter** (`1 2 3` / `a b c` / `A B C` / `Ⅰ Ⅱ Ⅲ`), **Text** (with full CJK IME `isComposing` protection), and **Emoji Stickers** (quick recents + full searchable 8-category 400+ Emoji picker).
   - **Dual-Mode Privacy Redaction**: Switch between crisp **Pixel Mosaic** and **3-Pass Gaussian Blur**, both supporting independent corner radius at full Retina resolution.
   - Click any existing annotation (even in Step / Emoji / Text mode) to select, drag, or press `Backspace`/`Delete` to remove.
 - **Bidirectional Scroll Capture + Real-Time Side Preview**: Scroll up or down seamlessly; background Rust thread stitching with constant-time viewport slicing keeps the live right-side preview smooth even on 15,000px+ pages.
-- **One-Click Async GIF Recording**: Dedicated global shortcut (`⌘ ⇧ R` / `Ctrl+Shift+R`) and sleek `32px` floating capsule; stopping dismisses the recording border immediately and encodes palette-optimized GIFs off the main thread straight to clipboard.
-- **Offline Vision OCR & Multi-QR Badges**: 100% local text recognition; multiple QR codes in one frame receive clickable `1 / 2 / 3` badges (press number keys to copy).
-- **Glass Floating Pin Window**: Always-on-top across all spaces with two-finger trackpad pinch / wheel zoom, true `20%–100%` see-through opacity slider, and double-click to dismiss.
+- **Zero-Dependency Pure-Rust GIF Recording**: Dedicated global shortcut (`⌘ ⇧ R` / `Ctrl+Shift+R`) and sleek `32px` floating capsule; streams frames with live deduplication through pure-Rust GIF encoding (zero external `ffmpeg`, works on macOS, Windows, and Linux X11/Wayland).
+- **Offline OCR, Full-Text History Search & Multi-QR Badges**: 100% local text recognition (macOS out-of-process Vision daemon / Windows built-in WinRT OCR); local history stores up to 100 captures with silent background OCR indexing and instant full-text search (`⌘ ⇧ H` / `Ctrl+Shift+H`); multiple QR codes receive clickable `1 / 2 / 3` badges.
+- **Floating Pin Window (Click-Through + Direct OCR)**: Always-on-top across all spaces with two-finger pinch / wheel zoom (pixelated rendering above `150%`), `20%–100%` opacity slider, one-click offline OCR directly from the pin, **mouse click-through mode** (unlockable anytime from the tray menu), and middle-click or double-click to dismiss.
 - **Studio Optics Themes & Customization**: System accent adaptation + 5 developer themes (`Dracula`, `Tokyo Night`, `Catppuccin`, `Nord`, `One Dark`), 5 user-customizable annotation swatches, customizable floating toolbar with live preview, and bilingual Chinese / English UI (`zh` / `en`) with 3-platform shortcut formatting (`macOS` / `Windows` / `Linux`).
 
 ## Keyboard Shortcuts
@@ -108,8 +108,11 @@ nsh check
 # Run Rust unit tests + headless TSX UI tests
 nsh test
 
-# Package installable macOS .app
-nsh package --target macos --arch arm64
+# Run full invariant verification gate (static checks + Rust golden tests + NSH JSON check + UI suite)
+./scripts/verify.sh
+
+# Package installable macOS .app (NSH 0.10.0 requires explicit --sign)
+nsh package --target macos --arch arm64 --sign - --icon assets/app-icon.png --out .nsh/out
 ```
 
 ## macOS Screen Recording Permission

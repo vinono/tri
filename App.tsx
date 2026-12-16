@@ -338,7 +338,7 @@ function App() {
 
   const palette = computed(() => resolveThemePalette(settings().colorMode, settings().themeStyle, colorScheme(), systemAccent()));
   const restorePrefsIfNeeded = () => { if (restorePrefsAfterCapture) { restorePrefsAfterCapture = false; prefsOpen.set(true); } };
-  const currentAppVersion = () => { try { return shellInfo()?.version || "1.1.0"; } catch { return "1.1.0"; } };
+  const currentAppVersion = () => { try { return shellInfo()?.version || "1.2.0"; } catch { return "1.2.0"; } };
 
   const handleCheckForUpdates = async () => {
     if (checkingUpdate()) return;
@@ -433,7 +433,7 @@ function App() {
         lastAction.set({ kind: "copy", message: t.msgCopied(composed.width, composed.height, style.cornerRadius) });
       }
     } catch (err) {
-      console.error("[Vonono] copy failed:", err);
+      console.error("[TRI] copy failed:", err);
       lastAction.set({ kind: "error", message: strings().errClipboardWrite(String(err)) });
     } finally { finishExportCleanup(cur.imagePath); }
   };
@@ -462,7 +462,7 @@ function App() {
         else { if (historyWinRef) setTimeout(refreshHistory, 180); lastAction.set({ kind: "save", message: t.msgSavedPng(outW, outH), path: res.savedPath }); }
       }
     } catch (err) {
-      console.error("[Vonono] save failed:", err);
+      console.error("[TRI] save failed:", err);
       lastAction.set({ kind: "error", message: strings().errSaveFailed(String(err)) });
     } finally { finishExportCleanup(cur.imagePath); }
   };
@@ -497,6 +497,7 @@ function App() {
           imageSrc={opts.imageSrc} dataUrl={opts.fallbackDataUrl} onCopyImage={copyPinnedImage}
           width={displayW} height={displayH} cornerRadius={cornerRadius}
           clickThrough={clickThrough} onToggleClickThrough={toggleClickThrough}
+          onOcrPin={opts.filePath ? () => openOcrSheetFromAsyncStart(() => ScreenCapture.startOcrImageFileAsync(opts.filePath!)) : undefined}
           palette={palette} strings={strings}
           onResize={(w, h) => pinWin?.setBounds({ size: { width: w, height: h } })}
           onClose={() => pinWin?.close()}
@@ -540,7 +541,7 @@ function App() {
       openPinFromDataUrl(composed.dataUrl, composed.width, composed.height, pinX, pinY, style.cornerRadius);
       lastAction.set({ kind: "info", message: t.msgPinned(composed.width, composed.height) });
     } catch (err) {
-      console.error("[Vonono] pin failed:", err);
+      console.error("[TRI] pin failed:", err);
       lastAction.set({ kind: "error", message: strings().errPinFailed(String(err)) });
     } finally { finishExportCleanup(cur.imagePath); }
   };
@@ -756,21 +757,14 @@ function App() {
     if (ocrSecTimer) { clearInterval(ocrSecTimer); ocrSecTimer = null; }
   };
 
-  // --- Offline OCR & QR ---
-  const handleOcr = (rect: Rect) => {
-    const cur = captureSession();
-    if (!cur) return;
-    const { imagePath, screenWidth, screenHeight } = cur;
+  const openOcrSheetFromAsyncStart = (startFn: () => boolean) => {
     clearOcrTimers();
-
-    // Start cropping & out-of-process Vision OCR BEFORE releasing full-screen capture cache
     let started = false;
     try {
-      started = ScreenCapture.startOcrCropRegionAsync(imagePath, rect.x, rect.y, rect.width, rect.height, screenWidth, screenHeight);
+      started = startFn();
     } catch {
       started = false;
     }
-    closeCapture(false);
 
     const ocrState = signal<OcrSheetState>(
       started
@@ -830,6 +824,19 @@ function App() {
     }, 25);
   };
 
+  // --- Offline OCR & QR ---
+  const handleOcr = (rect: Rect) => {
+    const cur = captureSession();
+    if (!cur) return;
+    const { imagePath, screenWidth, screenHeight } = cur;
+    // Start cropping & out-of-process Vision OCR BEFORE releasing full-screen capture cache
+    openOcrSheetFromAsyncStart(() => {
+      const ok = ScreenCapture.startOcrCropRegionAsync(imagePath, rect.x, rect.y, rect.width, rect.height, screenWidth, screenHeight);
+      closeCapture(false);
+      return ok;
+    });
+  };
+
   const handleQrCopy = async (payload: string) => {
     try {
       await Clipboard.writeText(payload);
@@ -859,14 +866,15 @@ function App() {
   const handleHistoryPin = async (item: CaptureHistoryItem) => {
     try {
       const t = strings();
+      const px = cachedHistScreen.x + 120, py = cachedHistScreen.y + 120;
       if (item.fileUrl && item.filePath && item.kind !== "gif") {
-        openPinWindow({ imageSrc: item.fileUrl, filePath: item.filePath }, item.width, item.height, 120, 120, 0);
+        openPinWindow({ imageSrc: item.fileUrl, filePath: item.filePath }, item.width, item.height, px, py, 0);
         lastAction.set({ kind: "info", message: t.msgHistoryPinned(item.width, item.height) });
         return;
       }
       const res = JSON.parse(ScreenCapture.readHistoryDataUrl(item.id)) as NativeHistoryDataPayload;
       if (res.ok && res.dataUrl) {
-        openPinFromDataUrl(res.dataUrl, item.width, item.height, 120, 120, 0);
+        openPinFromDataUrl(res.dataUrl, item.width, item.height, px, py, 0);
         lastAction.set({ kind: "info", message: t.msgHistoryPinned(item.width, item.height) });
       }
     } catch (err) { lastAction.set({ kind: "error", message: strings().errHistoryPin(String(err)) }); }
@@ -1018,7 +1026,7 @@ function App() {
         captureScreenSize = { width: screenWidth, height: screenHeight };
         const session: CaptureSession = { imagePath: res.imagePath, imageUrl: res.imageUrl, screenWidth, screenHeight, scaleFactor, windows: res.windows ?? [] };
         captureSession.set(session);
-        console.log(`[Vonono] opening capture window ${screenWidth}x${screenHeight} at (${originX},${originY}), windows=${session.windows.length}`);
+        console.log(`[TRI] opening capture window ${screenWidth}x${screenHeight} at (${originX},${originY}), windows=${session.windows.length}`);
         const isLinux = (platform.os ?? "").toLowerCase() === "linux";
         const win = Window.open(
           () => (
@@ -1045,7 +1053,7 @@ function App() {
         win.on("close", () => cleanupSessionState());
         win.focus();
       } catch (err) {
-        console.error("[Vonono] startCapture error:", err);
+        console.error("[TRI] startCapture error:", err);
         cleanupSessionState();
         lastAction.set({ kind: "error", message: strings().errOpenOverlay(String(err)) });
         restorePrefsIfNeeded();
@@ -1211,8 +1219,8 @@ function App() {
       });
     });
 
-    bindGlobalHotkey("[Vonono] global shortcut", () => settings().hotkey, hotkeyRegistered, () => triggerHotkeyAction("capture"));
-    bindGlobalHotkey("[Vonono] quick record shortcut", () => {
+    bindGlobalHotkey("[TRI] global shortcut", () => settings().hotkey, hotkeyRegistered, () => triggerHotkeyAction("capture"));
+    bindGlobalHotkey("[TRI] quick record shortcut", () => {
       const s = settings(); return s.recordHotkey && s.recordHotkey !== s.hotkey ? s.recordHotkey : null;
     }, recordHotkeyRegistered, () => triggerHotkeyAction("gif"));
     bindGlobalHotkey("[TRI] history shortcut", () => {
