@@ -74,32 +74,11 @@ impl ScrollFinishResult {
     }
 }
 
-#[cfg(target_os = "macos")]
-fn capture_macos_region_cg(x: i32, y: i32, width: i32, height: i32) -> Option<RgbaImage> {
-    use core_graphics::display::{CGDisplay, CGPoint, CGRect, CGSize};
-    let cg = CGDisplay::main().image_for_rect(CGRect::new(&CGPoint::new(x as f64, y as f64), &CGSize::new(width as f64, height as f64)))?;
-    let (w, h, bpr) = (cg.width(), cg.height(), cg.bytes_per_row());
-    if w == 0 || h == 0 || cg.bits_per_pixel() != 32 || bpr < w * 4 { return None; }
-    let data = cg.data();
-    let src = data.bytes();
-    if src.len() < bpr * h { return None; }
-    let mut rgba = vec![0u8; w * h * 4];
-    for row in 0..h {
-        let rs = &src[row * bpr..row * bpr + w * 4];
-        let rd = &mut rgba[row * w * 4..(row + 1) * w * 4];
-        for col in 0..w {
-            let i = col * 4;
-            rd[i] = rs[i + 2]; rd[i + 1] = rs[i + 1]; rd[i + 2] = rs[i]; rd[i + 3] = 255;
-        }
-    }
-    RgbaImage::from_raw(w as u32, h as u32, rgba)
-}
-
-fn capture_region_image(x: i32, y: i32, width: i32, height: i32) -> Result<RgbaImage, String> {
+pub(crate) fn capture_region_image(x: i32, y: i32, width: i32, height: i32) -> Result<RgbaImage, String> {
     #[cfg(target_os = "macos")]
     {
-        if let Some(img) = capture_macos_region_cg(x, y, width, height) { return Ok(img); }
-        let tmp = std::env::temp_dir().join(format!("vonono-scroll-{}-{}.png", unix_millis(), std::process::id()));
+        if let Some(img) = crate::capture_macos_region_rgba(x, y, width, height) { return Ok(img); }
+        let tmp = crate::app_temp_dir().join(format!("tri-scroll-{}-{}.png", unix_millis(), std::process::id()));
         let status = Command::new("/usr/sbin/screencapture").args(["-x", "-t", "png", "-R", &format!("{x},{y},{width},{height}")]).arg(&tmp).status().map_err(|e| format!("调用区域抓屏失败: {e}"))?;
         if !status.success() || !tmp.exists() { let _ = std::fs::remove_file(&tmp); return Err("区域抓屏失败，请检查屏幕录制权限".into()); }
         let img = image::open(&tmp).map(|d| d.to_rgba8()).map_err(|e| format!("解码长截图帧失败: {e}"));

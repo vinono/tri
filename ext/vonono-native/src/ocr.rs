@@ -197,10 +197,67 @@ pub fn recognize_rgba_image(img: &RgbaImage) -> OcrResult {
             Err(e) => OcrResult::err(elapsed_ms, e),
         }
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
     {
         let started = Instant::now();
-        let tmp = std::env::temp_dir().join(format!("tri-ocr-{}.png", crate::unix_millis()));
+        let tmp = crate::app_temp_dir().join(format!("tri-ocr-{}.png", crate::unix_millis()));
+        if let Err(e) = img.save(&tmp) {
+            return OcrResult::err(started.elapsed().as_millis() as u64, format!("保存 OCR 临时图失败: {e}"));
+        }
+        let esc = tmp.to_string_lossy().replace('\'', "''");
+        let ps_script = format!(
+            r#"$ErrorActionPreference='Stop';
+Add-Type -AssemblyName System.Runtime.WindowsRuntime;
+$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {{ $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' }})[0];
+function Await($WinRtTask, $ResultType) {{
+  $asTask = $asTaskGeneric.MakeGenericMethod($ResultType);
+  $netTask = $asTask.Invoke($null, @($WinRtTask));
+  $netTask.Wait(-1) | Out-Null;
+  $netTask.Result;
+}}
+[Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime] | Out-Null;
+[Windows.Graphics.Imaging.BitmapDecoder,Windows.Graphics.Imaging,ContentType=WindowsRuntime] | Out-Null;
+[Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime] | Out-Null;
+$file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync('{esc}')) ([Windows.Storage.StorageFile]);
+$stream = Await ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream]);
+$decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder]);
+$bitmap = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap]);
+$engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages();
+if (-not $engine) {{ throw 'Windows OCR engine unavailable'; }}
+$res = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult]);
+$res.Lines | ForEach-Object {{ $_.Text }};"#
+        );
+        let winrt_out = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &ps_script])
+            .output();
+        if let Ok(o) = winrt_out {
+            if o.status.success() {
+                let _ = std::fs::remove_file(&tmp);
+                let ms = started.elapsed().as_millis() as u64;
+                let text = String::from_utf8_lossy(&o.stdout).trim().to_owned();
+                let line_count = text.lines().filter(|l| !l.trim().is_empty()).count();
+                return OcrResult { ok: true, text, line_count, elapsed_ms: ms, error: None };
+            }
+        }
+        // Fallback to tesseract if Windows OCR language pack is absent
+        let run = |lang: &str| std::process::Command::new("tesseract").arg(&tmp).arg("stdout").args(["-l", lang]).output();
+        let out = run("chi_sim+eng").or_else(|_| run("eng"));
+        let _ = std::fs::remove_file(&tmp);
+        let ms = started.elapsed().as_millis() as u64;
+        match out {
+            Ok(o) if o.status.success() => {
+                let text = String::from_utf8_lossy(&o.stdout).trim().to_owned();
+                let line_count = text.lines().filter(|l| !l.trim().is_empty()).count();
+                OcrResult { ok: true, text, line_count, elapsed_ms: ms, error: None }
+            }
+            Ok(o) => OcrResult::err(ms, format!("Windows OCR / Tesseract 失败: {}", String::from_utf8_lossy(&o.stderr).trim())),
+            Err(_) => OcrResult::err(ms, "Windows 离线 OCR 不可用，请检查系统语言包或安装 tesseract"),
+        }
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        let started = Instant::now();
+        let tmp = crate::app_temp_dir().join(format!("tri-ocr-{}.png", crate::unix_millis()));
         if let Err(e) = img.save(&tmp) { return OcrResult::err(started.elapsed().as_millis() as u64, format!("保存 OCR 临时图失败: {e}")); }
         let run = |lang: &str| std::process::Command::new("tesseract").arg(&tmp).arg("stdout").args(["-l", lang]).output();
         let out = run("chi_sim+eng").or_else(|_| run("eng"));

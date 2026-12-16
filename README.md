@@ -96,7 +96,7 @@ tri/
 
 ## Development
 
-Prerequisites: Rust toolchain, [NSH CLI (`nsh`)](https://github.com/longbridge/nsh), and `ffmpeg` (for GIF recording).
+Prerequisites: Rust toolchain and [NSH CLI (`nsh`)](https://github.com/longbridge/nsh) (zero external `ffmpeg` required — GIF recording & encoding runs in pure Rust).
 
 ```bash
 # Run native macOS dev app with hot reload

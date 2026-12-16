@@ -84,7 +84,20 @@ import {
 const SETTINGS_KEY = "vonono.settings.v1";
 const ONBOARDING_KEY = "tri.onboarded.v1";
 
-interface NativeCapturePayload { ok: boolean; imagePath?: string; imageUrl?: string; pixelWidth?: number; pixelHeight?: number; windows: WindowBound[]; error?: string }
+interface NativeCapturePayload {
+  ok: boolean;
+  imagePath?: string;
+  imageUrl?: string;
+  pixelWidth?: number;
+  pixelHeight?: number;
+  displayX?: number;
+  displayY?: number;
+  displayWidth?: number;
+  displayHeight?: number;
+  scaleFactor?: number;
+  windows: WindowBound[];
+  error?: string;
+}
 interface NativeCropPayload { ok: boolean; copied?: boolean; dataUrl?: string; savedPath?: string; pixelWidth?: number; pixelHeight?: number; error?: string }
 interface NativeScrollStepPayload { ok: boolean; sessionId?: string; appended: boolean; direction?: "down" | "up" | "none"; totalWidth: number; totalHeight: number; frameCount: number; previewUrl?: string; error?: string }
 interface NativeScrollFinishPayload { ok: boolean; dataUrl?: string; savedPath?: string; fileUrl?: string; pixelWidth: number; pixelHeight: number; error?: string }
@@ -929,12 +942,31 @@ function App() {
           lastAction.set({ kind: "error", message: res.error || strings().errCaptureScreen });
           restorePrefsIfNeeded(); return;
         }
+        const allDisplays = displays();
         const primary = primaryDisplay();
-        const scaleFactor = primary?.scaleFactor ?? 2;
-        const originX = primary?.bounds.origin.x ?? 0, originY = primary?.bounds.origin.y ?? 0;
+        const matchedDisplay =
+          typeof res.displayX === "number" && typeof res.displayY === "number"
+            ? allDisplays.find(
+                (d) =>
+                  Math.abs(d.bounds.origin.x - res.displayX!) <= 4 &&
+                  Math.abs(d.bounds.origin.y - res.displayY!) <= 4,
+              ) ?? primary
+            : primary;
+        const scaleFactor =
+          typeof res.scaleFactor === "number" && res.scaleFactor > 0.2
+            ? res.scaleFactor
+            : (matchedDisplay?.scaleFactor ?? 2);
+        const originX = typeof res.displayX === "number" ? Math.round(res.displayX) : (matchedDisplay?.bounds.origin.x ?? 0);
+        const originY = typeof res.displayY === "number" ? Math.round(res.displayY) : (matchedDisplay?.bounds.origin.y ?? 0);
         captureOrigin = { x: originX, y: originY };
-        const screenWidth = primary?.bounds.size.width ?? Math.round((res.pixelWidth ?? 2880) / scaleFactor);
-        const screenHeight = primary?.bounds.size.height ?? Math.round((res.pixelHeight ?? 1800) / scaleFactor);
+        const screenWidth =
+          typeof res.displayWidth === "number" && res.displayWidth > 0
+            ? Math.round(res.displayWidth)
+            : (matchedDisplay?.bounds.size.width ?? Math.round((res.pixelWidth ?? 2880) / scaleFactor));
+        const screenHeight =
+          typeof res.displayHeight === "number" && res.displayHeight > 0
+            ? Math.round(res.displayHeight)
+            : (matchedDisplay?.bounds.size.height ?? Math.round((res.pixelHeight ?? 1800) / scaleFactor));
         captureScreenSize = { width: screenWidth, height: screenHeight };
         const session: CaptureSession = { imagePath: res.imagePath, imageUrl: res.imageUrl, screenWidth, screenHeight, scaleFactor, windows: res.windows ?? [] };
         captureSession.set(session);

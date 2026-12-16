@@ -3,6 +3,8 @@
 #import <Foundation/Foundation.h>
 #import <ImageIO/ImageIO.h>
 #import <QuartzCore/QuartzCore.h>
+#import <ScreenCaptureKit/ScreenCaptureKit.h>
+#include <dlfcn.h>
 #include <fcntl.h>
 #include <mach/mach.h>
 #include <mach/vm_map.h>
@@ -68,6 +70,132 @@ bool vonono_copy_png_bytes_to_clipboard(const uint8_t *bytes, size_t len) {
 }
 
 void vonono_free_cstring(char *ptr) { if (ptr) free(ptr); }
+
+static void vonono_fill_display_metrics(CGDirectDisplayID display_id, double *out_x, double *out_y, double *out_w, double *out_h, double *out_scale) {
+    CGRect bounds = CGDisplayBounds(display_id);
+    if (out_x) *out_x = bounds.origin.x;
+    if (out_y) *out_y = bounds.origin.y;
+    if (out_w) *out_w = bounds.size.width;
+    if (out_h) *out_h = bounds.size.height;
+    double scale = 1.0;
+    CGDisplayModeRef mode = CGDisplayCopyDisplayMode(display_id);
+    if (mode) {
+        size_t pw = CGDisplayModeGetPixelWidth(mode);
+        if (bounds.size.width > 0.0 && pw > 0) {
+            scale = (double)pw / bounds.size.width;
+        }
+        CGDisplayModeRelease(mode);
+    }
+    if (scale < 0.5) scale = 1.0;
+    if (out_scale) *out_scale = scale;
+}
+
+bool vonono_display_for_point(double px, double py, uint32_t *out_display_id, double *out_x, double *out_y, double *out_w, double *out_h, double *out_scale) {
+    CGDirectDisplayID display_id = CGMainDisplayID();
+    uint32_t count = 0;
+    CGPoint pt = CGPointMake(px, py);
+    if (CGGetDisplaysWithPoint(pt, 1, &display_id, &count) != kCGErrorSuccess || count == 0) {
+        display_id = CGMainDisplayID();
+    }
+    if (out_display_id) *out_display_id = (uint32_t)display_id;
+    vonono_fill_display_metrics(display_id, out_x, out_y, out_w, out_h, out_scale);
+    return true;
+}
+
+bool vonono_active_display_info(uint32_t *out_display_id, double *out_x, double *out_y, double *out_w, double *out_h, double *out_scale) {
+    CGDirectDisplayID display_id = CGMainDisplayID();
+    CGEventRef ev = CGEventCreate(NULL);
+    if (ev) {
+        CGPoint pt = CGEventGetLocation(ev);
+        CFRelease(ev);
+        uint32_t count = 0;
+        if (CGGetDisplaysWithPoint(pt, 1, &display_id, &count) != kCGErrorSuccess || count == 0) {
+            display_id = CGMainDisplayID();
+        }
+    }
+    if (out_display_id) *out_display_id = (uint32_t)display_id;
+    vonono_fill_display_metrics(display_id, out_x, out_y, out_w, out_h, out_scale);
+    return true;
+}
+
+typedef CGImageRef (*cg_display_create_image_fn)(CGDirectDisplayID);
+typedef CGImageRef (*cg_display_create_image_rect_fn)(CGDirectDisplayID, CGRect);
+
+static CGImageRef vonono_capture_via_sck(uint32_t display_id, bool has_rect, double rx, double ry, double rw, double rh) {
+    if (@available(macOS 14.0, *)) {
+        if (!CGPreflightScreenCaptureAccess()) return NULL;
+        __block CGImageRef captured = NULL;
+        dispatch_semaphore_t sem = dispatch_semaphore_create(0);
+        [SCShareableContent getShareableContentExcludingDesktopWindows:NO
+                                                   onScreenWindowsOnly:YES
+                                                     completionHandler:^(SCShareableContent *content, NSError *err) {
+            if (err || !content) {
+                dispatch_semaphore_signal(sem);
+                return;
+            }
+            SCDisplay *target = nil;
+            for (SCDisplay *d in content.displays) {
+                if (d.displayID == (CGDirectDisplayID)display_id) {
+                    target = d;
+                    break;
+                }
+            }
+            if (!target && content.displays.count > 0) target = content.displays.firstObject;
+            if (!target) {
+                dispatch_semaphore_signal(sem);
+                return;
+            }
+            double dx = 0, dy = 0, dw = target.width, dh = target.height, scale = 1.0;
+            vonono_fill_display_metrics(target.displayID, &dx, &dy, &dw, &dh, &scale);
+
+            SCContentFilter *filter = [[SCContentFilter alloc] initWithDisplay:target excludingWindows:@[]];
+            SCStreamConfiguration *cfg = [[SCStreamConfiguration alloc] init];
+            cfg.showsCursor = NO;
+            if (has_rect && rw > 0.0 && rh > 0.0) {
+                // Convert global screen rect into display-local points for sourceRect
+                double lx = rx - dx;
+                double ly = ry - dy;
+                cfg.sourceRect = CGRectMake(lx, ly, rw, rh);
+                cfg.width = (size_t)llround(fmax(1.0, rw * scale));
+                cfg.height = (size_t)llround(fmax(1.0, rh * scale));
+            } else {
+                cfg.width = (size_t)llround(fmax(1.0, dw * scale));
+                cfg.height = (size_t)llround(fmax(1.0, dh * scale));
+            }
+            [SCScreenshotManager captureImageWithFilter:filter
+                                          configuration:cfg
+                                      completionHandler:^(CGImageRef img, NSError *capErr) {
+                if (!capErr && img) {
+                    captured = CGImageRetain(img);
+                }
+                dispatch_semaphore_signal(sem);
+            }];
+        }];
+        dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.8 * NSEC_PER_SEC)));
+        return captured;
+    }
+    return NULL;
+}
+
+CGImageRef vonono_capture_display_cgimage(uint32_t display_id, bool has_rect, double rx, double ry, double rw, double rh) {
+    @autoreleasepool {
+        CGImageRef sck = vonono_capture_via_sck(display_id, has_rect, rx, ry, rw, rh);
+        if (sck) return sck;
+        // Fallback to CoreGraphics dynamic lookup for older macOS (< 14.0) or SCK unavailability
+        if (has_rect && rw > 0.0 && rh > 0.0) {
+            cg_display_create_image_rect_fn fn = (cg_display_create_image_rect_fn)dlsym(RTLD_DEFAULT, "CGDisplayCreateImageForRect");
+            if (fn) {
+                double dx = 0, dy = 0, dw = 0, dh = 0, scale = 1.0;
+                vonono_fill_display_metrics((CGDirectDisplayID)display_id, &dx, &dy, &dw, &dh, &scale);
+                return fn((CGDirectDisplayID)display_id, CGRectMake(rx - dx, ry - dy, rw, rh));
+            }
+        } else {
+            cg_display_create_image_fn fn = (cg_display_create_image_fn)dlsym(RTLD_DEFAULT, "CGDisplayCreateImage");
+            if (fn) return fn((CGDirectDisplayID)display_id);
+        }
+        return NULL;
+    }
+}
 
 void vonono_release_malloc_memory(void) {
     @autoreleasepool {

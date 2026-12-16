@@ -80,6 +80,11 @@ struct CaptureResult {
     #[serde(skip_serializing_if = "Option::is_none")] image_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")] pixel_width: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")] pixel_height: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")] display_x: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")] display_y: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")] display_width: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")] display_height: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")] scale_factor: Option<f64>,
     windows: Vec<WindowBound>,
     #[serde(skip_serializing_if = "Option::is_none")] error: Option<String>,
 }
@@ -125,13 +130,38 @@ impl PixelGridResult {
 #[link(name = "CoreGraphics", kind = "framework")]
 unsafe extern "C" {
     fn CGPreflightScreenCaptureAccess() -> bool;
-    fn CGDisplayCreateImage(display: u32) -> *const std::ffi::c_void;
     fn CGImageRelease(image: *const std::ffi::c_void);
     fn vonono_choose_directory(initial_dir: *const std::os::raw::c_char) -> *mut std::os::raw::c_char;
     fn vonono_free_cstring(ptr: *mut std::os::raw::c_char);
     fn vonono_release_malloc_memory();
     fn vonono_munmap(ptr: *mut std::ffi::c_void, len: usize);
     fn vonono_copy_png_bytes_to_clipboard(bytes: *const u8, len: usize) -> bool;
+    fn vonono_active_display_info(
+        out_display_id: *mut u32,
+        out_x: *mut f64,
+        out_y: *mut f64,
+        out_w: *mut f64,
+        out_h: *mut f64,
+        out_scale: *mut f64,
+    ) -> bool;
+    fn vonono_display_for_point(
+        px: f64,
+        py: f64,
+        out_display_id: *mut u32,
+        out_x: *mut f64,
+        out_y: *mut f64,
+        out_w: *mut f64,
+        out_h: *mut f64,
+        out_scale: *mut f64,
+    ) -> bool;
+    fn vonono_capture_display_cgimage(
+        display_id: u32,
+        has_rect: bool,
+        rx: f64,
+        ry: f64,
+        rw: f64,
+        rh: f64,
+    ) -> *const std::ffi::c_void;
     fn vonono_write_cgimage_jpeg(
         cg_image: *const std::ffi::c_void,
         jpeg_path: *const std::os::raw::c_char,
@@ -922,9 +952,63 @@ fn crop_region_png_ex(image_path: &str, x: f64, y: f64, width: f64, height: f64,
     Ok((out, cw, ch))
 }
 
+/// Clips and translates global window bounds into display-local coordinates for multi-monitor capture.
+fn clip_window_to_display(mut win: WindowBound, dx: i32, dy: i32, dw: i32, dh: i32) -> Option<WindowBound> {
+    if dw <= 0 || dh <= 0 {
+        return None;
+    }
+    let x0 = (win.x - dx).max(0);
+    let y0 = (win.y - dy).max(0);
+    let x1 = (win.x + win.width - dx).min(dw);
+    let y1 = (win.y + win.height - dy).min(dh);
+    let w = x1 - x0;
+    let h = y1 - y0;
+    if w < 24 || h < 24 {
+        return None;
+    }
+    win.x = x0;
+    win.y = y0;
+    win.width = w;
+    win.height = h;
+    Some(win)
+}
+
 #[cfg(target_os = "macos")]
-fn capture_macos_display_jpeg_and_async_mmap(jpeg_path: &Path) -> Option<(u32, u32)> {
-    let cg_ptr = unsafe { CGDisplayCreateImage(core_graphics::display::CGDisplay::main().id) };
+pub(crate) fn capture_macos_region_rgba(x: i32, y: i32, width: i32, height: i32) -> Option<image::RgbaImage> {
+    if width <= 0 || height <= 0 {
+        return None;
+    }
+    let (mut did, mut dx, mut dy, mut dw, mut dh, mut scale) = (0u32, 0.0, 0.0, 0.0, 0.0, 1.0);
+    unsafe {
+        vonono_display_for_point(
+            x as f64 + width as f64 * 0.5,
+            y as f64 + height as f64 * 0.5,
+            &mut did,
+            &mut dx,
+            &mut dy,
+            &mut dw,
+            &mut dh,
+            &mut scale,
+        );
+    }
+    let cg_ptr = unsafe { vonono_capture_display_cgimage(did, true, x as f64, y as f64, width as f64, height as f64) };
+    if cg_ptr.is_null() {
+        return None;
+    }
+    let (mut ptr, mut len, mut mw, mut mh) = (std::ptr::null_mut(), 0usize, 0u32, 0u32);
+    let mapped = unsafe { vonono_cgimage_to_mmap(cg_ptr, &mut ptr, &mut len, &mut mw, &mut mh) };
+    unsafe { CGImageRelease(cg_ptr) };
+    if !mapped || ptr.is_null() || len == 0 || mw == 0 || mh == 0 {
+        return None;
+    }
+    let bytes = unsafe { std::slice::from_raw_parts(ptr.cast::<u8>(), len) }.to_vec();
+    unsafe { vonono_munmap(ptr, len) };
+    image::RgbaImage::from_raw(mw, mh, bytes)
+}
+
+#[cfg(target_os = "macos")]
+fn capture_macos_display_jpeg_and_async_mmap(display_id: u32, jpeg_path: &Path) -> Option<(u32, u32)> {
+    let cg_ptr = unsafe { vonono_capture_display_cgimage(display_id, false, 0.0, 0.0, 0.0, 0.0) };
     if cg_ptr.is_null() { return None; }
     let Ok(c_path) = std::ffi::CString::new(jpeg_path.to_string_lossy().as_ref()) else {
         unsafe { CGImageRelease(cg_ptr) }; return None;
@@ -971,19 +1055,40 @@ fn capture_macos_display_jpeg_and_async_mmap(jpeg_path: &Path) -> Option<(u32, u
     Some((w, h))
 }
 
+#[cfg(target_os = "windows")]
+fn cursor_point_windows() -> Option<(i32, i32)> {
+    #[repr(C)]
+    struct Point { x: i32, y: i32 }
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn GetCursorPos(lp_point: *mut Point) -> i32;
+    }
+    let mut pt = Point { x: 0, y: 0 };
+    if unsafe { GetCursorPos(&mut pt) } != 0 {
+        Some((pt.x, pt.y))
+    } else {
+        None
+    }
+}
+
 #[cfg(not(target_os = "macos"))]
-fn list_xcap_windows(mon_x: i32, mon_y: i32, scale: f64) -> Vec<WindowBound> {
+fn list_xcap_windows(mon_x: i32, mon_y: i32, mon_w_pt: i32, mon_h_pt: i32, scale: f64) -> Vec<WindowBound> {
     let (my_pid, s) = (std::process::id(), if scale > 0.1 { scale } else { 1.0 });
     let Ok(windows) = xcap::Window::all() else { return Vec::new() };
     windows.into_iter().filter_map(|win| {
         if win.pid().ok() == Some(my_pid) || win.is_minimized().unwrap_or(false) { return None; }
         let (wx, wy, ww, wh) = (win.x().ok()?, win.y().ok()?, win.width().ok()?, win.height().ok()?);
         if ww < 24 || wh < 24 { return None; }
-        Some(WindowBound {
-            id: win.id().unwrap_or(0) as i64, owner: win.app_name().unwrap_or_default(), title: win.title().unwrap_or_default(),
-            x: ((wx - mon_x) as f64 / s).round() as i32, y: ((wy - mon_y) as f64 / s).round() as i32,
-            width: (ww as f64 / s).round() as i32, height: (wh as f64 / s).round() as i32,
-        })
+        let local = WindowBound {
+            id: win.id().unwrap_or(0) as i64,
+            owner: win.app_name().unwrap_or_default(),
+            title: win.title().unwrap_or_default(),
+            x: ((wx - mon_x) as f64 / s).round() as i32,
+            y: ((wy - mon_y) as f64 / s).round() as i32,
+            width: (ww as f64 / s).round() as i32,
+            height: (wh as f64 / s).round() as i32,
+        };
+        clip_window_to_display(local, 0, 0, mon_w_pt, mon_h_pt)
     }).collect()
 }
 
@@ -994,19 +1099,48 @@ fn capture_screen_impl() -> CaptureResult {
 
     #[cfg(target_os = "macos")]
     {
-        let windows = list_macos_windows();
+        let (mut did, mut dx, mut dy, mut dw, mut dh, mut scale) = (0u32, 0.0, 0.0, 0.0, 0.0, 2.0);
+        unsafe { vonono_active_display_info(&mut did, &mut dx, &mut dy, &mut dw, &mut dh, &mut scale); }
+        let windows = list_macos_windows_for_display(dx.round() as i32, dy.round() as i32, dw.round() as i32, dh.round() as i32);
         let jpg_path = app_temp_dir().join(format!("tri-capture-{ts}.jpg"));
-        if let Some((pw, ph)) = capture_macos_display_jpeg_and_async_mmap(&jpg_path) {
+        if let Some((pw, ph)) = capture_macos_display_jpeg_and_async_mmap(did, &jpg_path) {
             let path_str = jpg_path.to_string_lossy().to_string();
-            return CaptureResult { ok: true, image_path: Some(path_str), image_url: Some(path_to_file_url(&jpg_path)), pixel_width: Some(pw), pixel_height: Some(ph), windows, error: None };
+            return CaptureResult {
+                ok: true,
+                image_path: Some(path_str),
+                image_url: Some(path_to_file_url(&jpg_path)),
+                pixel_width: Some(pw),
+                pixel_height: Some(ph),
+                display_x: Some(dx),
+                display_y: Some(dy),
+                display_width: (dw > 0.0).then_some(dw),
+                display_height: (dh > 0.0).then_some(dh),
+                scale_factor: Some(scale),
+                windows,
+                error: None,
+            };
         }
-        match Command::new("/usr/sbin/screencapture").args(["-x", "-m", "-t", "png"]).arg(&out_path).status() {
+        let rect_arg = format!("{},{},{},{}", dx.round() as i32, dy.round() as i32, dw.round().max(1.0) as i32, dh.round().max(1.0) as i32);
+        match Command::new("/usr/sbin/screencapture").args(["-x", "-t", "png", "-R", &rect_arg]).arg(&out_path).status() {
             Ok(st) if st.success() && out_path.exists() => match image::image_dimensions(&out_path) {
                 Ok((pw, ph)) => {
                     let path_str = out_path.to_string_lossy().to_string();
                     let preload = path_str.clone();
                     std::thread::spawn(move || { let _ = get_cached_capture(&preload); });
-                    CaptureResult { ok: true, image_path: Some(path_str), image_url: Some(path_to_file_url(&out_path)), pixel_width: Some(pw), pixel_height: Some(ph), windows, error: None }
+                    CaptureResult {
+                        ok: true,
+                        image_path: Some(path_str),
+                        image_url: Some(path_to_file_url(&out_path)),
+                        pixel_width: Some(pw),
+                        pixel_height: Some(ph),
+                        display_x: Some(dx),
+                        display_y: Some(dy),
+                        display_width: (dw > 0.0).then_some(dw),
+                        display_height: (dh > 0.0).then_some(dh),
+                        scale_factor: Some(scale),
+                        windows,
+                        error: None,
+                    }
                 }
                 Err(e) => CaptureResult::err(format!("解析截屏尺寸失败: {e}")),
             },
@@ -1022,16 +1156,43 @@ fn capture_screen_impl() -> CaptureResult {
             Ok(_) => return CaptureResult::err("未检测到可用显示器"),
             Err(e) => return CaptureResult::err(format!("获取显示器失败: {e}")),
         };
-        let primary = monitors.iter().find(|m| m.is_primary().unwrap_or(false)).unwrap_or(&monitors[0]);
-        let windows = list_xcap_windows(primary.x().unwrap_or(0), primary.y().unwrap_or(0), primary.scale_factor().unwrap_or(1.0) as f64);
-        match primary.capture_image() {
+        #[cfg(target_os = "windows")]
+        let active_from_cursor = cursor_point_windows().and_then(|(cx, cy)| xcap::Monitor::from_point(cx, cy).ok());
+        #[cfg(not(target_os = "windows"))]
+        let active_from_cursor: Option<xcap::Monitor> = None;
+
+        let target = active_from_cursor.unwrap_or_else(|| {
+            monitors.iter().find(|m| m.is_primary().unwrap_or(false)).cloned().unwrap_or_else(|| monitors[0].clone())
+        });
+        let mx = target.x().unwrap_or(0);
+        let my = target.y().unwrap_or(0);
+        let scale = (target.scale_factor().unwrap_or(1.0) as f64).max(0.5);
+        match target.capture_image() {
             Ok(cap) => {
                 let (pw, ph) = (cap.width(), cap.height());
+                let dw = (pw as f64 / scale).round();
+                let dh = (ph as f64 / scale).round();
+                let dx = (mx as f64 / scale).round();
+                let dy = (my as f64 / scale).round();
+                let windows = list_xcap_windows(mx, my, dw as i32, dh as i32, scale);
                 let Some(rgba) = image::RgbaImage::from_raw(pw, ph, cap.into_raw()) else { return CaptureResult::err("转换屏幕图像缓冲失败"); };
                 if let Err(err) = write_fast_png(&rgba, &out_path) { return CaptureResult::err(err); }
                 let path_str = out_path.to_string_lossy().to_string();
                 if let Some(c) = CapturedImage::from_raw(pw, ph, CapturedPixels::Heap(rgba.into_raw())) { put_cached_capture(&path_str, Arc::new(c)); }
-                CaptureResult { ok: true, image_path: Some(path_str), image_url: Some(path_to_file_url(&out_path)), pixel_width: Some(pw), pixel_height: Some(ph), windows, error: None }
+                CaptureResult {
+                    ok: true,
+                    image_path: Some(path_str),
+                    image_url: Some(path_to_file_url(&out_path)),
+                    pixel_width: Some(pw),
+                    pixel_height: Some(ph),
+                    display_x: Some(dx),
+                    display_y: Some(dy),
+                    display_width: Some(dw),
+                    display_height: Some(dh),
+                    scale_factor: Some(scale),
+                    windows,
+                    error: None,
+                }
             }
             Err(e) => CaptureResult::err(format!("抓取屏幕失败: {e}")),
         }
@@ -1039,7 +1200,7 @@ fn capture_screen_impl() -> CaptureResult {
 }
 
 #[cfg(target_os = "macos")]
-fn list_macos_windows() -> Vec<WindowBound> {
+fn list_macos_windows_for_display(dx: i32, dy: i32, dw: i32, dh: i32) -> Vec<WindowBound> {
     use core_foundation::{array::CFArray, base::{CFType, TCFType}, dictionary::CFDictionary, number::CFNumber, string::CFString};
     use core_graphics::display::{CGWindowListCopyWindowInfo, kCGNullWindowID, kCGWindowListExcludeDesktopElements, kCGWindowListOptionOnScreenOnly};
 
@@ -1064,7 +1225,14 @@ fn list_macos_windows() -> Vec<WindowBound> {
         let b: CFDictionary<CFString, CFType> = unsafe { CFDictionary::wrap_under_get_rule(bounds_val.as_CFTypeRef() as *const std::ffi::c_void as *const _) };
         let (x, y, w, h) = (cf_f64(&b, &k_x).unwrap_or(0.0).round() as i32, cf_f64(&b, &k_y).unwrap_or(0.0).round() as i32, cf_f64(&b, &k_w).unwrap_or(0.0).round() as i32, cf_f64(&b, &k_h).unwrap_or(0.0).round() as i32);
         if w >= 48 && h >= 48 {
-            windows.push(WindowBound { id: cf_i64(&dict, &k_id).unwrap_or(i as i64), owner, title: cf_str(&dict, &k_name), x, y, width: w, height: h });
+            let raw = WindowBound { id: cf_i64(&dict, &k_id).unwrap_or(i as i64), owner, title: cf_str(&dict, &k_name), x, y, width: w, height: h };
+            if dw > 0 && dh > 0 {
+                if let Some(clipped) = clip_window_to_display(raw, dx, dy, dw, dh) {
+                    windows.push(clipped);
+                }
+            } else {
+                windows.push(raw);
+            }
         }
     }
     windows
@@ -1172,5 +1340,30 @@ mod tests {
         assert_eq!(rounded.get_pixel(0, 39).0[3], 0);
         assert_eq!(rounded.get_pixel(39, 39).0[3], 0);
         assert_eq!(rounded.get_pixel(20, 20).0[3], 255);
+    }
+
+    #[test]
+    fn clips_and_translates_windows_for_secondary_and_negative_displays() {
+        let win_on_left_monitor = WindowBound {
+            id: 1, owner: "Code".into(), title: "main.rs".into(),
+            x: -1800, y: 100, width: 1200, height: 800,
+        };
+        let clipped = clip_window_to_display(win_on_left_monitor, -1920, 0, 1920, 1080).unwrap();
+        assert_eq!((clipped.x, clipped.y, clipped.width, clipped.height), (120, 100, 1200, 800));
+
+        // Window straddling monitor boundary gets clipped cleanly to local display rect
+        let straddling = WindowBound {
+            id: 2, owner: "Safari".into(), title: "Docs".into(),
+            x: -200, y: 50, width: 600, height: 400,
+        };
+        let on_primary = clip_window_to_display(straddling, 0, 0, 1512, 982).unwrap();
+        assert_eq!((on_primary.x, on_primary.y, on_primary.width, on_primary.height), (0, 50, 400, 400));
+
+        // Window completely on another display is filtered out
+        let far_win = WindowBound {
+            id: 3, owner: "Terminal".into(), title: "zsh".into(),
+            x: 1600, y: 0, width: 800, height: 600,
+        };
+        assert!(clip_window_to_display(far_win, 0, 0, 1512, 982).is_none());
     }
 }
