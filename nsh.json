@@ -14,7 +14,13 @@
       ]
     },
     "windows": {
-      "overlay": true
+      "overlay": true,
+      "levels": [
+        "normal",
+        "floating",
+        "aboveDock",
+        "screenSaver"
+      ]
     }
   },
   "dependencies": {

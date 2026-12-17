@@ -14,6 +14,23 @@ if grep -q 'fn CGDisplayCreateImage(' ext/vonono-native/src/lib.rs; then
   echo "FAIL: Obsoleted direct CGDisplayCreateImage extern found in lib.rs"
   exit 1
 fi
+python3 - <<'PY'
+import json, pathlib, re, sys
+manifest = json.loads(pathlib.Path("nsh.json").read_text())
+levels = set(manifest.get("capabilities", {}).get("windows", {}).get("levels", []))
+src = pathlib.Path("App.tsx").read_text()
+used = set(re.findall(r'level:\s*"(normal|floating|aboveDock|desktopIcon|screenSaver)"', src))
+if "aboveDock" in src:
+    used.add("aboveDock")
+if "floating" in src:
+    used.add("floating")
+used.add("normal")
+if "screenSaver" in used:
+    missing = sorted(used - levels)
+    if missing:
+        print(f"FAIL: nsh.json capabilities.windows.levels missing required levels: {missing}")
+        sys.exit(1)
+PY
 echo "OK: static invariants passed"
 
 echo "==> [2/4] Rust unit & golden tests (warnings denied)"
