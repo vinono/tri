@@ -110,9 +110,283 @@
 
     /* Hero */
     .hero {
-      padding: 44px 0 26px;
+      padding: 36px 0 30px;
       text-align: center;
     }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px;
+      margin-bottom: 16px;
+      border-radius: 99px;
+      background: rgba(189, 147, 249, 0.10);
+      border: 1px solid rgba(189, 147, 249, 0.28);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: #d8c2ff;
+      letter-spacing: 0.02em;
+    }
+    .hero-eyebrow-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 99px;
+      background: #50fa7b;
+      box-shadow: 0 0 8px rgba(80, 250, 123, 0.8);
+    }
+
+    /* Hero Opening Physics Stage (△ □ ○ Drop → Roll → Snap!) */
+    .snap-hero-stage {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      height: 224px;
+      margin: 0 auto 24px;
+      border-radius: 16px;
+      background:
+        radial-gradient(ellipse 68% 72% at 50% 56%, rgba(189, 147, 249, 0.11), rgba(139, 233, 253, 0.04) 50%, transparent 78%),
+        linear-gradient(180deg, #11131a 0%, #0d0f15 100%);
+      border: 1px solid var(--line-strong);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+    }
+    .snap-hero-stage canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .snap-replay-btn {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 99px;
+      border: 1px solid var(--line-strong);
+      background: rgba(20, 22, 30, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--ink-2);
+      font-family: var(--mono);
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.28s ease, transform 0.28s ease, color 0.15s, border-color 0.15s;
+    }
+    .snap-replay-btn.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .snap-replay-btn:hover {
+      color: var(--ink);
+      border-color: rgba(189, 147, 249, 0.55);
+    }
+    .snap-stage-badge {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: rgba(20, 22, 30, 0.72);
+      border: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+      pointer-events: none;
+      transition: color 0.25s, border-color 0.25s;
+    }
+    .snap-stage-badge.snapped {
+      color: #50fa7b;
+      border-color: rgba(80, 250, 123, 0.32);
+    }
+    /* Three-OS Native Architecture Section */
+    .os-section {
+      padding: 52px 0 46px;
+      border-top: 1px solid var(--line);
+    }
+    .os-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+    .os-header h2 {
+      font-size: 26px;
+      font-weight: 680;
+      letter-spacing: -0.025em;
+      margin-bottom: 6px;
+    }
+    .os-header p {
+      font-size: 14.5px;
+      color: var(--ink-2);
+      max-width: 620px;
+    }
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .metric-card {
+      padding: 16px 18px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .metric-val {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+    .metric-val.c-green { color: #50fa7b; }
+    .metric-val.c-cyan { color: #8be9fd; }
+    .metric-val.c-pink { color: #ff79c6; }
+    .metric-val.c-purple { color: #bd93f9; }
+    .metric-lbl {
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+    .os-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .os-card {
+      padding: 22px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: border-color 0.16s, transform 0.16s;
+    }
+    .os-card:hover {
+      border-color: var(--line-strong);
+      transform: translateY(-2px);
+    }
+    .os-card.current-os {
+      border-color: rgba(189, 147, 249, 0.45);
+      background: linear-gradient(180deg, rgba(189, 147, 249, 0.06) 0%, var(--surface) 48%);
+    }
+    .os-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .os-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .os-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--line-strong);
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+    }
+    .os-card.current-os .os-icon {
+      border-color: rgba(189, 147, 249, 0.45);
+      color: #bd93f9;
+    }
+    .os-name {
+      font-size: 15.5px;
+      font-weight: 680;
+      color: var(--ink);
+    }
+    .os-arch {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+    .os-tag {
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      border: 1px solid var(--line);
+      color: var(--ink-3);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .os-card.current-os .os-tag {
+      background: rgba(189, 147, 249, 0.16);
+      border-color: rgba(189, 147, 249, 0.42);
+      color: #d8c2ff;
+    }
+    .os-bullets {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .os-bullets li {
+      font-size: 13px;
+      color: var(--ink-2);
+      line-height: 1.55;
+      padding-left: 16px;
+      position: relative;
+    }
+    .os-bullets li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      width: 5px;
+      height: 5px;
+      border-radius: 99px;
+      background: var(--ink-3);
+    }
+    .os-card[data-os="macos"] .os-bullets li::before { background: #50fa7b; }
+    .os-card[data-os="windows"] .os-bullets li::before { background: #8be9fd; }
+    .os-card[data-os="linux"] .os-bullets li::before { background: #ff79c6; }
+    .os-dl-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.14s, border-color 0.14s;
+    }
+    .os-dl-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+    .os-card.current-os .os-dl-btn {
+      background: #f2f3f5;
+      color: #0c0d10;
+      border-color: transparent;
+    }
+    .os-card.current-os .os-dl-btn:hover { background: #ffffff; }
+
+    /* Stage Container */
     .hero h1 {
       font-size: clamp(32px, 4.4vw, 48px);
       font-weight: 700;
@@ -854,65 +1128,255 @@
     .toast.show { opacity: 1; }
 
     /* =========================================================================
-       PRODUCT INTRODUCTION & DAILY WORKFLOW EXPERIENCE
+       USER-FIRST BENTO HIGHLIGHTS, COMMUNITY VOICE MARQUEE & FAQ
        ========================================================================= */
-    .intro-section {
-      padding: 56px 0;
+    .bento-section {
+      padding: 54px 0;
       border-top: 1px solid var(--line);
     }
-    .intro-header { margin-bottom: 34px; }
-    .intro-header h2 {
-      font-size: 26px;
+    .sec-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .sec-head h2 {
+      font-size: 25px;
       font-weight: 680;
       letter-spacing: -0.025em;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
-    .intro-header p { font-size: 14.5px; color: var(--ink-2); }
+    .sec-head p { font-size: 14px; color: var(--ink-2); }
 
-    .pillar-list { display: flex; flex-direction: column; }
-    .pillar {
+    .bento-grid {
       display: grid;
-      grid-template-columns: 260px 1fr;
-      gap: 36px;
-      padding: 28px 0;
-      border-top: 1px solid var(--line);
-      align-items: start;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
     }
-    .pillar:last-child { border-bottom: 1px solid var(--line); }
-    .pillar-title h3 { font-size: 17px; font-weight: 650; margin-bottom: 4px; }
-    .pillar-title span { font-size: 12.5px; color: var(--ink-3); }
-    .pillar-body {
+    .bento-card {
+      padding: 20px;
+      border-radius: 13px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.16s, transform 0.16s;
+    }
+    .bento-card:hover {
+      border-color: var(--line-strong);
+      transform: translateY(-2px);
+    }
+    .bento-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bento-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 20px 28px;
+      place-items: center;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
     }
-    .feat-point h4 { font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
-    .feat-point p { font-size: 13.5px; color: var(--ink-2); line-height: 1.65; }
+    .bento-icon.g { color: #50fa7b; background: rgba(80, 250, 123, 0.10); border-color: rgba(80, 250, 123, 0.28); }
+    .bento-icon.p { color: #ff79c6; background: rgba(255, 121, 198, 0.10); border-color: rgba(255, 121, 198, 0.28); }
+    .bento-icon.c { color: #8be9fd; background: rgba(139, 233, 253, 0.10); border-color: rgba(139, 233, 253, 0.28); }
+    .bento-icon.v { color: #bd93f9; background: rgba(189, 147, 249, 0.10); border-color: rgba(189, 147, 249, 0.28); }
+    .bento-pill {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+      padding: 2px 7px;
+      border-radius: 99px;
+      border: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .bento-card h3 {
+      font-size: 15px;
+      font-weight: 650;
+      color: var(--ink);
+      letter-spacing: -0.015em;
+    }
+    .bento-card p {
+      font-size: 13px;
+      color: var(--ink-2);
+      line-height: 1.55;
+    }
 
-    /* Everyday Workflow Scenarios (replaces competitor table & shortcut list) */
-    .scenarios {
+    /* Dual-Row Seamless Community Scenario Marquee */
+    .marquee-section {
       padding: 52px 0;
       border-top: 1px solid var(--line);
     }
-    .scenarios h2 {
-      font-size: 22px;
-      font-weight: 680;
-      letter-spacing: -0.02em;
-      margin-bottom: 24px;
+    .marquee-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
     }
-    .sc-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 24px;
+    .marquee-row {
+      display: flex;
+      width: max-content;
+      gap: 12px;
+      will-change: transform;
     }
-    .sc-item {
-      padding: 22px;
-      border-radius: 10px;
+    .marquee-row.r1 { animation: triMarqueeL 42s linear infinite; }
+    .marquee-row.r2 { animation: triMarqueeR 46s linear infinite; }
+    .marquee-shell:hover .marquee-row { animation-play-state: paused; }
+    @keyframes triMarqueeL {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+    @keyframes triMarqueeR {
+      from { transform: translateX(-50%); }
+      to   { transform: translateX(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .marquee-row.r1, .marquee-row.r2 { animation: none; }
+    }
+    .voice-card {
+      width: 312px;
+      flex-shrink: 0;
+      padding: 15px 16px;
+      border-radius: 12px;
       background: var(--surface);
       border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.16s;
     }
-    .sc-item h3 { font-size: 15px; font-weight: 650; margin-bottom: 8px; }
-    .sc-item p { font-size: 13.5px; color: var(--ink-2); line-height: 1.65; }
+    .voice-card:hover { border-color: rgba(189, 147, 249, 0.40); }
+    .voice-quote {
+      font-size: 13px;
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    .voice-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+    .voice-role {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--ink-2);
+    }
+    .voice-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 99px;
+      flex-shrink: 0;
+    }
+    .marquee-foot {
+      margin-top: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+    .marquee-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 99px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      text-decoration: none;
+      transition: color 0.14s, border-color 0.14s;
+    }
+    .marquee-cta:hover { color: var(--ink); border-color: rgba(189, 147, 249, 0.55); }
+
+    /* Open-Source & User FAQ Accordion (clean single-column stack) */
+    .faq-section {
+      padding: 52px 0;
+      border-top: 1px solid var(--line);
+    }
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .faq-item {
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      transition: border-color 0.16s;
+    }
+    .faq-item[open] {
+      border-color: var(--line-strong);
+    }
+    .faq-item summary {
+      list-style: none;
+      padding: 15px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      user-select: none;
+    }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-plus {
+      width: 20px;
+      height: 20px;
+      border-radius: 99px;
+      border: 1px solid var(--line-strong);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--ink-2);
+      transition: transform 0.18s ease, color 0.16s, border-color 0.16s;
+    }
+    .faq-item[open] .faq-plus {
+      transform: rotate(45deg);
+      color: #bd93f9;
+      border-color: rgba(189, 147, 249, 0.45);
+    }
+    .faq-body {
+      padding: 0 18px 16px;
+      font-size: 13px;
+      color: var(--ink-2);
+      line-height: 1.65;
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+      padding-top: 10px;
+    }
+    .faq-body code {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--ink);
+    }
 
     footer {
       padding: 20px 0 36px;
@@ -927,7 +1391,9 @@
     }
 
     @media (max-width: 860px) {
-      .pillar, .pillar-body, .sc-grid { grid-template-columns: 1fr; }
+      .metrics-strip { grid-template-columns: repeat(2, 1fr); }
+      .os-grid, .bento-grid { grid-template-columns: 1fr; }
+      .snap-hero-stage { height: 204px; }
       .viewport { height: 520px; }
     }
   </style>
@@ -957,19 +1423,38 @@
   </header>
 
   <main class="wrap">
-    <!-- Hero + Smart Platform One-Click Download -->
+    <!-- Hero + Opening △ □ ○ Drop-Roll-Snap Animation + Smart Download -->
     <section class="hero">
+      <div class="hero-eyebrow">
+        <span class="hero-eyebrow-dot"></span>
+        <span class="zh">macOS · Windows · Linux · Rust + NSH 原生驱动</span>
+        <span class="en">macOS · Windows · Linux · Native Rust + NSH</span>
+      </div>
+
+      <div class="snap-hero-stage" id="heroSnapStage" role="button" tabindex="0" aria-label="Replay TRI opening shutter animation">
+        <canvas id="heroSnapCanvas"></canvas>
+        <div class="snap-stage-badge" id="snapStageBadge">
+          <span class="zh">△ □ ○ 集合中…</span>
+          <span class="en">△ □ ○ gathering…</span>
+        </div>
+        <button class="snap-replay-btn" id="heroSnapReplay" type="button">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          <span class="zh">再拍一次</span>
+          <span class="en">Replay</span>
+        </button>
+      </div>
+
       <h1>
-        <span class="zh">轻量、原生的三端截图工具</span>
-        <span class="en">Native screenshot studio for three OSes</span>
+        <span class="zh">咔嚓一下，定格三端桌面的每一刻</span>
+        <span class="en">Snap, annotate, and pin across three OSes</span>
       </h1>
       <p class="hero-sub">
-        <span class="zh">用 Rust 与 NSH 直接驱动系统原生窗口。15 MB 安装包、41 MB 常驻内存，集窗口吸附、实时圆角、双向长截图、15fps GIF、离线 OCR / 多二维码与无框贴图于一身。</span>
-        <span class="en">Powered by Rust &amp; NSH native windows. 15 MB installer, 41 MB idle RAM — window snap, live rounded corners, bidirectional scroll stitch, 15fps GIF, offline OCR/QR, and floating pins.</span>
+        <span class="zh">一套 Rust + NSH 原生内核覆盖 macOS / Windows / Linux。9.8 MB 安装包、32 MB 极低常驻内存，集窗口吸附、透明圆角、双向长图、15fps GIF、0.1s 热态离线 OCR 与动图历史预览于一身。</span>
+        <span class="en">One native Rust + NSH engine for macOS, Windows &amp; Linux. 9.8 MB installer, 32 MB idle RAM — window snap, transparent corners, scroll stitch, 15fps GIF, ~0.1s warm offline OCR, and live-playing GIF history.</span>
       </p>
       <div class="hero-dl-row">
         <a class="btn-primary" id="heroSmartDl" href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-macos-arm64.dmg">
-          <span id="heroSmartDlLabel">一键下载 macOS 版 (.dmg · 15 MB)</span>
+          <span id="heroSmartDlLabel">下载 macOS 版</span>
         </a>
       </div>
       <div class="brew-row" id="heroBrewRow">
@@ -983,8 +1468,114 @@
       </div>
     </section>
 
+    <!-- THREE-PLATFORM NATIVE ARCHITECTURE SECTION -->
+    <section class="os-section" id="platforms">
+      <div class="os-header">
+        <div>
+          <h2>
+            <span class="zh">一套原生内核，macOS · Windows · Linux 三端统一</span>
+            <span class="en">One native engine across macOS, Windows &amp; Linux</span>
+          </h2>
+          <p>
+            <span class="zh">告别数百兆 Electron 套壳与常驻内存焦虑。TRI 直接编译为三端原生二进制，在每台主力机上保持一致的快捷键、纯线性图标质感与全离线隐私体验。</span>
+            <span class="en">Zero Chromium bloat. TRI compiles to native binaries on all three desktops with consistent shortcuts, pure-linear icons, and 100% offline local processing.</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="metrics-strip">
+        <div class="metric-card">
+          <span class="metric-val c-green">9.8 MB</span>
+          <span class="metric-lbl"><span class="zh">原生安装包 · 零 Electron 负担</span><span class="en">Native installer · No Electron</span></span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-val c-cyan">32 MB</span>
+          <span class="metric-lbl"><span class="zh">后台常驻内存 · 用完自动归还 OS</span><span class="en">Idle RAM · Auto-reclaimed to OS</span></span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-val c-pink">0.1 s</span>
+          <span class="metric-lbl"><span class="zh">独立子进程离线 OCR · 零常驻泄露</span><span class="en">Out-of-process OCR · Zero leak</span></span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-val c-purple">100%</span>
+          <span class="metric-lbl"><span class="zh">纯本地处理 · 无账号无云上传 · MIT</span><span class="en">100% Local · No cloud · MIT</span></span>
+        </div>
+      </div>
+
+      <div class="os-grid" id="osCardGrid">
+        <div class="os-card" data-os="macos">
+          <div class="os-card-head">
+            <div class="os-title-wrap">
+              <div class="os-icon" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.61.7-.15 1.85-.01 2.97 1.08.08 2.16-.54 1.83-1.34z"/></svg>
+              </div>
+              <div>
+                <div class="os-name">macOS</div>
+                <div class="os-arch">Apple Silicon</div>
+              </div>
+            </div>
+            <span class="os-tag"><span class="zh">原生 AppKit</span><span class="en">Native AppKit</span></span>
+          </div>
+          <ul class="os-bullets">
+            <li><span class="zh">独立 69 KB Vision 热子进程跑离线 OCR &amp; 二维码，零拷贝直传热态低至 ~0.1s，闲置 15 秒自动退出释放内存</span><span class="en">Isolated 69 KB Vision daemon for ~0.1s warm zero-copy OCR &amp; QR; auto-exits after 15s idle for zero RAM retention</span></li>
+            <li><span class="zh">自动同步系统强调色与浅/深模式，触控板双指捏合流畅缩放悬浮贴图</span><span class="en">Syncs macOS accent color &amp; light/dark mode, with smooth trackpad pinch-zoom on floating pins</span></li>
+            <li><span class="zh">支持 <code>brew install --cask vinono/tap/tri</code> 与菜单栏常驻一键检查更新</span><span class="en">One-line Homebrew Cask install plus menu-bar in-app updates</span></li>
+          </ul>
+          <a class="os-dl-btn" href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-macos-arm64.dmg">
+            <span class="zh">下载 macOS 版</span><span class="en">Download for macOS</span>
+          </a>
+        </div>
+
+        <div class="os-card" data-os="windows">
+          <div class="os-card-head">
+            <div class="os-title-wrap">
+              <div class="os-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4.5 11.2 3.3v8H3v-6.8zm9.4-1.3L21 2v9.3h-8.6V3.2zM3 12.6h8.2v8.1L3 19.5v-6.9zm9.4 0H21V22l-8.6-1.2v-8.2z"/></svg>
+              </div>
+              <div>
+                <div class="os-name">Windows</div>
+                <div class="os-arch">Windows 10 / 11</div>
+              </div>
+            </div>
+            <span class="os-tag"><span class="zh">零 WebView2</span><span class="en">Zero WebView2</span></span>
+          </div>
+          <ul class="os-bullets">
+            <li><span class="zh">Rust 原生窗口与高 DPI 抓屏，解压即用，不依赖沉重的 Electron 或浏览器内核</span><span class="en">Native Rust windows &amp; HiDPI capture out of the box—no Electron or heavy browser runtime</span></li>
+            <li><span class="zh">完整支持窗口吸附、透明圆角标注、双向长截图、15fps GIF 录制与悬浮贴图</span><span class="en">Full feature parity: window snap, alpha corners, scroll stitch, 15fps GIF, and floating pins</span></li>
+            <li><span class="zh">与 macOS 统一快捷键映射（Ctrl+Shift+A / R / H），多机切换零肌肉记忆成本</span><span class="en">Consistent shortcut layout (Ctrl+Shift+A / R / H) for effortless multi-machine switching</span></li>
+          </ul>
+          <a class="os-dl-btn" href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-windows-x64.zip">
+            <span class="zh">下载 Windows 版</span><span class="en">Download for Windows</span>
+          </a>
+        </div>
+
+        <div class="os-card" data-os="linux">
+          <div class="os-card-head">
+            <div class="os-title-wrap">
+              <div class="os-icon" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2.5"/><path d="M8 20h8M12 18v2"/><path d="m7.5 9.5 2.5 2-2.5 2M12 13.5h4.5"/></svg>
+              </div>
+              <div>
+                <div class="os-name">Linux</div>
+                <div class="os-arch">Ubuntu / Debian</div>
+              </div>
+            </div>
+            <span class="os-tag"><span class="zh">开源轻量</span><span class="en">Open &amp; Lean</span></span>
+          </div>
+          <ul class="os-bullets">
+            <li><span class="zh">原生桌面渲染与托盘常驻，内存用完通过 <code>malloc_trim</code> 主动归还系统</span><span class="en">Native desktop rendering &amp; system tray with active <code>malloc_trim</code> memory reclamation</span></li>
+            <li><span class="zh">本地完整支持全套标注、马赛克/毛玻璃、本地二维码扫描、长截图与 GIF 录制</span><span class="en">Complete local toolkit: annotations, blur/mosaic, QR decoding, scroll stitch, and GIF capture</span></li>
+            <li><span class="zh">GitHub Actions 三端同步自动构建，MIT 协议完全开源可审计</span><span class="en">Reproducible three-OS GitHub Actions builds, 100% open source under MIT License</span></li>
+          </ul>
+          <a class="os-dl-btn" href="https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-linux-x64.deb">
+            <span class="zh">下载 Linux 版</span><span class="en">Download for Linux</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
     <!-- FIRST-SCREEN REAL INTERACTIVE TRI STAGE -->
-    <section class="stage-wrap">
+    <section class="stage-wrap" id="playground">
       <div class="stage-bar">
         <span id="statusReadout">VS Code · 780 × 356 · R 16</span>
         <div class="stage-bar-right">
@@ -1057,7 +1648,7 @@
           </div>
           <div class="ocr-text" id="ocrText">pub fn stitch_frame(acc: &amp;mut RgbaImage, next: &amp;RgbaImage)
 TRI_TOKEN = tri_live_98a4f2c1e70b
-15 MB .dmg · 41 MB RSS · 36/36 CI Green</div>
+9.8 MB .dmg · 32 MB RAM · 38/38 CI Green</div>
           <button class="btn-primary" id="btnOcrCopy" style="height:30px;justify-content:center;font-size:12px;"><span class="zh">复制文字并关闭</span><span class="en">Copy &amp; Close</span></button>
         </div>
 
@@ -1109,100 +1700,268 @@ TRI_TOKEN = tri_live_98a4f2c1e70b
 
     </section>
 
-    <!-- COMPLETE PRODUCT INTRODUCTION -->
-    <section class="intro-section" id="features">
-      <div class="intro-header">
-        <h2><span class="zh">一个工具，覆盖截图前后每一步</span><span class="en">Everything from capture to pin, in one native app</span></h2>
-        <p><span class="zh">所有处理均在本地完成，不上传云端、无需账号，轻量到常驻后台几乎感受不到存在。</span><span class="en">Runs 100% locally with zero cloud uploads or sign-in, light enough to stay in your menu bar all day.</span></p>
+    <!-- USER-FIRST COMPACT BENTO HIGHLIGHTS -->
+    <section class="bento-section" id="features">
+      <div class="sec-head">
+        <div>
+          <h2><span class="zh">顺手，没有废话</span><span class="en">Fast, focused, zero bloat</span></h2>
+          <p><span class="zh">常用能力都在手边，一眼看懂、上手就会。</span><span class="en">Everything you reach for daily, one shortcut away.</span></p>
+        </div>
       </div>
 
-      <div class="pillar-list">
-        <div class="pillar">
-          <div class="pillar-title">
-            <h3><span class="zh">精准取景与圆角</span><span class="en">Framing &amp; Corners</span></h3>
-            <span><span class="zh">快到无感的呼出体验</span><span class="en">Instant zero-flash capture</span></span>
-          </div>
-          <div class="pillar-body">
-            <div class="feat-point">
-              <h4><span class="zh">窗口吸附与一键全屏</span><span class="en">Window Snap &amp; Full Screen</span></h4>
-              <p><span class="zh">移动鼠标自动吸附任意窗口边界或空白桌面；无需手动拖框，随时一键全选整个屏幕进入标注或复制。</span><span class="en">Hover snaps cleanly to any window or empty desktop, or grab the entire screen in one press without manual dragging.</span></p>
+      <div class="bento-grid">
+        <div class="bento-card">
+          <div class="bento-top">
+            <div class="bento-icon g" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.6V10Q4 4 10 4H19.6V19.6Z"/><circle cx="10" cy="10" r="1.6" fill="currentColor" stroke="none"/></svg>
             </div>
-            <div class="feat-point">
-              <h4><span class="zh">直接拖拽透明圆角 + 像素放大镜</span><span class="en">Direct Transparent Radius &amp; Picker</span></h4>
-              <p><span class="zh">拖动选区四角直接导出真透明圆角 PNG，并自动记住你上次的圆角与画笔偏好；自带放大镜实时读取 HEX / RGB 色值。</span><span class="en">Drag corners directly for alpha-transparent rounded PNGs with persisted prefs, plus a live HEX / RGB pixel magnifier.</span></p>
-            </div>
+            <span class="bento-pill">Snap + R</span>
           </div>
+          <h3><span class="zh">秒抓窗口 &amp; 真圆角</span><span class="en">Window Snap &amp; Alpha Corners</span></h3>
+          <p><span class="zh">划过自动吸附窗口，拖四角直接出真透明圆角，顺带放大镜取色。</span><span class="en">Auto-snap any window, drag corners for transparent radius, pick HEX/RGB live.</span></p>
         </div>
 
-        <div class="pillar">
-          <div class="pillar-title">
-            <h3><span class="zh">可二次编辑的标注系统</span><span class="en">Editable Annotations</span></h3>
-            <span><span class="zh">画完即选中，随时微调</span><span class="en">Auto-select &amp; live tuning</span></span>
-          </div>
-          <div class="pillar-body">
-            <div class="feat-point">
-              <h4><span class="zh">△ □ ○ 图形与聚光灯并集高亮</span><span class="en">△ □ ○ Shapes &amp; Union Spotlight</span></h4>
-              <p><span class="zh">任意标注画完自动进入选中态，调整粗细或换色实时生效，可随时拖动或删除；聚光灯支持三角形、矩形与圆形，多块叠加时交集始终 100% 透亮。</span><span class="en">Every stroke auto-selects for live width/color tweaks and repositioning; triangle, rect, and circle spotlights always keep intersections bright.</span></p>
+        <div class="bento-card">
+          <div class="bento-top">
+            <div class="bento-icon v" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M3.2 7.8V3.2H7.8M16.2 3.2H20.8V7.8M20.8 16.2V20.8H16.2M7.8 20.8H3.2V16.2"/><circle cx="12" cy="12" r="4" stroke-linecap="round"/></svg>
             </div>
-            <div class="feat-point">
-              <h4><span class="zh">马赛克 / 毛玻璃双模式 · 序号与全量表情</span><span class="en">Mosaic / Blur · Sequences &amp; Emojis</span></h4>
-              <p><span class="zh">打码支持像素马赛克与高斯毛玻璃两种模式并可独立调圆角；序号支持 123 / abc / ABC / ⅠⅡⅢ 四种体系；表情支持高频快捷与全分类面板。</span><span class="en">Switch pixelated mosaic or frosted blur with custom corner radius; 4 numbering systems and a full categorized Emoji picker.</span></p>
-            </div>
+            <span class="bento-pill">△ □ ○</span>
           </div>
+          <h3><span class="zh">随手标，随时改</span><span class="en">Editable Annotations</span></h3>
+          <p><span class="zh">聚光灯、毛玻璃、马赛克、箭头与序号画完即选中，随时拖动或换色。</span><span class="en">Spotlight, blur, mosaic, arrows &amp; steps auto-select for instant tweaks.</span></p>
         </div>
 
-        <div class="pillar">
-          <div class="pillar-title">
-            <h3><span class="zh">长截图、GIF 与离线识别</span><span class="en">Scroll, GIF &amp; Offline Vision</span></h3>
-            <span><span class="zh">Rust 原生加速，纯本地</span><span class="en">Rust native, 100% offline</span></span>
-          </div>
-          <div class="pillar-body">
-            <div class="feat-point">
-              <h4><span class="zh">双向防重长截图 + 15fps 单红点 GIF</span><span class="en">Bidirectional Scroll &amp; 15fps GIF</span></h4>
-              <p><span class="zh">高精度行梯度匹配算法支持向上、向下双向无缝拼接并杜绝重复帧，右侧实时预览长度；录屏仅留一颗红点悬浮胶囊，结束自动多核编码写入剪贴板。</span><span class="en">High-precision gradient matching stitches upward and downward without duplicate frames; single red-dot GIF capsule encodes straight to clipboard.</span></p>
+        <div class="bento-card">
+          <div class="bento-top">
+            <div class="bento-icon p" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><polygon points="5.4,4.8 18.6,4.8 21.2,7.4 21.2,16.6 18.6,19.2 5.4,19.2 2.8,16.6 2.8,7.4"/><circle cx="12" cy="12" r="3.2" fill="#ff4d5a" stroke="none"/></svg>
             </div>
-            <div class="feat-point">
-              <h4><span class="zh">离线 OCR 识字 + 多二维码编号点选</span><span class="en">Offline OCR &amp; Multi-QR Picker</span></h4>
-              <p><span class="zh">离线快速提取图片文字，复制文案后自动收起浮窗；同屏识别到多个二维码时直接标出 1 / 2 / 3，点哪个复制哪个链接。</span><span class="en">Fast local text recognition with auto-dismiss on copy; multiple QR codes get clickable 1 / 2 / 3 badges right on screen.</span></p>
-            </div>
+            <span class="bento-pill">Scroll · GIF</span>
           </div>
+          <h3><span class="zh">长截图 &amp; 15fps GIF</span><span class="en">Scroll Stitch &amp; 15fps GIF</span></h3>
+          <p><span class="zh">上下滚动无缝拼长图；点红点录 GIF，停录直接粘贴发给同事。</span><span class="en">Seamless bidirectional scroll capture, plus single-dot GIF straight to clipboard.</span></p>
         </div>
 
-        <div class="pillar">
-          <div class="pillar-title">
-            <h3><span class="zh">贴图、历史与自由定制</span><span class="en">Pin, History &amp; Themes</span></h3>
-            <span><span class="zh">15 MB 原生三端，无广告</span><span class="en">15 MB native, zero bloat</span></span>
-          </div>
-          <div class="pillar-body">
-            <div class="feat-point">
-              <h4><span class="zh">零缝隙圆角悬浮贴图 + 缩略图历史</span><span class="en">Seamless Floating Pin &amp; History</span></h4>
-              <p><span class="zh">贴图外框严格贴合圆角无背景穿帮，悬停淡入胶囊调透明度与复制，支持触控板双指捏合缩放和双击关闭；历史抽屉缓存轻量缩略图，划过即在左侧同水平线无遮挡预览。</span><span class="en">Edge-accurate rounded pins with hover pill controls, pinch zoom, and double-click close; cached-thumbnail history with left-side live preview.</span></p>
+        <div class="bento-card">
+          <div class="bento-top">
+            <div class="bento-icon c" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M3.2 7.6V3.2H7.6M16.4 3.2H20.8V7.6M20.8 16.4V20.8H16.4M7.6 20.8H3.2V16.4"/><line x1="2.8" y1="12" x2="21.2" y2="12" stroke-linecap="round"/></svg>
             </div>
-            <div class="feat-point">
-              <h4><span class="zh">6 套正交主题 + 工具栏按需裁剪</span><span class="en">6 Orthogonal Themes &amp; Custom Dock</span></h4>
-              <p><span class="zh">浅色/深色与 Classic、Dracula、Tokyo Night、Catppuccin、Nord、One Dark 自由组合；常用按钮与 5 个标注色板可按需定制，支持应用内一键检查更新。</span><span class="en">Mix light/dark with 6 curated themes, toggle only the toolbar buttons you use, customize your 5 swatches, and update in-app.</span></p>
-            </div>
+            <span class="bento-pill">0.1s Offline</span>
           </div>
+          <h3><span class="zh">离线识字 &amp; 多码点选</span><span class="en">Offline OCR &amp; Multi-QR</span></h3>
+          <p><span class="zh">独立热子进程最低 0.1 秒提文字、闲置自动退出释放；多个二维码编 1/2/3 点选复制。</span><span class="en">~0.1s warm isolated local OCR with 15s auto-exit; clickable 1/2/3 badges for multiple QR codes.</span></p>
+        </div>
+
+        <div class="bento-card">
+          <div class="bento-top">
+            <div class="bento-icon g" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="14.2,3.4 20.6,9.8 18.2,12.2 15.6,11.4 12,15 12.8,18 11.2,19.6 4.4,12.8 6,11.2 9,12 12.6,8.4 11.8,5.8"/><line x1="7.8" y1="16.2" x2="3.4" y2="20.6"/></svg>
+            </div>
+            <span class="bento-pill">Pin · Live GIF</span>
+          </div>
+          <h3><span class="zh">无框贴图 &amp; 动图历史</span><span class="en">Floating Pin &amp; Live History</span></h3>
+          <p><span class="zh">一键钉在最前、双指捏合调透明度；历史抽屉悬停 GIF 直接循环播放。</span><span class="en">Pin borderless on top with pinch-zoom; hover GIFs in history to play live.</span></p>
+        </div>
+
+        <div class="bento-card">
+          <div class="bento-top">
+            <div class="bento-icon v" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><polygon points="7.8,3.4 16.2,3.4 20.6,7.8 20.6,16.2 16.2,20.6 7.8,20.6 3.4,16.2 3.4,7.8"/><polygon points="12,3.4 16.2,3.4 20.6,7.8 20.6,16.2 16.2,20.6 12,20.6" fill="currentColor" stroke="none"/></svg>
+            </div>
+            <span class="bento-pill">32 MB · 6 Themes</span>
+          </div>
+          <h3><span class="zh">轻到无感，随你定制</span><span class="en">32 MB Idle · 6 Themes</span></h3>
+          <p><span class="zh">32 MB 极低常驻，内置 6 套主题画廊，工具栏按钮与 5 色板按需开关。</span><span class="en">Stays at ~32 MB idle with 6 visual themes, custom swatches, and toggleable dock.</span></p>
         </div>
       </div>
     </section>
 
-    <!-- Relatable Everyday Scenarios (User Experience focus) -->
-    <section class="scenarios" id="scenarios">
-      <h2><span class="zh">日常顺手的三个瞬间</span><span class="en">Three moments TRI feels effortless</span></h2>
-      <div class="sc-grid">
-        <div class="sc-item">
-          <h3><span class="zh">写文档与提 PR 评审</span><span class="en">Docs &amp; PR reviews</span></h3>
-          <p><span class="zh">吸附窗口自动带圆角，用聚光灯圈出重点、毛玻璃遮掉 Token，回车直接粘贴进文档或 GitHub 评论，整个过程不到 5 秒。</span><span class="en">Snap a window with clean rounded corners, spotlight the exact line, blur tokens, hit Enter and paste straight into docs or a PR.</span></p>
+    <!-- OPEN-SOURCE COMMUNITY VOICE & SCENARIO MARQUEE (Pause on Hover) -->
+    <section class="marquee-section" id="voices">
+      <div class="sec-head">
+        <div>
+          <h2><span class="zh">为什么选择换到 TRI</span><span class="en">Why people switch to TRI</span></h2>
+          <p><span class="zh">面向日常高频截图与开源桌面用户打磨的真实痛点，鼠标悬停可暂停细看。</span><span class="en">Built around real everyday friction on macOS, Windows &amp; Linux — hover to pause.</span></p>
         </div>
-        <div class="sc-item">
-          <h3><span class="zh">对照设计稿或报错写代码</span><span class="en">Side-by-side reference</span></h3>
-          <p><span class="zh">把设计稿或终端报错一键贴在屏幕上，双指捏合放大看细节、滑一下透明度透过它继续敲代码，看完双击贴图瞬间收走。</span><span class="en">Pin a spec or stack trace on top of your editor, pinch to inspect pixels, lower opacity to type underneath, double-click to dismiss.</span></p>
+      </div>
+
+      <div class="marquee-shell" id="voiceMarquee">
+        <!-- Row 1 (scrolls left) -->
+        <div class="marquee-row r1">
+          <div class="voice-card">
+            <p class="voice-quote"><span class="zh">“以前开个 Electron 截图常驻 200 多兆，换 TRI 后后台只剩 32 MB，几乎感受不到它在跑。”</span><span class="en">“Switched from a 200 MB Electron capture app — TRI sits quietly at 32 MB all day.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#50fa7b"></span><span class="zh">内存强迫症</span><span class="en">Low-RAM setup</span></span><span>macOS</span></div>
+          </div>
+          <div class="voice-card">
+            <p class="voice-quote"><span class="zh">“提 PR 截报错，用聚光灯圈出关键行、毛玻璃挡住 Token，回车直接粘贴，5 秒搞定。”</span><span class="en">“Spotlight the stack trace, blur the API token, hit Enter — pasted into a PR in 5 seconds.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#bd93f9"></span><span class="zh">写文档 / PR 评审</span><span class="en">Docs &amp; PR review</span></span><span>Workflow</span></div>
+          </div>
+          <div class="voice-card">
+            <p class="voice-quote"><span class="zh">“公司配 Windows、家里用 Mac，快捷键和工具栏终于完全统一，不用切一次电脑忘一次键。”</span><span class="en">“Windows at work, macOS at home — identical shortcuts and dock on both machines.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#8be9fd"></span><span class="zh">多端切换党</span><span class="en">Multi-OS daily</span></span><span>Win + Mac</span></div>
+          </div>
+          <div class="voice-card">
+            <p class="voice-quote"><span class="zh">“离线 OCR 独立热子进程最低 0.1 秒秒出，15 秒不用自动退出归零，内网截代码毫无压力。”</span><span class="en">“~0.1s warm offline OCR in an isolated helper that auto-exits after 15s — safe for internal code.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#ff79c6"></span><span class="zh">隐私 &amp; 内网安全</span><span class="en">100% Offline</span></span><span>MIT</span></div>
+          </div>
+          <div class="voice-card">
+            <p class="voice-quote"><span class="zh">“录完 GIF 在历史抽屉里鼠标一划就能直接动起来看，挑最顺眼的那条一键复制发群。”</span><span class="en">“Hovering GIFs in history plays them live — grab the cleanest take in one click.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#ffb86c"></span><span class="zh">操作演示录屏</span><span class="en">Quick GIF demos</span></span><span>15fps</span></div>
+          </div>
+          <!-- Seamless duplicate set for Row 1 -->
+          <div class="voice-card" aria-hidden="true">
+            <p class="voice-quote"><span class="zh">“以前开个 Electron 截图常驻 200 多兆，换 TRI 后后台只剩 32 MB，几乎感受不到它在跑。”</span><span class="en">“Switched from a 200 MB Electron capture app — TRI sits quietly at 32 MB all day.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#50fa7b"></span><span class="zh">内存强迫症</span><span class="en">Low-RAM setup</span></span><span>macOS</span></div>
+          </div>
+          <div class="voice-card" aria-hidden="true">
+            <p class="voice-quote"><span class="zh">“提 PR 截报错，用聚光灯圈出关键行、毛玻璃挡住 Token，回车直接粘贴，5 秒搞定。”</span><span class="en">“Spotlight the stack trace, blur the API token, hit Enter — pasted into a PR in 5 seconds.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#bd93f9"></span><span class="zh">写文档 / PR 评审</span><span class="en">Docs &amp; PR review</span></span><span>Workflow</span></div>
+          </div>
+          <div class="voice-card" aria-hidden="true">
+            <p class="voice-quote"><span class="zh">“公司配 Windows、家里用 Mac，快捷键和工具栏终于完全统一，不用切一次电脑忘一次键。”</span><span class="en">“Windows at work, macOS at home — identical shortcuts and dock on both machines.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#8be9fd"></span><span class="zh">多端切换党</span><span class="en">Multi-OS daily</span></span><span>Win + Mac</span></div>
+          </div>
+          <div class="voice-card" aria-hidden="true">
+            <p class="voice-quote"><span class="zh">“离线 OCR 独立热子进程最低 0.1 秒秒出，15 秒不用自动退出归零，内网截代码毫无压力。”</span><span class="en">“~0.1s warm offline OCR in an isolated helper that auto-exits after 15s — safe for internal code.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#ff79c6"></span><span class="zh">隐私 &amp; 内网安全</span><span class="en">100% Offline</span></span><span>MIT</span></div>
+          </div>
+          <div class="voice-card" aria-hidden="true">
+            <p class="voice-quote"><span class="zh">“录完 GIF 在历史抽屉里鼠标一划就能直接动起来看，挑最顺眼的那条一键复制发群。”</span><span class="en">“Hovering GIFs in history plays them live — grab the cleanest take in one click.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#ffb86c"></span><span class="zh">操作演示录屏</span><span class="en">Quick GIF demos</span></span><span>15fps</span></div>
+          </div>
         </div>
-        <div class="sc-item">
-          <h3><span class="zh">发一条清晰的操作演示</span><span class="en">Quick demos in chat</span></h3>
-          <p><span class="zh">框选区域点红点录 15fps GIF，结束后自动写入剪贴板直接粘贴发给同事；需要长对话或长页面时，双向滚动长图一次拼完整。</span><span class="en">Record a crisp 15fps GIF straight into your clipboard, or stitch long threads and pages upward or downward without duplicate frames.</span></p>
+
+        <!-- Row 2 (scrolls right) -->
+        <div class="marquee-row r2">
+          <div class="voice-card">
+            <p class="voice-quote"><span class="zh">“把设计稿直接贴在编辑器上方，滑一下透明度对照写样式，看完双击贴图瞬间收走。”</span><span class="en">“Pin the spec right over my editor, dial down opacity to match pixels, double-click to dismiss.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#8be9fd"></span><span class="zh">前端 / 设计对照</span><span class="en">UI &amp; Frontend</span></span><span>Pin</span></div>
+          </div>
+          <div class="voice-card">
+            <p class="voice-quote"><span class="zh">“Linux 桌面找个好看又顺手的截图工具太难了，MIT 开源还能原生打包 .deb 真的省心。”</span><span class="en">“Finally a clean, native MIT screenshot tool for Linux without ugly dependencies.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#ff79c6"></span><span class="zh">Linux 桌面党</span><span class="en">Linux Desktop</span></span><span>.deb</span></div>
+          </div>
+          <div class="voice-card">
+            <p class="voice-quote"><span class="zh">“直接拖选区四角出真透明圆角 PNG，发公众号和小红书配图终于不用再套壳加背景了。”</span><span class="en">“Drag corners directly for alpha-transparent PNGs — ready for docs and posts straight away.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#50fa7b"></span><span class="zh">内容创作 / 教程</span><span class="en">Docs &amp; Guides</span></span><span>Alpha PNG</span></div>
+          </div>
+          <div class="voice-card">
+            <p class="voice-quote"><span class="zh">“页面上贴了三四个二维码时直接标 1 / 2 / 3，点哪个复制哪个链接，不用掏手机扫。”</span><span class="en">“Multiple QR codes on screen get 1 / 2 / 3 badges — click to copy without grabbing a phone.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#bd93f9"></span><span class="zh">多二维码识别</span><span class="en">Multi-QR Picker</span></span><span>Shortcut Q</span></div>
+          </div>
+          <div class="voice-card">
+            <p class="voice-quote"><span class="zh">“不用的按钮全能在工具栏关掉，配 Dracula 主题和自定义 5 色板，干净得像自己写的工具。”</span><span class="en">“Hide unused buttons, pick Dracula + custom 5 swatches — feels tailor-made.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#ffb86c"></span><span class="zh">极简定制派</span><span class="en">Minimalist</span></span><span>6 Themes</span></div>
+          </div>
+          <!-- Seamless duplicate set for Row 2 -->
+          <div class="voice-card" aria-hidden="true">
+            <p class="voice-quote"><span class="zh">“把设计稿直接贴在编辑器上方，滑一下透明度对照写样式，看完双击贴图瞬间收走。”</span><span class="en">“Pin the spec right over my editor, dial down opacity to match pixels, double-click to dismiss.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#8be9fd"></span><span class="zh">前端 / 设计对照</span><span class="en">UI &amp; Frontend</span></span><span>Pin</span></div>
+          </div>
+          <div class="voice-card" aria-hidden="true">
+            <p class="voice-quote"><span class="zh">“Linux 桌面找个好看又顺手的截图工具太难了，MIT 开源还能原生打包 .deb 真的省心。”</span><span class="en">“Finally a clean, native MIT screenshot tool for Linux without ugly dependencies.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#ff79c6"></span><span class="zh">Linux 桌面党</span><span class="en">Linux Desktop</span></span><span>.deb</span></div>
+          </div>
+          <div class="voice-card" aria-hidden="true">
+            <p class="voice-quote"><span class="zh">“直接拖选区四角出真透明圆角 PNG，发公众号和小红书配图终于不用再套壳加背景了。”</span><span class="en">“Drag corners directly for alpha-transparent PNGs — ready for docs and posts straight away.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#50fa7b"></span><span class="zh">内容创作 / 教程</span><span class="en">Docs &amp; Guides</span></span><span>Alpha PNG</span></div>
+          </div>
+          <div class="voice-card" aria-hidden="true">
+            <p class="voice-quote"><span class="zh">“页面上贴了三四个二维码时直接标 1 / 2 / 3，点哪个复制哪个链接，不用掏手机扫。”</span><span class="en">“Multiple QR codes on screen get 1 / 2 / 3 badges — click to copy without grabbing a phone.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#bd93f9"></span><span class="zh">多二维码识别</span><span class="en">Multi-QR Picker</span></span><span>Shortcut Q</span></div>
+          </div>
+          <div class="voice-card" aria-hidden="true">
+            <p class="voice-quote"><span class="zh">“不用的按钮全能在工具栏关掉，配 Dracula 主题和自定义 5 色板，干净得像自己写的工具。”</span><span class="en">“Hide unused buttons, pick Dracula + custom 5 swatches — feels tailor-made.”</span></p>
+            <div class="voice-meta"><span class="voice-role"><span class="voice-dot" style="background:#ffb86c"></span><span class="zh">极简定制派</span><span class="en">Minimalist</span></span><span>6 Themes</span></div>
+          </div>
         </div>
+      </div>
+
+      <div class="marquee-foot">
+        <span><span class="zh">基于真实高频使用场景整理 · 欢迎分享你的使用体验</span><span class="en">Curated around real daily capture scenarios — share yours on GitHub</span></span>
+        <a class="marquee-cta" href="https://github.com/vinono/tri/issues" target="_blank" rel="noopener">
+          <span class="zh">去 GitHub 提建议 / 点 Star →</span><span class="en">Feedback &amp; Star on GitHub →</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- OPEN-SOURCE & USER FAQ -->
+    <section class="faq-section" id="faq">
+      <div class="sec-head">
+        <div>
+          <h2><span class="zh">常见问题</span><span class="en">Frequently Asked Questions</span></h2>
+          <p><span class="zh">关于开源协议、隐私安全、三端兼容与权限的常见疑问。</span><span class="en">Quick answers on licensing, privacy, platform parity, and permissions.</span></p>
+        </div>
+      </div>
+
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>
+            <span><span class="zh">TRI 真的完全免费、没有付费墙和水印吗？</span><span class="en">Is TRI completely free with no paywalls or watermarks?</span></span>
+            <span class="faq-plus" aria-hidden="true">+</span>
+          </summary>
+          <div class="faq-body">
+            <span class="zh">是的，完全免费。TRI 以 MIT 协议在 GitHub 公开全部源码，无订阅、无功能解锁付费、无水印、无广告，个人与商业项目均可放心使用。</span>
+            <span class="en">Yes, 100% free and open source under the MIT License. All features—scroll stitch, GIF, offline OCR, themes, and pins—are unlocked with zero watermarks or ads.</span>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span><span class="zh">截图、历史记录和 OCR 会上传到云端吗？</span><span class="en">Do screenshots, history, or OCR ever leave my device?</span></span>
+            <span class="faq-plus" aria-hidden="true">+</span>
+          </summary>
+          <div class="faq-body">
+            <span class="zh">绝对不会。TRI 不需要登录账号、没有云同步、也不含任何遥测埋点；OCR、二维码解码与最近 20 条缩略图历史全部纯本地离线运行，断网也能正常使用。</span>
+            <span class="en">Never. TRI requires no sign-in and sends zero telemetry. OCR, QR scanning, GIF encoding, and the 20-item history cache run 100% locally offline.</span>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span><span class="zh">为什么安装包不到 10 MB、后台常驻才 32 MB？</span><span class="en">Why is it under 10 MB to install and ~32 MB idle?</span></span>
+            <span class="faq-plus" aria-hidden="true">+</span>
+          </summary>
+          <div class="faq-body">
+            <span class="zh">常见跨端或全功能截图工具往往需要 35–150 MB 安装包和 60–200 MB 常驻内存。TRI 不套壳浏览器，用 Rust 直接驱动系统原生窗口，并且用完截屏、历史或 OCR 后会立刻把缓存还给系统，全天挂后台也几乎无感。</span>
+            <span class="en">Many full-featured capture apps take 35–150 MB on disk and 60–200 MB in RAM. TRI uses native Rust windows instead of a bundled browser, and actively releases image buffers back to the OS as soon as you finish capturing.</span>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span><span class="zh">macOS 第一次打开提示“无法验证开发者”或没法截图怎么办？</span><span class="en">What if macOS blocks the first launch or asks for permission?</span></span>
+            <span class="faq-plus" aria-hidden="true">+</span>
+          </summary>
+          <div class="faq-body">
+            <span class="zh">因为是个人免费开源软件、未购买苹果开发者签名，首次打开只需两步：<strong>① 打开应用</strong>：在「应用程序」里右键点 TRI → 选「打开」（或到「系统设置 → 隐私与安全性」最下方点一次「仍要打开」），之后双击就能直接进；<strong>② 允许截屏</strong>：在「系统设置 → 隐私与安全性 → 屏幕录制」里把 TRI 的开关打开即可。</span>
+            <span class="en">Since TRI is a free indie open-source app without a paid Apple notarization certificate: <strong>1) Open once</strong> by right-clicking TRI in Applications → Open (or clicking “Open Anyway” at the bottom of System Settings → Privacy &amp; Security); <strong>2) Allow capture</strong> by toggling TRI on under Privacy &amp; Security → Screen Recording.</span>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span><span class="zh">macOS、Windows 和 Linux 三端功能一致吗？</span><span class="en">Do macOS, Windows, and Linux have the same features?</span></span>
+            <span class="faq-plus" aria-hidden="true">+</span>
+          </summary>
+          <div class="faq-body">
+            <span class="zh">核心功能三端保持一致：窗口吸附、透明圆角、可编辑标注、双向长截图、15fps GIF、多二维码扫描、无框贴图、本地历史与 6 套主题全部支持；离线 OCR 在 macOS 上调用独立 Vision 引擎（热态低至 ~0.1 秒）。</span>
+            <span class="en">Yes—window snap, alpha corners, editable annotations, scroll stitch, 15fps GIF, QR decoding, pins, history, and 6 themes work across all three OSes; macOS additionally uses an isolated native Vision daemon (~0.1s warm offline OCR).</span>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span><span class="zh">快捷键冲突或工具栏按钮太多可以自定义吗？</span><span class="en">Can I remap shortcuts or hide toolbar buttons I don't use?</span></span>
+            <span class="faq-plus" aria-hidden="true">+</span>
+          </summary>
+          <div class="faq-body">
+            <span class="zh">可以。在偏好设置中支持重录截图 / 录屏 / 历史三组全局快捷键（自动检测冲突），还能按分类自由隐藏不需要的工具栏按钮，并自定义 5 个常用标注颜色。</span>
+            <span class="en">Yes. Preferences lets you re-record all 3 global hotkeys with conflict detection, toggle individual toolbar buttons by category, and customize your 5 annotation swatches.</span>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -1219,18 +1978,18 @@ TRI_TOKEN = tri_live_98a4f2c1e70b
     const RELEASES = {
       macos: {
         url: "https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-macos-arm64.dmg",
-        zh: "一键下载 macOS 版 (.dmg · 15 MB)",
-        en: "Download for macOS (.dmg · 15 MB)",
+        zh: "下载 macOS 版",
+        en: "Download for macOS",
       },
       windows: {
         url: "https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-windows-x64.zip",
-        zh: "一键下载 Windows 版 (.zip · x64)",
-        en: "Download for Windows (.zip · x64)",
+        zh: "下载 Windows 版",
+        en: "Download for Windows",
       },
       linux: {
         url: "https://github.com/vinono/tri/releases/download/v1.1.0/TRI-1.1.0-linux-x64.deb",
-        zh: "一键下载 Linux 版 (.deb · x64)",
-        en: "Download for Linux (.deb · x64)",
+        zh: "下载 Linux 版",
+        en: "Download for Linux",
       },
     };
 
@@ -1251,7 +2010,559 @@ TRI_TOKEN = tri_live_98a4f2c1e70b
       document.getElementById("heroSmartDlLabel").textContent = lbl;
       const heroBrewRow = document.getElementById("heroBrewRow");
       if (heroBrewRow) heroBrewRow.style.display = visitorOS === "macos" ? "flex" : "none";
+      document.querySelectorAll("#osCardGrid .os-card").forEach((card) => {
+        const isCur = card.getAttribute("data-os") === visitorOS;
+        card.classList.toggle("current-os", isCur);
+        const tag = card.querySelector(".os-tag");
+        if (tag && isCur) {
+          tag.innerHTML = lang === "en" ? "Your OS" : "当前系统";
+        }
+      });
     }
+
+    // =========================================================================
+    // 0.5 HERO OPENING ANIMATION: △ □ ○ DROP → ROLL & GATHER → "咔嚓" BECOMES TRI LOGO!
+    // Exact 1:1 geometry from assets/app-icon.svg (viewBox 0 0 120 120, scaled by S = 1.2)
+    // =========================================================================
+    (function initHeroSnapAnimation() {
+      const stage = document.getElementById("heroSnapStage");
+      const cvs = document.getElementById("heroSnapCanvas");
+      const replayBtn = document.getElementById("heroSnapReplay");
+      const badge = document.getElementById("snapStageBadge");
+      if (!stage || !cvs) return;
+      const c = cvs.getContext("2d");
+
+      const LW = 720, LH = 224;
+      const S = 1.2; // 120 -> 144px exact TRI squircle icon
+      const LOGO_W = 120 * S; // 144
+      const CX = 360, CY = 114;
+      const LOGO_X = CX - LOGO_W / 2; // 288
+      const LOGO_Y = CY - LOGO_W / 2; // 42
+
+      // Exact target centers from assets/app-icon.svg (60, 40.5), (39.5, 77.5), (80.5, 77.5)
+      const TR_TX = LOGO_X + 60 * S,   TR_TY = LOGO_Y + 40.5 * S; // (360, 90.6)
+      const SQ_TX = LOGO_X + 39.5 * S, SQ_TY = LOGO_Y + 77.5 * S; // (335.4, 135)
+      const CI_TX = LOGO_X + 80.5 * S, CI_TY = LOGO_Y + 77.5 * S; // (384.6, 135)
+
+      // Exact shape dimensions from assets/app-icon.svg
+      const SQ_SIDE = 18.4 * S;  // 22.08
+      const SQ_RX   = 4 * S;     // 4.8
+      const CI_R    = 9.6 * S;   // 11.52
+      const STROKE_W = 4.8 * S;  // 5.76
+      const HALF_H  = SQ_SIDE / 2 + STROKE_W / 2; // ~13.92
+      const FLOOR   = SQ_TY + HALF_H; // ~148.9 -> shapes roll directly into exact logo Y!
+
+      const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      let rafId = null;
+      let startTs = 0;
+      let currentT = reduceMotion ? 3.6 : 0;
+
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+      const easeInOutCubic = (t) => {
+        const x = clamp(t, 0, 1);
+        return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+      };
+      const easeOutBack = (t, s = 1.65) => {
+        const x = clamp(t, 0, 1) - 1;
+        return 1 + (s + 1) * x * x * x + s * x * x;
+      };
+
+      function bounceDrop(elapsed, yStart, yFloor, g, e) {
+        if (elapsed <= 0) return { y: yStart, squash: 1, impact: 0 };
+        const h0 = Math.max(1, yFloor - yStart);
+        const t1 = Math.sqrt((2 * h0) / g);
+        if (elapsed < t1) {
+          return { y: yStart + 0.5 * g * elapsed * elapsed, squash: 1, impact: 0 };
+        }
+        let v = Math.sqrt(2 * g * h0) * e;
+        let rem = elapsed - t1;
+        let impact = Math.max(0, 1 - rem / 0.14);
+        for (let b = 0; b < 4; b++) {
+          const tb = (2 * v) / g;
+          if (tb < 0.04) break;
+          if (rem < tb) {
+            const y = yFloor - (v * rem - 0.5 * g * rem * rem);
+            const squash = b === 0 && rem < 0.09 ? 1 - 0.14 * Math.sin((rem / 0.09) * Math.PI) : 1;
+            return { y: Math.min(yFloor, y), squash, impact };
+          }
+          rem -= tb;
+          v *= e;
+          impact = Math.max(impact, Math.max(0, 1 - rem / 0.11) * 0.55);
+        }
+        return { y: yFloor, squash: 1, impact: 0 };
+      }
+
+      function rrect(ctx, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.lineTo(x + w - rr, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+        ctx.lineTo(x + w, y + h - rr);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+        ctx.lineTo(x + rr, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+        ctx.lineTo(x, y + rr);
+        ctx.quadraticCurveTo(x, y, x + rr, y);
+        ctx.closePath();
+      }
+
+      // 1:1 Logo Square (rect 18.4x18.4 rx=4, fill rgba(255,121,198,0.24), stroke #ff79c6 4.8)
+      function drawLogoSquare(ctx, x, y, rot, squashY, glowAlpha) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.scale(2 - squashY, squashY);
+        ctx.shadowColor = "rgba(255, 121, 198, " + (0.55 * glowAlpha) + ")";
+        ctx.shadowBlur = 12 * glowAlpha;
+        rrect(ctx, -SQ_SIDE / 2, -SQ_SIDE / 2, SQ_SIDE, SQ_SIDE, SQ_RX);
+        ctx.fillStyle = "rgba(255, 121, 198, 0.24)";
+        ctx.fill();
+        ctx.lineWidth = STROKE_W;
+        ctx.strokeStyle = "#ff79c6";
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 1:1 Logo Circle (r=9.6, fill rgba(139,233,253,0.24), stroke #8be9fd 4.8)
+      function drawLogoCircle(ctx, x, y, rot, squashY, glowAlpha, rollHintAlpha) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.scale(2 - squashY, squashY);
+        ctx.shadowColor = "rgba(139, 233, 253, " + (0.55 * glowAlpha) + ")";
+        ctx.shadowBlur = 12 * glowAlpha;
+        ctx.beginPath();
+        ctx.arc(0, 0, CI_R, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(139, 233, 253, 0.24)";
+        ctx.fill();
+        ctx.lineWidth = STROKE_W;
+        ctx.strokeStyle = "#8be9fd";
+        ctx.stroke();
+        // Faint rolling highlight ONLY while rolling (fades to 0 before snap so final logo is 1:1 pure!)
+        if (rollHintAlpha > 0.02) {
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = "rgba(255, 255, 255, " + (0.55 * rollHintAlpha) + ")";
+          ctx.lineWidth = 1.6;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.arc(0, 0, CI_R - 4.2, -0.5, 0.65);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 1:1 Logo Triangle (60,29.8 -> 71.4,49.4 -> 48.6,49.4 relative to well center 60,40.5)
+      function drawLogoTriangle(ctx, x, y, rot, squashY, glowAlpha) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.scale(2 - squashY, squashY);
+        ctx.shadowColor = "rgba(80, 250, 123, " + (0.55 * glowAlpha) + ")";
+        ctx.shadowBlur = 12 * glowAlpha;
+        ctx.beginPath();
+        ctx.moveTo(0, (29.8 - 40.5) * S);
+        ctx.lineTo((71.4 - 60) * S, (49.4 - 40.5) * S);
+        ctx.lineTo((48.6 - 60) * S, (49.4 - 40.5) * S);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(80, 250, 123, 0.24)";
+        ctx.fill();
+        ctx.lineWidth = STROKE_W;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#50fa7b";
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Exact 4-corner viewfinder brackets from assets/app-icon.svg (inset 14, r 9, arm 21, stroke 5.2)
+      function drawLogoBrackets(ctx, x, y, size, color, lw) {
+        const sc = size / 120;
+        const p = (v) => v * sc;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        // TL: M14 35 V23 Q14 14 23 14 H35
+        ctx.moveTo(p(14), p(35)); ctx.lineTo(p(14), p(23)); ctx.quadraticCurveTo(p(14), p(14), p(23), p(14)); ctx.lineTo(p(35), p(14));
+        // TR: M85 14 H97 Q106 14 106 23 V35
+        ctx.moveTo(p(85), p(14)); ctx.lineTo(p(97), p(14)); ctx.quadraticCurveTo(p(106), p(14), p(106), p(23)); ctx.lineTo(p(106), p(35));
+        // BR: M106 85 V97 Q106 106 97 106 H85
+        ctx.moveTo(p(106), p(85)); ctx.lineTo(p(106), p(97)); ctx.quadraticCurveTo(p(106), p(106), p(97), p(106)); ctx.lineTo(p(85), p(106));
+        // BL: M35 106 H23 Q14 106 14 97 V85
+        ctx.moveTo(p(35), p(106)); ctx.lineTo(p(23), p(106)); ctx.quadraticCurveTo(p(14), p(106), p(14), p(97)); ctx.lineTo(p(14), p(85));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawStage(t) {
+        const rect = stage.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const cw = Math.max(320, Math.round(rect.width));
+        const ch = Math.max(180, Math.round(rect.height));
+        if (cvs.width !== cw * dpr || cvs.height !== ch * dpr) {
+          cvs.width = cw * dpr;
+          cvs.height = ch * dpr;
+        }
+        c.save();
+        c.scale((cw * dpr) / LW, (ch * dpr) / LH);
+        c.clearRect(0, 0, LW, LH);
+
+        // 1. Subtle studio drafting dot-grid & floor line
+        c.fillStyle = "rgba(255, 255, 255, 0.055)";
+        for (let gx = 24; gx < LW; gx += 28) {
+          for (let gy = 20; gy < LH - 14; gy += 28) {
+            c.fillRect(gx, gy, 1.2, 1.2);
+          }
+        }
+        const floorFade = 1 - easeOutCubic((t - 2.35) / 0.35);
+        if (floorFade > 0.01) {
+          const fGrad = c.createLinearGradient(90, FLOOR, LW - 90, FLOOR);
+          fGrad.addColorStop(0, "rgba(255,255,255,0)");
+          fGrad.addColorStop(0.5, "rgba(255,255,255," + (0.14 * floorFade) + ")");
+          fGrad.addColorStop(1, "rgba(255,255,255,0)");
+          c.strokeStyle = fGrad;
+          c.lineWidth = 1;
+          c.beginPath(); c.moveTo(90, FLOOR); c.lineTo(LW - 90, FLOOR); c.stroke();
+        }
+
+        // 2. Drop → Roll & Gather physics directly into exact logo coordinates!
+        const sqDrop = bounceDrop(t - 0.04, -30, SQ_TY, 1760, 0.46);
+        const ciDrop = bounceDrop(t - 0.19, -30, CI_TY, 1740, 0.54);
+        const trDrop = bounceDrop(t - 0.35, -36, SQ_TY + 1, 1720, 0.46);
+
+        const gatherP = easeInOutCubic((t - 1.08) / 0.78);
+        const hopP = clamp((t - 1.24) / 0.62, 0, 1);
+        const hopEase = easeInOutCubic(hopP);
+        const bumpElapsed = t - 1.86;
+        const bumpWave = bumpElapsed > 0 && bumpElapsed < 0.34
+          ? Math.sin((bumpElapsed / 0.34) * Math.PI) * Math.exp(-bumpElapsed * 5.6)
+          : 0;
+
+        // Square rolls from left (200) into exact SQ_TX (335.4)
+        const sqX = lerp(200, SQ_TX, gatherP) - bumpWave * 4.5;
+        const sqY = sqDrop.y - Math.abs(Math.sin(gatherP * Math.PI * 2)) * 4.5 * (1 - gatherP * 0.65);
+        const sqRot = lerp(-0.36, 0, easeOutCubic(t / 0.85)) + gatherP * Math.PI * 1.0 - bumpWave * 0.06;
+
+        // Circle rolls from right (520) into exact CI_TX (384.6)
+        const ciX = lerp(520, CI_TX, gatherP) + bumpWave * 4.5;
+        const ciY = ciDrop.y;
+        const ciRot = (ciX - 520) / CI_R;
+        const ciRollHint = clamp((t - 1.05) / 0.15, 0, 1) * (1 - clamp((t - 1.78) / 0.18, 0, 1));
+
+        // Triangle drops center (360) then hops neatly onto exact TR_TY (90.6)
+        const trX = TR_TX + Math.sin(hopP * Math.PI) * -5;
+        const trY = hopP <= 0
+          ? trDrop.y
+          : lerp(SQ_TY + 1, TR_TY, hopEase) - Math.sin(hopP * Math.PI) * 28 + bumpWave * 3;
+        const trRot = hopP <= 0
+          ? lerp(0.28, 0, easeOutCubic((t - 0.35) / 0.70))
+          : Math.sin(hopP * Math.PI) * 0.14;
+        const trSquash = hopP > 0.85 ? 1 - bumpWave * 0.12 : trDrop.squash;
+
+        // Subtle landing impact ripples
+        const drawFloorRipple = (x, impact, color) => {
+          if (impact <= 0.02) return;
+          c.save();
+          c.strokeStyle = color;
+          c.globalAlpha = impact * 0.5;
+          c.lineWidth = 1.5;
+          c.beginPath();
+          c.ellipse(x, FLOOR, 11 + (1 - impact) * 24, 2.8 + (1 - impact) * 2.5, 0, 0, Math.PI * 2);
+          c.stroke();
+          c.restore();
+        };
+        drawFloorRipple(200, sqDrop.impact, "#ff79c6");
+        drawFloorRipple(520, ciDrop.impact, "#8be9fd");
+        drawFloorRipple(360, trDrop.impact, "#50fa7b");
+
+        // 3. Viewfinder Lock-On -> Shutter Snap ("咔嚓!") -> Exact TRI Squircle App Icon!
+        const lockP = easeOutBack((t - 1.98) / 0.46, 1.3);
+        const snapElapsed = t - 2.48;
+        const isSnapped = snapElapsed >= 0;
+        const snapEase = isSnapped ? easeOutCubic(clamp(snapElapsed / 0.34, 0, 1)) : 0;
+        const cardScale = isSnapped ? 1 + 0.055 * Math.sin(clamp(snapElapsed / 0.34, 0, 1) * Math.PI) : 1;
+
+        // Square viewfinder shrinks from 280x280 down to exact 144x144 (LOGO_W)
+        const vfSize = lerp(268, LOGO_W, clamp(lockP, 0, 1.04));
+        const vfX = CX - vfSize / 2;
+        const vfY = CY - vfSize / 2;
+        const sqInset = 2 * (vfSize / 120);
+        const sqRx = 28 * (vfSize / 120);
+
+        // Dim outside viewfinder during lock-on, soften cleanly after snap
+        if (t >= 1.98) {
+          const dimIn = easeOutCubic((t - 1.98) / 0.32);
+          const dimOut = isSnapped ? easeOutCubic(snapElapsed / 0.5) * 0.36 : 0;
+          const dimAlpha = Math.max(0, 0.56 * dimIn - dimOut);
+          c.save();
+          c.fillStyle = "rgba(6, 7, 11, " + dimAlpha + ")";
+          c.beginPath();
+          c.rect(0, 0, LW, LH);
+          rrect(c, vfX + sqInset, vfY + sqInset, vfSize - sqInset * 2, vfSize - sqInset * 2, sqRx);
+          c.fill("evenodd");
+          c.restore();
+        }
+
+        // Everything inside the TRI App Icon squircle
+        c.save();
+        if (isSnapped) {
+          c.translate(CX, CY);
+          c.scale(cardScale, cardScale);
+          c.translate(-CX, -CY);
+
+          // Exact macOS squircle base gradient (#30344a -> #1e2030 -> #131520) + shadow
+          const bx = LOGO_X + 2 * S, by = LOGO_Y + 2 * S, bw = 116 * S, br = 28 * S;
+          c.save();
+          c.globalAlpha = snapEase;
+          c.shadowColor = "rgba(0, 0, 0, 0.62)";
+          c.shadowBlur = 32;
+          c.shadowOffsetY = 12;
+          const bgGrad = c.createLinearGradient(bx, by, bx + bw, by + bw);
+          bgGrad.addColorStop(0, "#30344a");
+          bgGrad.addColorStop(0.55, "#1e2030");
+          bgGrad.addColorStop(1, "#131520");
+          rrect(c, bx, by, bw, bw, br);
+          c.fillStyle = bgGrad;
+          c.fill();
+          c.restore();
+
+          // Exact top-left radial optical sheen (cx=30%, cy=18%, r=72%)
+          c.save();
+          c.globalAlpha = snapEase;
+          rrect(c, bx, by, bw, bw, br);
+          c.clip();
+          const sheen = c.createRadialGradient(bx + bw * 0.30, by + bw * 0.18, 2, bx + bw * 0.30, by + bw * 0.18, bw * 0.72);
+          sheen.addColorStop(0, "rgba(189, 147, 249, 0.22)");
+          sheen.addColorStop(1, "rgba(189, 147, 249, 0)");
+          c.fillStyle = sheen;
+          c.fillRect(bx, by, bw, bw);
+          c.restore();
+
+          // Squircle border (rgba(189,147,249,0.42), stroke-width 1.8*S)
+          c.save();
+          c.globalAlpha = snapEase;
+          rrect(c, bx, by, bw, bw, br);
+          c.lineWidth = 1.8 * S;
+          c.strokeStyle = "rgba(189, 147, 249, 0.46)";
+          c.stroke();
+          c.restore();
+
+          // Exact 3 circular keycap wells from assets/app-icon.svg (r = 18.5 * S)
+          const wellP = easeOutBack(clamp((snapElapsed - 0.04) / 0.36, 0, 1), 1.3);
+          const wells = [
+            { x: TR_TX, y: TR_TY, fill: "rgba(80, 250, 123, 0.14)" },
+            { x: SQ_TX, y: SQ_TY, fill: "rgba(255, 121, 198, 0.14)" },
+            { x: CI_TX, y: CI_TY, fill: "rgba(139, 233, 253, 0.14)" },
+          ];
+          c.save();
+          c.globalAlpha = clamp(wellP, 0, 1);
+          wells.forEach((w) => {
+            c.beginPath();
+            c.arc(w.x, w.y, 18.5 * S * clamp(wellP, 0.6, 1.04), 0, Math.PI * 2);
+            c.fillStyle = w.fill;
+            c.fill();
+            c.lineWidth = 1.2 * S;
+            c.strokeStyle = "rgba(255, 255, 255, 0.10)";
+            c.stroke();
+          });
+          c.restore();
+        }
+
+        // Contact floor shadows while rolling (before snap)
+        if (!isSnapped) {
+          const shadowOf = (x, y, maxR) => {
+            const h = Math.max(0, FLOOR - y - HALF_H);
+            const a = clamp(0.32 * (1 - h / 160), 0, 0.32);
+            if (a <= 0.01) return;
+            c.fillStyle = "rgba(0,0,0," + a + ")";
+            c.beginPath();
+            c.ellipse(x, FLOOR + 1, maxR * (1 - h / 240), 2.8, 0, 0, Math.PI * 2);
+            c.fill();
+          };
+          shadowOf(sqX, sqY, 14);
+          shadowOf(ciX, ciY, 14);
+          shadowOf(trX, trY, 14);
+        }
+
+        // Draw the 3 exact TRI logo shapes
+        const glowAmt = isSnapped ? 0.55 : 1.0;
+        drawLogoSquare(c, sqX, sqY, sqRot, sqDrop.squash, glowAmt);
+        drawLogoCircle(c, ciX, ciY, ciRot, ciDrop.squash, glowAmt, ciRollHint);
+        drawLogoTriangle(c, trX, trY, trRot, trSquash, glowAmt);
+
+        // Exact 4-corner purple viewfinder brackets (#bd93f9, stroke 5.2*S)
+        if (t >= 1.98) {
+          const vfAlpha = easeOutCubic((t - 1.98) / 0.24);
+          c.save();
+          c.globalAlpha = vfAlpha;
+          c.shadowColor = "rgba(189, 147, 249, " + (isSnapped ? 0.35 : 0.65) + ")";
+          c.shadowBlur = isSnapped ? 8 : 14;
+          drawLogoBrackets(c, vfX, vfY, vfSize, "#bd93f9", 5.2 * (vfSize / 120));
+          c.restore();
+
+          // Live TRI size pill above top-left of viewfinder
+          const pillW = 148, pillH = 21;
+          const pillX = vfX + 4, pillY = Math.max(10, vfY - 26);
+          c.save();
+          c.globalAlpha = vfAlpha;
+          rrect(c, pillX, pillY, pillW, pillH, 7);
+          c.fillStyle = "rgba(24, 26, 36, 0.94)";
+          c.fill();
+          c.lineWidth = 1;
+          c.strokeStyle = "rgba(255, 255, 255, 0.16)";
+          c.stroke();
+          c.fillStyle = isSnapped ? "#bd93f9" : "#50fa7b";
+          c.beginPath(); c.arc(pillX + 11, pillY + pillH / 2, 3, 0, Math.PI * 2); c.fill();
+          c.fillStyle = "#f1f3f8";
+          c.font = '600 10px ui-monospace, "SF Mono", Menlo, monospace';
+          c.textBaseline = "middle";
+          c.fillText("TRI · 120 × 120 · R28", pillX + 20, pillY + pillH / 2 + 0.5);
+          c.restore();
+        }
+
+        // Optical Shutter Flash ("咔嚓!") inside squircle
+        if (isSnapped && snapElapsed < 0.36) {
+          const flashA = Math.pow(1 - snapElapsed / 0.36, 2.2) * 0.92;
+          const bx = LOGO_X + 2 * S, by = LOGO_Y + 2 * S, bw = 116 * S, br = 28 * S;
+          c.save();
+          rrect(c, bx, by, bw, bw, br);
+          c.fillStyle = "rgba(248, 244, 255, " + flashA + ")";
+          c.fill();
+          c.restore();
+        }
+
+        // Tiny TRI floating micro-dock pill below the snapped logo
+        if (isSnapped) {
+          const dockP = easeOutBack(clamp((snapElapsed - 0.10) / 0.35, 0, 1), 1.4);
+          const dockW = 104, dockH = 22;
+          const dockX = CX - dockW / 2;
+          const dockY = LOGO_Y + LOGO_W + 8 + (1 - dockP) * 6;
+          c.save();
+          c.globalAlpha = clamp(dockP, 0, 1);
+          c.shadowColor = "rgba(0,0,0,0.45)";
+          c.shadowBlur = 12;
+          rrect(c, dockX, dockY, dockW, dockH, 99);
+          c.fillStyle = "rgba(24, 26, 36, 0.94)";
+          c.fill();
+          c.shadowBlur = 0;
+          c.lineWidth = 1;
+          c.strokeStyle = "rgba(255,255,255,0.16)";
+          c.stroke();
+          ["#50fa7b", "#ff79c6", "#8be9fd"].forEach((col, idx) => {
+            c.fillStyle = col;
+            c.beginPath(); c.arc(dockX + 16 + idx * 14, dockY + dockH / 2, 3, 0, Math.PI * 2); c.fill();
+          });
+          c.fillStyle = "rgba(255,255,255,0.14)";
+          c.fillRect(dockX + 54, dockY + 5, 1, 12);
+          rrect(c, dockX + 61, dockY + 4, 36, 14, 99);
+          c.fillStyle = "#f1f3f8";
+          c.fill();
+          c.fillStyle = "#101218";
+          c.font = '700 8.5px ui-monospace, "SF Mono", Menlo, monospace';
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillText("PIN ✓", dockX + 79, dockY + 11.5);
+          c.restore();
+        }
+        c.restore(); // end snapped logo transform
+
+        // Shockwave ring + "咔嚓!" / "SNAP!" callout
+        if (isSnapped) {
+          if (snapElapsed < 0.50) {
+            const rw = easeOutCubic(snapElapsed / 0.50);
+            const bx = LOGO_X + 2 * S, by = LOGO_Y + 2 * S, bw = 116 * S, br = 28 * S;
+            c.save();
+            c.globalAlpha = (1 - rw) * 0.55;
+            rrect(c, bx - rw * 24, by - rw * 24, bw + rw * 48, bw + rw * 48, br + rw * 8);
+            c.lineWidth = 1.6;
+            c.strokeStyle = "#bd93f9";
+            c.stroke();
+            c.restore();
+          }
+          const popP = easeOutBack(clamp(snapElapsed / 0.28, 0, 1), 1.8);
+          const callout = "Snap!";
+          const tagX = LOGO_X + LOGO_W + 34;
+          const tagY = 66 - easeOutCubic(clamp(snapElapsed / 0.48, 0, 1)) * 8;
+          c.save();
+          c.translate(tagX, tagY);
+          c.rotate(0.08);
+          c.scale(popP, popP);
+          rrect(c, -30, -13, 60, 26, 99);
+          c.fillStyle = "rgba(189, 147, 249, 0.22)";
+          c.fill();
+          c.lineWidth = 1.25;
+          c.strokeStyle = "rgba(189, 147, 249, 0.72)";
+          c.stroke();
+          c.fillStyle = "#f4ecff";
+          c.font = '700 11.5px -apple-system, BlinkMacSystemFont, "PingFang SC", ui-monospace, monospace';
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillText(callout, 0, 0.5);
+          c.restore();
+        }
+
+        c.restore();
+      }
+
+      function updateBadge(snapped) {
+        if (!badge) return;
+        badge.classList.toggle("snapped", snapped);
+        badge.innerHTML = snapped
+          ? '<span class="zh">✓ 已 Snap! 合照 · 点击重播</span><span class="en">✓ Group snapped · Click to replay</span>'
+          : '<span class="zh">△ □ ○ 集合中…</span><span class="en">△ □ ○ gathering…</span>';
+        if (replayBtn) replayBtn.classList.toggle("visible", snapped);
+      }
+
+      function tick(now) {
+        if (!startTs) startTs = now;
+        currentT = (now - startTs) / 1000;
+        drawStage(currentT);
+        if (currentT >= 2.52 && replayBtn && !replayBtn.classList.contains("visible")) {
+          updateBadge(true);
+        }
+        if (currentT < 3.6) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = null;
+          drawStage(3.6);
+          updateBadge(true);
+        }
+      }
+
+      function play() {
+        if (rafId) cancelAnimationFrame(rafId);
+        startTs = 0;
+        currentT = 0;
+        updateBadge(false);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      stage.addEventListener("click", play);
+      stage.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); play(); }
+      });
+      if (replayBtn) {
+        replayBtn.addEventListener("click", (e) => { e.stopPropagation(); play(); });
+      }
+      window.addEventListener("resize", () => { if (!rafId) drawStage(currentT); });
+      const langBtn = document.getElementById("langToggle");
+      if (langBtn) {
+        langBtn.addEventListener("click", () => setTimeout(() => { if (!rafId) drawStage(currentT); }, 0));
+      }
+
+      if (reduceMotion) {
+        drawStage(3.6);
+        updateBadge(true);
+      } else {
+        play();
+      }
+    })();
 
     // =========================================================================
     // 1. EXACT 1:1 SCHEME D PURE-LINEAR SVG ICONS (from src/icons.tsx)
@@ -1482,7 +2793,7 @@ TRI_TOKEN = tri_live_98a4f2c1e70b
       sc.fillText("TRI_TOKEN = tri_live_98a4f2c1e70b", codeX + 14, cardY + 46);
       sc.fillStyle = "#c8d0e4";
       sc.font = "11.5px ui-monospace, Menlo, monospace";
-      sc.fillText("15 MB .dmg · 41 MB RSS · Local Only", codeX + 14, cardY + 67);
+      sc.fillText("9.8 MB .dmg · 32 MB RAM · Local Only", codeX + 14, cardY + 67);
 
       drawMiniQr(sc, wx + ww - 194, cardY + 4, 76, 1);
       drawMiniQr(sc, wx + ww - 102, cardY + 4, 76, 2);
@@ -1698,12 +3009,13 @@ TRI_TOKEN = tri_live_98a4f2c1e70b
 
       selPill.style.left = sel.x + "px";
       selPill.style.top = Math.max(12, sel.y - 28) + "px";
-      selPill.textContent = `${isFullscreen ? "全屏" : "VS Code"} · ${sel.w} × ${sel.h}${cornerRadius > 0 ? " · R " + cornerRadius : ""}`;
+      const fsLabel = document.documentElement.getAttribute("data-lang") === "en" ? "Fullscreen" : "全屏";
+      selPill.textContent = `${isFullscreen ? fsLabel : "VS Code"} · ${sel.w} × ${sel.h}${cornerRadius > 0 ? " · R " + cornerRadius : ""}`;
 
       const inset = Math.max(14, cornerRadius * 0.7 + 8);
       cornerHandle.style.left = (sel.x + inset) + "px";
       cornerHandle.style.top = (sel.y + inset) + "px";
-      document.getElementById("statusReadout").textContent = `${isFullscreen ? "全屏" : "VS Code"} · ${sel.w} × ${sel.h} · R ${cornerRadius}`;
+      document.getElementById("statusReadout").textContent = `${isFullscreen ? fsLabel : "VS Code"} · ${sel.w} × ${sel.h} · R ${cornerRadius}`;
     }
 
     function exportSelectionCanvas() {
@@ -1810,8 +3122,10 @@ TRI_TOKEN = tri_live_98a4f2c1e70b
       pinEl.style.top = Math.max(24, sel.y + 24) + "px";
       applyPinGeometry();
       pinEl.classList.add("open");
-      recordHistory("PNG", "贴图截图");
-      showToast("已贴图：滚轮/双指/⌘± 缩放 (25%–300%) · ⌘0 复位 · 拖拽移动 · 悬停显胶囊 · 双击关闭");
+      recordHistory("PNG", document.documentElement.getAttribute("data-lang") === "en" ? "Pinned capture" : "贴图截图");
+      showToast(document.documentElement.getAttribute("data-lang") === "en"
+        ? "Pinned: scroll / ⌘± to zoom (25%–300%) · ⌘0 reset · drag to move · double-click to close"
+        : "已贴图：滚轮/双指/⌘± 缩放 (25%–300%) · ⌘0 复位 · 拖拽移动 · 悬停显胶囊 · 双击关闭");
     }
 
     // Wheel / Trackpad Pinch Zoom — same 0.01/0.08 factors as PinWindow.tsx handleWheel.
@@ -2119,9 +3433,11 @@ TRI_TOKEN = tri_live_98a4f2c1e70b
         activeTool = null; renderToolbar();
         scrollCount = 1;
         document.getElementById("scrollStripBox").innerHTML = `<div class="scroll-seg">Frame 01 · Base (${sel.h}px)</div>`;
-        document.getElementById("scrollMeta").textContent = `1 段`;
+        document.getElementById("scrollMeta").textContent = document.documentElement.getAttribute("data-lang") === "en" ? "1 seg" : "1 段";
         document.getElementById("scrollPreview").classList.add("open");
-        showToast("已进入长截图：点击右侧「+ 滚一段」体验拼接");
+        showToast(document.documentElement.getAttribute("data-lang") === "en"
+          ? "Scroll capture ready: click “+ Scroll” on the right to stitch"
+          : "已进入长截图：点击右侧「+ 滚一段」体验拼接");
         return;
       }
       if (id === "gif") {
@@ -2143,7 +3459,9 @@ TRI_TOKEN = tri_live_98a4f2c1e70b
         activeTool = null; renderToolbar();
         document.getElementById("qrBadge1").classList.add("open");
         document.getElementById("qrBadge2").classList.add("open");
-        showToast("检测到 2 个二维码，点击 1 / 2 复制链接");
+        showToast(document.documentElement.getAttribute("data-lang") === "en"
+          ? "Found 2 QR codes — click 1 / 2 to copy link"
+          : "检测到 2 个二维码，点击 1 / 2 复制链接");
         return;
       }
       if (id === "pin") { openRealPinWindow(); return; }
@@ -2152,13 +3470,14 @@ TRI_TOKEN = tri_live_98a4f2c1e70b
         a.href = exportSelectionDataUrl();
         a.download = "TRI-capture.png";
         a.click();
-        recordHistory("PNG", "保存 PNG");
-        showToast("已导出 TRI-capture.png");
+        recordHistory("PNG", document.documentElement.getAttribute("data-lang") === "en" ? "Saved PNG" : "保存 PNG");
+        showToast(document.documentElement.getAttribute("data-lang") === "en" ? "Exported TRI-capture.png" : "已导出 TRI-capture.png");
         return;
       }
       if (id === "copy") {
-        recordHistory("PNG", "剪贴板截图");
-        void copyCanvasToClipboard(exportSelectionCanvas(), `已复制选区图片 (${sel.w} × ${sel.h})`);
+        const isEn = document.documentElement.getAttribute("data-lang") === "en";
+        recordHistory("PNG", isEn ? "Clipboard capture" : "剪贴板截图");
+        void copyCanvasToClipboard(exportSelectionCanvas(), isEn ? `Copied selection (${sel.w} × ${sel.h})` : `已复制选区图片 (${sel.w} × ${sel.h})`);
       }
     }
 
@@ -2440,17 +3759,57 @@ TRI_TOKEN = tri_live_98a4f2c1e70b
     };
     document.addEventListener("click", (e) => { if (!e.target.closest("#dockThemePicker")) setThemeMenu(false); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && themeMenu.classList.contains("open")) { setThemeMenu(false); themeTrigger.focus(); } });
-    document.getElementById("langToggle").onclick = (e) => {
-      const next = document.documentElement.getAttribute("data-lang") === "zh" ? "en" : "zh";
+    const LANDING_LANG_KEY = "tri-landing-lang";
+    function detectInitialLandingLang() {
+      try {
+        const saved = localStorage.getItem(LANDING_LANG_KEY);
+        if (saved === "zh" || saved === "en") return saved;
+      } catch {}
+      const nav = (navigator.language || (navigator.languages && navigator.languages[0]) || "en").toLowerCase();
+      return nav.startsWith("zh") ? "zh" : "en";
+    }
+    function applyLandingLang(lang, persist = false) {
+      const next = lang === "zh" ? "zh" : "en";
       document.documentElement.setAttribute("data-lang", next);
-      e.target.textContent = next === "zh" ? "EN" : "中文";
+      document.documentElement.setAttribute("lang", next === "zh" ? "zh-CN" : "en");
+      document.title = next === "zh"
+        ? "TRI — 原生跨平台截图、长截图、GIF 与贴图工具"
+        : "TRI — Native Cross-Platform Screenshot, Scroll, GIF & Pin Studio";
+      const toggleBtn = document.getElementById("langToggle");
+      if (toggleBtn) {
+        toggleBtn.textContent = next === "zh" ? "EN" : "中文";
+        toggleBtn.setAttribute("aria-label", next === "zh" ? "Switch to English" : "切换为简体中文");
+      }
+      if (inlineTextInput) {
+        inlineTextInput.placeholder = next === "zh" ? "输入文字，回车确认" : "Type text, Enter to confirm";
+      }
+      if (cornerHandle) cornerHandle.title = next === "zh" ? "拖拽调节圆角半径" : "Drag to adjust corner radius";
+      if (pinEl) pinEl.title = next === "zh"
+        ? "拖拽移动 · 滚轮/双指/⌘± 缩放 · ⌘0 复位 · 双击关闭"
+        : "Drag to move · Scroll / ⌘± to zoom · ⌘0 reset · Double-click to close";
+      const gifStopBtn = document.getElementById("btnGifStop");
+      if (gifStopBtn) gifStopBtn.title = next === "zh" ? "点击结束录制" : "Click to stop recording";
+      const pinCopyBtn = document.getElementById("btnPinCopy");
+      if (pinCopyBtn) pinCopyBtn.title = next === "zh" ? "复制贴图" : "Copy pinned image";
+      const pinCloseBtn = document.getElementById("btnPinClose");
+      if (pinCloseBtn) pinCloseBtn.title = next === "zh" ? "关闭贴图" : "Close pin";
+      if (persist) {
+        try { localStorage.setItem(LANDING_LANG_KEY, next); } catch {}
+      }
       syncSmartDownload();
+      drawFrame();
+    }
+    applyLandingLang(detectInitialLandingLang(), false);
+    document.getElementById("langToggle").onclick = () => {
+      const next = document.documentElement.getAttribute("data-lang") === "zh" ? "en" : "zh";
+      applyLandingLang(next, true);
     };
 
     window.addEventListener("keydown", (e) => {
       if (document.activeElement === inlineTextInput) return;
-      if (magnifierOn && e.key === "Tab") { e.preventDefault(); magFormat = magFormat === "hex" ? "rgb" : "hex"; showToast("取色格式已切换为 " + magFormat.toUpperCase()); return; }
-      if (magnifierOn && e.key.toLowerCase() === "c") { navigator.clipboard?.writeText(lastMagColor).catch(() => {}); showToast("已复制色值 " + lastMagColor); return; }
+      const isEn = document.documentElement.getAttribute("data-lang") === "en";
+      if (magnifierOn && e.key === "Tab") { e.preventDefault(); magFormat = magFormat === "hex" ? "rgb" : "hex"; showToast(isEn ? "Color format: " + magFormat.toUpperCase() : "取色格式已切换为 " + magFormat.toUpperCase()); return; }
+      if (magnifierOn && e.key.toLowerCase() === "c") { navigator.clipboard?.writeText(lastMagColor).catch(() => {}); showToast(isEn ? "Copied color " + lastMagColor : "已复制色值 " + lastMagColor); return; }
       // ⌘+ / ⌘- / ⌘0 zoom the pinned image, exactly like the PinWindow.tsx keymap
       if (pinEl.classList.contains("open") && (e.metaKey || e.ctrlKey) && ["=", "+", "-", "0"].includes(e.key)) {
         e.preventDefault();

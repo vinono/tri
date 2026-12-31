@@ -1,6 +1,6 @@
 import { Image, keymap, Text, View } from "nsh";
 import { getStrings, type Strings } from "./i18n";
-import { AppIcon } from "./icons";
+import { AppIcon, type IconName } from "./icons";
 import { FONT_MONO, type ThemePalette } from "./theme";
 
 export interface ScrollCaptureStats {
@@ -37,131 +37,50 @@ export interface ScrollPreviewWindowProps {
   stats: () => ScrollCaptureStats;
   palette: () => ThemePalette;
   strings?: () => Strings;
-  /** Visible panel height (excluding transparent shadow padding). */
   panelHeight: number;
 }
 
-/**
- * Right-side live stitched preview panel for scrolling capture.
- * Renders the latest constant-time cropped viewport strip from Rust (max 3x width tall)
- * anchored to the newest scrolled edge for buttery-smooth zero-stutter updates.
- */
 export function ScrollPreviewWindow(props: ScrollPreviewWindowProps) {
-  const pal = () => props.palette();
-  const st = () => props.stats();
+  const pal = () => props.palette(), st = () => props.stats();
   const t = () => (props.strings ? props.strings() : getStrings("zh"));
-  const headerH = 26;
-  const imgPad = 6;
-  const imgW = SCROLL_PREVIEW_WIDTH - imgPad * 2 - 2;
+  const headerH = 26, imgPad = 6, imgW = SCROLL_PREVIEW_WIDTH - imgPad * 2 - 2;
   const viewportH = Math.max(80, props.panelHeight - headerH - imgPad * 2 - 2);
-
-  // Matches Rust `encode_preview_data_url` which crops the latest `min(h, w * 3)` region
-  const imgDisplayHeight = () => {
-    const w = Math.max(1, st().totalWidth);
-    const h = Math.max(1, st().totalHeight);
-    const croppedH = Math.min(h, w * 3);
-    return Math.max(40, Math.round(imgW * (croppedH / w)));
+  const imgDisplayH = () => {
+    const w = Math.max(1, st().totalWidth), h = Math.max(1, st().totalHeight);
+    return Math.max(40, Math.round(imgW * (Math.min(h, w * 3) / w)));
   };
 
-  const alignLatestEnd = () => (st().lastDirection === "up" ? "flex-start" : "flex-end");
-
   return (
-    <View
-      style={{
-        width: SCROLL_PREVIEW_WIN_WIDTH,
-        height: props.panelHeight + SCROLL_PREVIEW_PAD * 2,
-        padding: SCROLL_PREVIEW_PAD,
-        backgroundColor: "transparent",
-      }}
-    >
+    <View style={{ width: SCROLL_PREVIEW_WIN_WIDTH, height: props.panelHeight + SCROLL_PREVIEW_PAD * 2, padding: SCROLL_PREVIEW_PAD, backgroundColor: "transparent" }}>
       <View
         testID="scroll-preview-panel"
         style={{
-          width: SCROLL_PREVIEW_WIDTH,
-          height: props.panelHeight,
-          borderRadius: 11,
-          backgroundColor: pal().surfaceDock,
-          borderWidth: 1,
-          borderColor: pal().borderStrong,
-          boxShadow: "0 3px 9px rgba(0, 0, 0, 0.28)",
-          overflow: "hidden",
-          flexDirection: "column",
+          width: SCROLL_PREVIEW_WIDTH, height: props.panelHeight, borderRadius: 12, backgroundColor: pal().surfaceDock,
+          borderWidth: 1, borderColor: pal().borderStrong, boxShadow: pal().shadowDock, overflow: "hidden", flexDirection: "column",
         }}
       >
-        <View
-          style={{
-            height: headerH,
-            paddingHorizontal: 8,
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            borderBottomWidth: 1,
-            borderBottomColor: pal().borderHairline,
-          }}
-        >
+        <View style={{ height: headerH, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: pal().surfaceTitlebar, borderBottomWidth: 1, borderBottomColor: pal().borderHairline }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-            <View
-              style={{
-                width: 6,
-                height: 6,
-                borderRadius: 99,
-                backgroundColor: pal().success,
-              }}
-            />
-            <Text style={{ fontSize: 10.5, fontWeight: "600", color: pal().inkPrimary }}>
-              {t().scrollPreviewTitle}
-            </Text>
+            <View style={{ width: 10, height: 10, borderRadius: 99, backgroundColor: "rgba(52, 199, 89, 0.22)", justifyContent: "center", alignItems: "center" }}>
+              <View style={{ width: 5.5, height: 5.5, borderRadius: 99, backgroundColor: pal().success }} />
+            </View>
+            <Text style={{ fontSize: 10.5, fontWeight: "600", color: pal().inkPrimary }}>{t().scrollPreviewTitle}</Text>
           </View>
-          <Text
-            testID="scroll-preview-frames"
-            style={{
-              fontFamily: FONT_MONO,
-              fontSize: 10,
-              fontWeight: "600",
-              color: pal().inkSecondary,
-              fontVariant: ["tabular-nums"],
-            }}
-          >
+          <Text testID="scroll-preview-frames" style={{ fontFamily: FONT_MONO, fontSize: 10, fontWeight: "600", color: pal().inkSecondary, fontVariant: ["tabular-nums"] }}>
             {`${st().frameCount} ${t().scrollFramesSuffix}`}
           </Text>
         </View>
-
-        <View
-          style={{
-            flex: 1,
-            padding: imgPad,
-            backgroundColor: pal().surfaceWindow,
-          }}
-        >
-          <View
-            style={{
-              width: imgW,
-              height: viewportH,
-              borderRadius: 6,
-              overflow: "hidden",
-              backgroundColor: pal().surfaceSubtle,
-              borderWidth: 1,
-              borderColor: pal().borderHairline,
-              justifyContent: imgDisplayHeight() > viewportH ? alignLatestEnd() : "flex-start",
-              alignItems: "center",
-            }}
-          >
+        <View style={{ flex: 1, padding: imgPad, backgroundColor: pal().surfaceWindow }}>
+          <View style={{
+            width: imgW, height: viewportH, borderRadius: 6, overflow: "hidden", backgroundColor: pal().surfaceSubtle,
+            borderWidth: 1, borderColor: pal().borderHairline, alignItems: "center",
+            justifyContent: imgDisplayH() > viewportH ? (st().lastDirection === "up" ? "flex-start" : "flex-end") : "flex-start",
+          }}>
             <If when={st().previewUrl !== null}>
-              <Image
-                testID="scroll-preview-image"
-                src={st().previewUrl ?? ""}
-                fadeDuration={0}
-                style={{
-                  width: imgW,
-                  height: imgDisplayHeight(),
-                  objectFit: "fill",
-                }}
-              />
+              <Image testID="scroll-preview-image" src={st().previewUrl ?? ""} fadeDuration={0} style={{ width: imgW, height: imgDisplayH(), objectFit: "fill" }} />
             </If>
             <If when={st().previewUrl === null}>
-              <Text style={{ fontSize: 10.5, color: pal().inkMuted, marginTop: 24 }}>
-                {t().scrollWaiting}
-              </Text>
+              <Text style={{ fontSize: 10.5, color: pal().inkMuted, marginTop: 24 }}>{t().scrollWaiting}</Text>
             </If>
           </View>
         </View>
@@ -170,168 +89,52 @@ export function ScrollPreviewWindow(props: ScrollPreviewWindowProps) {
   );
 }
 
-/**
- * Scheme L2 ultra-minimal single-row floating pill for live scrolling capture:
- * live green dot + clean dimensions + pure-icon Copy / Save / Pin / Cancel.
- * Wrapped in transparent padding with shadow: false on the OS window to avoid black corners.
- */
 export function ScrollCaptureWindow(props: ScrollCaptureWindowProps) {
-  const pal = () => props.palette();
-  const st = () => props.stats();
+  const pal = () => props.palette(), st = () => props.stats();
+  keymap.bind({
+    escape: () => props.onCancel(),
+    enter: () => void props.onFinishCopy(),
+    s: () => void props.onFinishSave(),
+    p: () => void props.onFinishPin(),
+  }, { when: "always" });
 
-  keymap.bind(
-    {
-      escape: () => props.onCancel(),
-      enter: () => void props.onFinishCopy(),
-      s: () => void props.onFinishSave(),
-      p: () => void props.onFinishPin(),
-    },
-    { when: "always" },
+  const pillBtn = (testID: string, label: string, icon: IconName, onPress: () => void, primary = false, dimOnBusy = true, color?: string) => (
+    <View
+      role="button" testID={testID} accessibilityLabel={label} onPress={onPress}
+      hoverStyle={{ backgroundColor: primary ? pal().ctaBgHover : pal().surfaceHover }} activeStyle={{ scale: 0.92 }}
+      style={{
+        width: primary ? 30 : 24, height: primary ? 26 : 24, borderRadius: 99, justifyContent: "center", alignItems: "center",
+        cursor: "pointer", backgroundColor: primary ? pal().ctaBg : "transparent", opacity: dimOnBusy && st().busy ? 0.55 : 1,
+      }}
+    >
+      <AppIcon name={icon} size={12.5} color={primary ? pal().ctaInk : (color ?? pal().inkPrimary)} strokeWidth={primary ? 2.2 : undefined} />
+    </View>
   );
 
   return (
-    <View
-      style={{
-        width: SCROLL_WIN_WIDTH,
-        height: SCROLL_WIN_HEIGHT,
-        padding: SCROLL_HUD_PAD,
-        justifyContent: "center",
-        alignItems: "center",
-        backgroundColor: "transparent",
-      }}
-    >
+    <View style={{ width: SCROLL_WIN_WIDTH, height: SCROLL_WIN_HEIGHT, padding: SCROLL_HUD_PAD, justifyContent: "center", alignItems: "center", backgroundColor: "transparent" }}>
       <View
-        testID="scroll-capture-hud"
-        desktop={{ windowDrag: true }}
+        testID="scroll-capture-hud" desktop={{ windowDrag: true }}
         style={{
-          width: SCROLL_BAR_WIDTH,
-          height: SCROLL_BAR_HEIGHT,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          paddingLeft: 12,
-          paddingRight: 7,
-          borderRadius: 99,
-          backgroundColor: pal().surfaceDock,
-          borderWidth: 1,
-          borderColor: pal().borderStrong,
-          boxShadow: "0 3px 9px rgba(0, 0, 0, 0.28)",
+          width: SCROLL_BAR_WIDTH, height: SCROLL_BAR_HEIGHT, flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+          paddingLeft: 11, paddingRight: 7, borderRadius: 99, backgroundColor: pal().surfaceDock,
+          borderWidth: 1, borderColor: pal().borderStrong, boxShadow: pal().shadowDock,
         }}
       >
-        {/* Live status dot + pure pixel dimensions */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-          <View
-            style={{
-              width: 7,
-              height: 7,
-              borderRadius: 99,
-              backgroundColor: pal().success,
-            }}
-          />
-          <Text
-            testID="scroll-capture-size"
-            style={{
-              fontFamily: FONT_MONO,
-              fontSize: 11.5,
-              fontWeight: "700",
-              color: pal().inkPrimary,
-              fontVariant: ["tabular-nums"],
-            }}
-          >
+          <View style={{ width: 12, height: 12, borderRadius: 99, backgroundColor: "rgba(52, 199, 89, 0.22)", justifyContent: "center", alignItems: "center" }}>
+            <View style={{ width: 6.5, height: 6.5, borderRadius: 99, backgroundColor: pal().success }} />
+          </View>
+          <Text testID="scroll-capture-size" style={{ fontFamily: FONT_MONO, fontSize: 11.5, fontWeight: "700", color: pal().inkPrimary, fontVariant: ["tabular-nums"] }}>
             {`${st().totalWidth} × ${st().totalHeight}`}
           </Text>
         </View>
-
-        {/* Pure-icon action group (no blocking tooltips) */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-          <View
-            style={{
-              width: 1,
-              height: 16,
-              backgroundColor: pal().borderHairline,
-              marginRight: 2,
-            }}
-          />
-
-          <View
-            role="button"
-            testID="scroll-finish-copy"
-            accessibilityLabel="Copy scroll capture (Enter)"
-            onPress={() => void props.onFinishCopy()}
-            hoverStyle={{ backgroundColor: pal().ctaBgHover }}
-            activeStyle={{ scale: 0.92 }}
-            style={{
-              width: 30,
-              height: 26,
-              borderRadius: 99,
-              backgroundColor: pal().ctaBg,
-              justifyContent: "center",
-              alignItems: "center",
-              cursor: "pointer",
-              opacity: st().busy ? 0.55 : 1,
-            }}
-          >
-            <AppIcon name="check" size={12.5} color={pal().ctaInk} strokeWidth={2.2} />
-          </View>
-
-          <View
-            role="button"
-            testID="scroll-finish-save"
-            accessibilityLabel="Save scroll capture (S)"
-            onPress={() => void props.onFinishSave()}
-            hoverStyle={{ backgroundColor: pal().surfaceHover }}
-            activeStyle={{ scale: 0.92 }}
-            style={{
-              width: 24,
-              height: 24,
-              borderRadius: 99,
-              justifyContent: "center",
-              alignItems: "center",
-              cursor: "pointer",
-              opacity: st().busy ? 0.55 : 1,
-            }}
-          >
-            <AppIcon name="save" size={12.5} color={pal().inkPrimary} />
-          </View>
-
-          <View
-            role="button"
-            testID="scroll-finish-pin"
-            accessibilityLabel="Pin scroll capture (P)"
-            onPress={() => void props.onFinishPin()}
-            hoverStyle={{ backgroundColor: pal().surfaceHover }}
-            activeStyle={{ scale: 0.92 }}
-            style={{
-              width: 24,
-              height: 24,
-              borderRadius: 99,
-              justifyContent: "center",
-              alignItems: "center",
-              cursor: "pointer",
-              opacity: st().busy ? 0.55 : 1,
-            }}
-          >
-            <AppIcon name="pin" size={12.5} color={pal().inkPrimary} />
-          </View>
-
-          <View
-            role="button"
-            testID="scroll-cancel"
-            accessibilityLabel="Cancel scroll capture (Esc)"
-            onPress={() => props.onCancel()}
-            hoverStyle={{ backgroundColor: pal().surfaceHover }}
-            activeStyle={{ scale: 0.92 }}
-            style={{
-              width: 24,
-              height: 24,
-              borderRadius: 99,
-              justifyContent: "center",
-              alignItems: "center",
-              cursor: "pointer",
-            }}
-          >
-            <AppIcon name="close" size={12.5} color={pal().inkSecondary} />
-          </View>
+          <View style={{ width: 1, height: 16, backgroundColor: pal().borderHairline, marginRight: 2 }} />
+          {pillBtn("scroll-finish-copy", "Copy scroll capture (Enter)", "check", () => void props.onFinishCopy(), true)}
+          {pillBtn("scroll-finish-save", "Save scroll capture (S)", "save", () => void props.onFinishSave())}
+          {pillBtn("scroll-finish-pin", "Pin scroll capture (P)", "pin", () => void props.onFinishPin())}
+          {pillBtn("scroll-cancel", "Cancel scroll capture (Esc)", "close", () => props.onCancel(), false, false, pal().inkSecondary)}
         </View>
       </View>
     </View>

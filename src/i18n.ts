@@ -5,118 +5,44 @@ export function resolveLanguage(mode: LanguageMode, systemLocale: string): Resol
   return systemLocale.toLowerCase().startsWith("zh") ? "zh" : "en";
 }
 
-export interface Strings {
-  appName: string;
-  prefsTitle: string;
-  tabGeneral: string;
-  tabAppearance: string;
-  tabToolbar: string;
-  tabHistory: string;
-  btnCapture: string;
-  btnRecord: string;
-  btnOpen: string;
-  btnRestoreAll: string;
-  btnResetColors: string;
-  btnClear: string;
-  btnAuthorize: string;
-  sectionAppearance: string;
-  appearanceSystem: string;
-  appearanceLight: string;
-  appearanceDark: string;
-  labelSystem: string;
-  labelThemes: string;
-  labelAnnotColors: string;
-  labelCustomHex: string;
-  sectionLanguage: string;
-  langSystem: string;
-  langZh: string;
-  langEn: string;
-  sectionShortcuts: string;
-  labelCaptureHotkey: string;
-  labelCaptureHotkeyConflict: string;
-  labelRecordHotkey: string;
-  labelRecordHotkeyConflict: string;
-  labelHistoryHotkey: string;
-  labelHistoryHotkeyConflict: string;
-  recordingPrompt: string;
-  recordNeedModifier: string;
-  recordConflict: string;
-  labelSaveDir: string;
-  labelDoubleClickCopy: string;
-  needPermission: string;
-  sectionToolbar: string;
-  toolbarPreviewEmpty: string;
-  sectionHistory: string;
-  historyTitle: string;
-  historyEmpty: string;
-  historyEmptyHint: string;
-  kindPng: string;
-  kindScroll: string;
-  kindGif: string;
-  trayCapture: string;
-  trayFullscreen: string;
-  trayQuickRecord: string;
-  trayHistory: string;
-  trayPrefs: string;
-  trayThemes: string;
-  trayCheckUpdates: string;
-  trayAbout: string;
-  trayQuit: string;
-  aboutTagline: string;
-  aboutClose: string;
-  aboutCheckUpdates: string;
-  aboutCheckingUpdates: string;
-  aboutDevModeUpdaterHint: (ver: string) => string;
-  aboutUpToDateHint: (ver: string) => string;
-  followSystemPrefix: string;
-  currentAppearancePrefix: string;
-  themeLightLabel: string;
-  themeDarkLabel: string;
-  // Capture overlay & tools
-  freeSelection: string;
-  windowSnap: string;
-  fullScreen: string;
-  cornerRadiusShort: string;
-  hoverHintCapture: string;
-  hoverHintGif: string;
-  magnifierHint: string;
-  noQrDetected: string;
-  qrCopyPrefix: string;
-  // Sub-bar
-  modeMosaic: string;
-  modeBlur: string;
-  emojiPickerTitle: string;
-  emojiSearchPlaceholder: string;
-  emojiMoreLabel: string;
-  // Scroll / GIF / OCR
-  scrollPreviewTitle: string;
-  scrollFramesSuffix: string;
-  scrollWaiting: string;
-  gifEncoding: string;
-  // Relative time
-  justNow: string;
-  minutesAgo: (n: number) => string;
-  hoursAgo: (n: number) => string;
-  daysAgo: (n: number) => string;
-  // Toolbar short labels & tooltips
-  toolbarLabels: Record<ToolbarToggleKey, string>;
-  toolbarTips: Record<ToolbarToggleKey | "undo" | "copy", string>;
-  // Actions / status
-  actionCopied: string;
-  actionSaved: string;
-  actionPinned: string;
-}
-
-const ZH: Strings = {
+const ZH = {
   appName: "TRI",
   prefsTitle: "TRI 偏好设置",
   tabGeneral: "通用",
   tabAppearance: "外观",
   tabToolbar: "工具栏",
-  tabHistory: "历史",
-  btnCapture: "截图",
-  btnRecord: "录屏",
+  tabAbout: "关于",
+  permReady: "屏幕录制已授权",
+  permMissing: "需要屏幕录制权限",
+  replayOnboarding: "重新观看新手引导",
+  menuCaptureGroup: "捕捉",
+  menuEditGroup: "编辑",
+  obWelcomeTitle: "咔嚓一下，定格屏幕每一刻",
+  obWelcomeSub: "原生轻量、全离线免费。花 10 秒完成权限与快捷键配置即可上手。",
+  obStartBtn: "开始配置",
+  obSkipBtn: "跳过引导",
+  obStep2Title: "权限与快捷键配置",
+  obStep2Sub: "开启屏幕录制权限，并确认你最顺手的 3 组快捷键。",
+  obStep2TitleNoPerm: "全局快捷键配置",
+  obStep2SubNoPerm: "确认你最顺手的 3 组全局快捷键，点击按键即可重录。",
+  obPermTitle: "屏幕录制权限",
+  obPermGranted: "已授权",
+  obPermPending: "待开启",
+  obPermGuide: "在系统设置「屏幕录制」中把 TRI 开关打开；若系统提示「退出并重新打开」，点确认即可。",
+  obOpenPermBtn: "打开屏幕录制设置",
+  obHotkeysTitle: "全局快捷键（点击按键可重录）",
+  obStep3Title: "一切就绪！",
+  obStep3Sub: "关闭窗口不会退出，TRI 会静静待在顶部菜单栏随时待命。",
+  obStep3SubTray: "关闭窗口不会退出，TRI 会静静待在系统托盘随时待命。",
+  obTip1: "点一下吸窗口",
+  obTip2: "拖四角变圆角",
+  obTip3: "回车直接复制",
+  obTryCaptureBtn: "试着截第一张图",
+  obFinishBtn: "进入设置",
+  obPrevBtn: "上一步",
+  obNextBtn: "下一步",
   btnOpen: "打开",
+  btnChange: "更改…",
   btnRestoreAll: "全部恢复",
   btnResetColors: "恢复默认",
   btnClear: "清空",
@@ -127,7 +53,7 @@ const ZH: Strings = {
   appearanceDark: "深色",
   labelSystem: "系统",
   labelThemes: "主题",
-  labelAnnotColors: "标注 5 色板（点击可自定义）",
+  labelAnnotColors: "标注色板",
   labelCustomHex: "自定义色值",
   sectionLanguage: "语言",
   langSystem: "跟随系统",
@@ -147,16 +73,13 @@ const ZH: Strings = {
   labelDoubleClickCopy: "双击选区复制",
   needPermission: "需要屏幕录制权限",
   sectionToolbar: "截图工具栏",
-  toolbarPreviewEmpty: "仅保留撤销与复制",
-  sectionHistory: "最近记录",
   historyTitle: "本地最近截图",
   historyEmpty: "暂无本地截图历史",
-  historyEmptyHint: "复制、保存、贴图、长截图或录 GIF 后自动暂存最近 20 条（纯本地）",
+  historyEmptyHint: "复制、保存、贴图、长截图或录 GIF 后自动暂存最近 100 条（纯本地，支持离线文字搜索）",
   kindPng: "PNG",
   kindScroll: "长图",
   kindGif: "GIF",
   trayCapture: "截图",
-  trayFullscreen: "截取全屏",
   trayQuickRecord: "录 GIF",
   trayHistory: "最近历史",
   trayPrefs: "设置…",
@@ -168,12 +91,8 @@ const ZH: Strings = {
   aboutClose: "关闭",
   aboutCheckUpdates: "检查更新…",
   aboutCheckingUpdates: "正在检查更新…",
-  aboutDevModeUpdaterHint: (ver) => `开发版 v${ver} · 原生自动更新在正式打包版中激活`,
-  aboutUpToDateHint: (ver) => `当前已是最新版本 v${ver}`,
+  aboutUpToDateHint: (ver: string) => `当前已是最新版本 v${ver}`,
   followSystemPrefix: "跟随系统",
-  currentAppearancePrefix: "当前外观",
-  themeLightLabel: "浅色（系统）",
-  themeDarkLabel: "深色（系统）",
   freeSelection: "自由选区",
   windowSnap: "窗口吸附",
   fullScreen: "全屏",
@@ -192,48 +111,129 @@ const ZH: Strings = {
   scrollFramesSuffix: "段",
   scrollWaiting: "滚动以拼接…",
   gifEncoding: "生成中…",
+  ocrTitle: "离线 OCR 识字",
+  ocrLoadingStatus: (s: number) => `识别中 · ${s}s`,
+  ocrLoadingTitle: (s: number) => `正在离线识别文字… (${s}s)`,
+  ocrWarmupHint: "首次运行正在预热系统离线视觉引擎，之后仅需约 0.4 秒",
+  ocrSubprocessHint: "独立视觉子进程离线运行，识别完成即自动释放内存",
+  ocrFailedTitle: "离线 OCR 识别失败",
+  ocrFailedFooter: "请重试或调整选区",
+  ocrEmptyTitle: "选区内未识别到可读文字",
+  ocrEmptyHint: "请框选清晰的中英文或代码区域后重试",
+  ocrEngineLabel: "系统本地离线 OCR 引擎",
+  ocrAutoCopied: (n: number) => `已自动复制到剪贴板（${n} 字）`,
+  ocrEdited: (n: number) => `已编辑（${n} 字）`,
+  ocrCopyBtn: "复制文本",
+  ocrLinesStat: (lines: number, ms: number) => `${lines} 行 · ${ms}ms`,
+  groupAnnotate: "标注工具",
+  groupCapture: "增强捕捉",
+  groupExport: "快捷输出",
+  hintClickWin: "选窗口",
+  hintDrag: "框选",
+  hintFullscreen: "全屏",
+  hintPick: "取色",
+  hintExit: "退出",
+  hintGifStart: "选区或单击窗口立即开始录 GIF",
   justNow: "刚刚",
-  minutesAgo: (n) => `${n} 分钟前`,
-  hoursAgo: (n) => `${n} 小时前`,
-  daysAgo: (n) => `${n} 天前`,
+  minutesAgo: (n: number) => `${n} 分钟前`,
+  hoursAgo: (n: number) => `${n} 小时前`,
+  daysAgo: (n: number) => `${n} 天前`,
   toolbarLabels: {
-    shape: "图形",
-    arrow: "箭头",
-    highlighter: "荧光笔",
-    spotlight: "聚光灯",
-    number: "序号",
-    mosaic: "马赛克",
-    text: "文字",
-    emoji: "表情",
-    scroll: "长截图",
-    gif: "录 GIF",
-    ocr: "OCR",
-    qr: "二维码",
-    pin: "贴图",
-    save: "保存",
-  },
+    shape: "图形", arrow: "箭头", highlighter: "荧光笔", spotlight: "聚光灯",
+    number: "序号", mosaic: "马赛克", text: "文字", emoji: "表情",
+    scroll: "长截图", gif: "录 GIF", ocr: "OCR", qr: "二维码", pin: "贴图", save: "保存",
+  } as Record<ToolbarToggleKey, string>,
   toolbarTips: {
-    shape: "图形（△ □ ○）",
-    arrow: "箭头标注",
-    highlighter: "荧光笔（按住 Shift 直线）",
-    spotlight: "聚光灯高亮",
-    number: "序号标注",
-    mosaic: "马赛克 / 模糊",
-    text: "文字标注",
-    emoji: "表情贴图",
-    undo: "撤销上一步",
-    scroll: "滚动长截图",
-    gif: "开始录制 GIF",
-    ocr: "离线 OCR 识字",
-    qr: "扫描二维码",
-    pin: "贴图到屏幕",
-    save: "保存为 PNG",
-    copy: "复制到剪贴板",
-  },
-  actionCopied: "已复制",
-  actionSaved: "已保存",
-  actionPinned: "已贴图",
+    shape: "图形（△ □ ○）", arrow: "箭头标注", highlighter: "荧光笔（按住 Shift 直线）",
+    spotlight: "聚光灯高亮", number: "序号标注", mosaic: "马赛克 / 模糊",
+    text: "文字标注", emoji: "表情贴图", undo: "撤销上一步", scroll: "滚动长截图",
+    gif: "开始录制 GIF", ocr: "离线 OCR 识字", qr: "扫描二维码",
+    pin: "贴图到屏幕", save: "保存为 PNG", copy: "复制到剪贴板",
+  } as Record<ToolbarToggleKey | "undo" | "copy", string>,
+  colorNames: ["绯红", "暖橙", "荧光绿", "冰青", "紫罗兰"] as string[],
+  shapeNames: { triangle: "三角形", rect: "矩形", circle: "圆形" } as Record<"triangle" | "rect" | "circle", string>,
+  spotlightPrefix: "聚光灯",
+  numberStyleLabel: "序号样式",
+  emojiPrefix: "表情",
+  colorPrefix: "颜色",
+  colorSlotLabel: (idx: number, hex: string) => `颜色槽 ${idx}: ${hex}`,
+  mosaicRadiusLabel: "打码圆角",
+  sliderLabels: {
+    rect: "边框宽度", circle: "边框宽度", triangle: "边框宽度", arrow: "箭头粗细",
+    highlighter: "荧光笔宽", spotlight: "压暗浓度", number: "序号大小",
+    mosaic: "打码粒度", text: "文字字号", emoji: "表情大小",
+  } as Record<"rect" | "circle" | "triangle" | "arrow" | "highlighter" | "spotlight" | "number" | "mosaic" | "text" | "emoji", string>,
+  pinOpacity: "透明度",
+  pinCopy: "复制贴图",
+  pinClose: "关闭贴图",
+  pinClickThrough: "鼠标穿透（可从托盘菜单解锁）",
+  pinPassBadge: "穿透",
+  trayUnlockPins: (n: number) => `解锁全部穿透贴图 (${n})`,
+  historySearchPlaceholder: "搜索截图内文字或标签…",
+  historyNoMatches: "未找到匹配的截图记录",
+  historyNoMatchesHint: "试试其他关键词，或清空搜索查看全部本地记录",
+  historyCopyOcr: "复制识别文字",
+  msgHistoryOcrCopied: "已复制历史截图中的识别文字",
+  msgPinClickThroughOn: "贴图已开启鼠标穿透 — 可从托盘菜单一键解锁",
+  msgPinsUnlocked: (n: number) => `已解锁 ${n} 个穿透贴图`,
+  gifStopLabel: "停止录制 (空格)",
+  qrScanFailed: "二维码扫描失败",
+  qrScanError: (err: string) => `二维码扫描出错: ${err}`,
+  qrFoundCount: (n: number) => `发现 ${n} 个二维码，点击序号即可复制链接`,
+  resizeHandleLabel: (code: string) => `调整选区 ${code}`,
+  cornerHandleLabel: (code: string) => `拖拽调节圆角 ${code}`,
+  copyQrItemLabel: (idx: number, payload: string) => `复制二维码 ${idx}: ${payload}`,
+  scrollPromptInitial: "请在选区内向上或向下滚动",
+  scrollStitching: "正在生成长图…",
+  scrollStitchedUp: "已向上无缝拼接新内容",
+  scrollStitchedDown: "已向下无缝拼接新内容",
+  scrollContinueHint: "可继续向上或向下滚动",
+  historyNoteClipboard: "剪贴板截图",
+  historyNoteSavedPng: "已保存 PNG",
+  historyNotePin: "贴图截图",
+  historyNoteScroll: "滚动长截图",
+  historyNoteGif: "GIF 录屏",
+  errUpdateCheck: (err: string) => `检查更新失败: ${err}`,
+  errCropFailed: "裁剪图像失败",
+  errClipboardWrite: (err: string) => `写入剪贴板失败: ${err}`,
+  errSavePng: "保存 PNG 失败",
+  errSaveFailed: (err: string) => `保存失败: ${err}`,
+  errPinFailed: (err: string) => `贴图失败: ${err}`,
+  errScrollStart: "启动长截图失败",
+  errScrollFinish: "生成长截图失败",
+  errScrollExport: (err: string) => `长截图导出失败: ${err}`,
+  errGifStart: "启动 GIF 录制失败",
+  errGifStop: "GIF 停止失败",
+  errGifExport: "GIF 导出失败",
+  errGifEncode: (err: string) => `GIF 编码失败: ${err}`,
+  errOcrStart: "启动离线 OCR 失败",
+  errOcrFailed: "离线 OCR 识别失败",
+  errOcrExec: (err: string) => `OCR 执行失败: ${err}`,
+  errQrCopy: (err: string) => `复制二维码内容失败: ${err}`,
+  errHistoryCopy: (err: string) => `复制历史失败: ${err}`,
+  errHistoryPin: (err: string) => `历史贴图失败: ${err}`,
+  errColorCopy: (err: string) => `复制色值失败: ${err}`,
+  errCaptureScreen: "抓屏失败，请检查屏幕录制权限",
+  errOpenOverlay: (err: string) => `打开截图选区失败: ${err}`,
+  msgCopied: (w: number, h: number, r: number) => `已复制到剪贴板 · ${w} × ${h}${r > 0 ? ` · 圆角${r}` : ""}`,
+  msgSavedPng: (w: number, h: number) => `已保存 PNG · ${w} × ${h}`,
+  msgPinned: (w: number, h: number) => `已贴图到屏幕 · ${w} × ${h}`,
+  msgScrollCopied: (w: number, h: number) => `长截图已复制到剪贴板 · ${w} × ${h} px`,
+  msgScrollSaved: (w: number, h: number) => `已保存长截图 · ${w} × ${h} px`,
+  msgScrollPinned: (w: number, h: number) => `长截图已贴图到屏幕 · ${w} × ${h}`,
+  msgGifCopiedSaved: (size: string) => `GIF 已写入剪贴板并保存（${size}）`,
+  msgGifSavedNoClip: (size: string) => `GIF 已保存（${size}，剪贴板写入失败）`,
+  msgOcrCopied: (lines: number, ms: number) => `OCR 已识别 ${lines} 行文字并复制（${ms}ms）`,
+  msgOcrEmpty: "选区内未识别到文字",
+  msgQrCopied: (text: string) => `已复制二维码内容 · ${text}`,
+  msgGifFileCopied: "已复制 GIF 文件到剪贴板",
+  msgGifFileCopyFailed: "复制 GIF 文件失败",
+  msgHistoryCopied: (w: number, h: number) => `已重新复制历史截图 · ${w} × ${h}`,
+  msgHistoryPinned: (w: number, h: number) => `已重新贴图 · ${w} × ${h}`,
+  msgColorCopied: (color: string) => `已复制像素色值 · ${color}`,
 };
+
+export type Strings = typeof ZH;
 
 const EN: Strings = {
   appName: "TRI",
@@ -241,10 +241,38 @@ const EN: Strings = {
   tabGeneral: "General",
   tabAppearance: "Appearance",
   tabToolbar: "Toolbar",
-  tabHistory: "History",
-  btnCapture: "Capture",
-  btnRecord: "Record",
+  tabAbout: "About",
+  permReady: "Screen Recording Ready",
+  permMissing: "Permission Required",
+  replayOnboarding: "Replay Welcome Guide",
+  menuCaptureGroup: "Capture",
+  menuEditGroup: "Edit",
+  obWelcomeTitle: "Snap & pin every moment on screen",
+  obWelcomeSub: "Native, ultra-light, 100% offline & free. Finish setup in 10 seconds.",
+  obStartBtn: "Get Started",
+  obSkipBtn: "Skip",
+  obStep2Title: "Permission & Shortcuts",
+  obStep2Sub: "Enable Screen Recording and confirm your 3 global shortcuts.",
+  obStep2TitleNoPerm: "Global Shortcuts",
+  obStep2SubNoPerm: "Confirm your 3 global shortcuts — click any keycap to rebind.",
+  obPermTitle: "Screen Recording Permission",
+  obPermGranted: "Granted",
+  obPermPending: "Required",
+  obPermGuide: "Toggle TRI on in System Settings → Screen Recording. If macOS prompts to Quit & Reopen, click OK.",
+  obOpenPermBtn: "Open Screen Recording",
+  obHotkeysTitle: "Global Shortcuts (click any keycap to rebind)",
+  obStep3Title: "You're all set!",
+  obStep3Sub: "Closing windows won't quit TRI — it stays quietly in your menu bar ready anytime.",
+  obStep3SubTray: "Closing windows won't quit TRI — it stays quietly in your system tray ready anytime.",
+  obTip1: "Click to snap window",
+  obTip2: "Drag corners for radius",
+  obTip3: "Enter to copy",
+  obTryCaptureBtn: "Take Your First Screenshot",
+  obFinishBtn: "Open Settings",
+  obPrevBtn: "Back",
+  obNextBtn: "Continue",
   btnOpen: "Open",
+  btnChange: "Change…",
   btnRestoreAll: "Restore All",
   btnResetColors: "Reset",
   btnClear: "Clear",
@@ -255,7 +283,7 @@ const EN: Strings = {
   appearanceDark: "Dark",
   labelSystem: "Mode",
   labelThemes: "Themes",
-  labelAnnotColors: "5 Annotation Colors (click to customize)",
+  labelAnnotColors: "Palette",
   labelCustomHex: "Custom HEX",
   sectionLanguage: "Language",
   langSystem: "System",
@@ -275,16 +303,13 @@ const EN: Strings = {
   labelDoubleClickCopy: "Double-click selection to copy",
   needPermission: "Screen Recording permission required",
   sectionToolbar: "Capture Toolbar",
-  toolbarPreviewEmpty: "Undo & Copy only",
-  sectionHistory: "Recent Captures",
   historyTitle: "Recent Captures",
   historyEmpty: "No local captures yet",
-  historyEmptyHint: "Up to 20 recent screenshots, scrolls & GIFs are cached locally",
+  historyEmptyHint: "Up to 100 recent screenshots, scrolls & GIFs are cached locally with offline text search",
   kindPng: "PNG",
   kindScroll: "Scroll",
   kindGif: "GIF",
   trayCapture: "Capture",
-  trayFullscreen: "Capture Full Screen",
   trayQuickRecord: "Record GIF",
   trayHistory: "Recent History",
   trayPrefs: "Settings…",
@@ -296,12 +321,8 @@ const EN: Strings = {
   aboutClose: "Close",
   aboutCheckUpdates: "Check for Updates…",
   aboutCheckingUpdates: "Checking for updates…",
-  aboutDevModeUpdaterHint: (ver) => `Dev build v${ver} · Native updater activates in packaged releases`,
-  aboutUpToDateHint: (ver) => `You’re up to date (v${ver})`,
+  aboutUpToDateHint: (ver: string) => `You’re up to date (v${ver})`,
   followSystemPrefix: "System",
-  currentAppearancePrefix: "Theme",
-  themeLightLabel: "Light (System)",
-  themeDarkLabel: "Dark (System)",
   freeSelection: "Region",
   windowSnap: "Window",
   fullScreen: "Full Screen",
@@ -320,49 +341,126 @@ const EN: Strings = {
   scrollFramesSuffix: "frames",
   scrollWaiting: "Scroll to stitch…",
   gifEncoding: "Encoding…",
+  ocrTitle: "Offline OCR",
+  ocrLoadingStatus: (s: number) => `Scanning · ${s}s`,
+  ocrLoadingTitle: (s: number) => `Recognizing text offline… (${s}s)`,
+  ocrWarmupHint: "Warming up local offline OCR engine on first run (~0.4s afterwards)",
+  ocrSubprocessHint: "Runs in an isolated local worker with zero resident memory",
+  ocrFailedTitle: "Offline OCR Failed",
+  ocrFailedFooter: "Try again or adjust selection",
+  ocrEmptyTitle: "No readable text detected",
+  ocrEmptyHint: "Select a crisp text or code region and try again",
+  ocrEngineLabel: "Local Offline OCR Engine",
+  ocrAutoCopied: (n: number) => `Copied to clipboard (${n} chars)`,
+  ocrEdited: (n: number) => `Edited (${n} chars)`,
+  ocrCopyBtn: "Copy Text",
+  ocrLinesStat: (lines: number, ms: number) => `${lines} lines · ${ms}ms`,
+  groupAnnotate: "Annotations",
+  groupCapture: "Smart Capture",
+  groupExport: "Quick Output",
+  hintClickWin: "Window",
+  hintDrag: "Region",
+  hintFullscreen: "Full Screen",
+  hintPick: "Color",
+  hintExit: "Exit",
+  hintGifStart: "Select region or window to record GIF",
   justNow: "Just now",
-  minutesAgo: (n) => `${n}m ago`,
-  hoursAgo: (n) => `${n}h ago`,
-  daysAgo: (n) => `${n}d ago`,
+  minutesAgo: (n: number) => `${n}m ago`,
+  hoursAgo: (n: number) => `${n}h ago`,
+  daysAgo: (n: number) => `${n}d ago`,
   toolbarLabels: {
-    shape: "Shapes",
-    arrow: "Arrow",
-    highlighter: "Marker",
-    spotlight: "Spotlight",
-    number: "Step",
-    mosaic: "Blur",
-    text: "Text",
-    emoji: "Emoji",
-    scroll: "Scroll",
-    gif: "GIF",
-    ocr: "OCR",
-    qr: "QR",
-    pin: "Pin",
-    save: "Save",
+    shape: "Shapes", arrow: "Arrow", highlighter: "Marker", spotlight: "Spotlight",
+    number: "Step", mosaic: "Blur", text: "Text", emoji: "Emoji",
+    scroll: "Scroll", gif: "GIF", ocr: "OCR", qr: "QR", pin: "Pin", save: "Save",
   },
   toolbarTips: {
-    shape: "Shapes (△ □ ○)",
-    arrow: "Arrow",
-    highlighter: "Highlighter (Shift for straight line)",
-    spotlight: "Spotlight Highlight",
-    number: "Step Counter",
-    mosaic: "Mosaic / Blur",
-    text: "Text",
-    emoji: "Emoji Sticker",
-    undo: "Undo",
-    scroll: "Scrolling Capture",
-    gif: "Record GIF",
-    ocr: "Offline OCR",
-    qr: "Scan QR Code",
-    pin: "Pin to Screen",
-    save: "Save PNG",
-    copy: "Copy to Clipboard",
+    shape: "Shapes (△ □ ○)", arrow: "Arrow", highlighter: "Highlighter (Shift for straight line)",
+    spotlight: "Spotlight Highlight", number: "Step Counter", mosaic: "Mosaic / Blur",
+    text: "Text", emoji: "Emoji Sticker", undo: "Undo", scroll: "Scrolling Capture",
+    gif: "Record GIF", ocr: "Offline OCR", qr: "Scan QR Code",
+    pin: "Pin to Screen", save: "Save PNG", copy: "Copy to Clipboard",
   },
-  actionCopied: "Copied",
-  actionSaved: "Saved",
-  actionPinned: "Pinned",
+  colorNames: ["Crimson", "Warm Orange", "Neon Green", "Ice Cyan", "Violet"],
+  shapeNames: { triangle: "Triangle", rect: "Rectangle", circle: "Circle" },
+  spotlightPrefix: "Spotlight",
+  numberStyleLabel: "Step style",
+  emojiPrefix: "Emoji",
+  colorPrefix: "Color",
+  colorSlotLabel: (idx: number, hex: string) => `Color slot ${idx}: ${hex}`,
+  mosaicRadiusLabel: "Blur corner radius",
+  sliderLabels: {
+    rect: "Border width", circle: "Border width", triangle: "Border width", arrow: "Arrow width",
+    highlighter: "Marker width", spotlight: "Dim intensity", number: "Step size",
+    mosaic: "Blur intensity", text: "Font size", emoji: "Emoji size",
+  },
+  pinOpacity: "Opacity",
+  pinCopy: "Copy pinned image",
+  pinClose: "Close pin",
+  pinClickThrough: "Mouse click-through (unlock from tray menu)",
+  pinPassBadge: "PASS",
+  trayUnlockPins: (n: number) => `Unlock Click-Through Pins (${n})`,
+  historySearchPlaceholder: "Search captured text or label…",
+  historyNoMatches: "No matching captures",
+  historyNoMatchesHint: "Try another keyword or clear search to view all local captures",
+  historyCopyOcr: "Copy recognized text",
+  msgHistoryOcrCopied: "Copied recognized text from history",
+  msgPinClickThroughOn: "Click-through enabled — unlock anytime from the tray menu",
+  msgPinsUnlocked: (n: number) => `Unlocked ${n} click-through pin${n === 1 ? "" : "s"}`,
+  gifStopLabel: "Stop recording (Space)",
+  qrScanFailed: "QR scan failed",
+  qrScanError: (err: string) => `QR scan error: ${err}`,
+  qrFoundCount: (n: number) => `Found ${n} QR code${n === 1 ? "" : "s"} — click a number to copy`,
+  resizeHandleLabel: (code: string) => `Resize selection ${code}`,
+  cornerHandleLabel: (code: string) => `Drag to adjust corner radius ${code}`,
+  copyQrItemLabel: (idx: number, payload: string) => `Copy QR ${idx}: ${payload}`,
+  scrollPromptInitial: "Scroll up or down inside the selection",
+  scrollStitching: "Stitching long screenshot…",
+  scrollStitchedUp: "Stitched new content upward",
+  scrollStitchedDown: "Stitched new content downward",
+  scrollContinueHint: "Keep scrolling up or down",
+  historyNoteClipboard: "Clipboard capture",
+  historyNoteSavedPng: "Saved PNG",
+  historyNotePin: "Pinned capture",
+  historyNoteScroll: "Scrolling capture",
+  historyNoteGif: "GIF recording",
+  errUpdateCheck: (err: string) => `Update check failed: ${err}`,
+  errCropFailed: "Failed to crop image",
+  errClipboardWrite: (err: string) => `Failed to write clipboard: ${err}`,
+  errSavePng: "Failed to save PNG",
+  errSaveFailed: (err: string) => `Save failed: ${err}`,
+  errPinFailed: (err: string) => `Pin failed: ${err}`,
+  errScrollStart: "Failed to start scrolling capture",
+  errScrollFinish: "Failed to stitch scrolling capture",
+  errScrollExport: (err: string) => `Scrolling capture export failed: ${err}`,
+  errGifStart: "Failed to start GIF recording",
+  errGifStop: "Failed to stop GIF recording",
+  errGifExport: "Failed to export GIF",
+  errGifEncode: (err: string) => `GIF encoding failed: ${err}`,
+  errOcrStart: "Failed to start offline OCR",
+  errOcrFailed: "Offline OCR failed",
+  errOcrExec: (err: string) => `OCR execution failed: ${err}`,
+  errQrCopy: (err: string) => `Failed to copy QR payload: ${err}`,
+  errHistoryCopy: (err: string) => `Failed to copy history item: ${err}`,
+  errHistoryPin: (err: string) => `Failed to pin history item: ${err}`,
+  errColorCopy: (err: string) => `Failed to copy color: ${err}`,
+  errCaptureScreen: "Screen capture failed — check Screen Recording permission",
+  errOpenOverlay: (err: string) => `Failed to open capture overlay: ${err}`,
+  msgCopied: (w: number, h: number, r: number) => `Copied to clipboard · ${w} × ${h}${r > 0 ? ` · R${r}` : ""}`,
+  msgSavedPng: (w: number, h: number) => `Saved PNG · ${w} × ${h}`,
+  msgPinned: (w: number, h: number) => `Pinned to screen · ${w} × ${h}`,
+  msgScrollCopied: (w: number, h: number) => `Scrolling capture copied · ${w} × ${h} px`,
+  msgScrollSaved: (w: number, h: number) => `Saved scrolling capture · ${w} × ${h} px`,
+  msgScrollPinned: (w: number, h: number) => `Pinned scrolling capture · ${w} × ${h}`,
+  msgGifCopiedSaved: (size: string) => `GIF copied & saved (${size})`,
+  msgGifSavedNoClip: (size: string) => `GIF saved (${size}, clipboard copy failed)`,
+  msgOcrCopied: (lines: number, ms: number) => `OCR copied ${lines} lines (${ms}ms)`,
+  msgOcrEmpty: "No readable text detected",
+  msgQrCopied: (text: string) => `Copied QR payload · ${text}`,
+  msgGifFileCopied: "Copied GIF file to clipboard",
+  msgGifFileCopyFailed: "Failed to copy GIF file",
+  msgHistoryCopied: (w: number, h: number) => `Copied from history · ${w} × ${h}`,
+  msgHistoryPinned: (w: number, h: number) => `Pinned from history · ${w} × ${h}`,
+  msgColorCopied: (color: string) => `Copied color · ${color}`,
 };
 
-export function getStrings(lang: ResolvedLanguage): Strings {
-  return lang === "en" ? EN : ZH;
-}
+export const getStrings = (lang: ResolvedLanguage): Strings => (lang === "en" ? EN : ZH);

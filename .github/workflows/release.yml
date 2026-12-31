@@ -41,11 +41,22 @@ jobs:
             VER="${{ github.event.inputs.version }}"
           fi
           mkdir -p dist
-          nsh package --target macos --arch arm64 --icon assets/app-icon.png --out .nsh/out
+          nsh package --target macos --arch arm64 --sign - --icon assets/app-icon.png --out .nsh/out
+          clang -Os -fobjc-arc -framework Foundation -framework CoreGraphics -framework ImageIO -framework Vision ext/vonono-native/src/vision_helper.m -o .nsh/out/TRI.app/Contents/MacOS/tri-vision
+          chmod +x .nsh/out/TRI.app/Contents/MacOS/tri-vision
+          strip -x .nsh/out/TRI.app/Contents/MacOS/TRI || true
+          strip -x .nsh/out/TRI.app/Contents/MacOS/tri-vision || true
+          PLIST=".nsh/out/TRI.app/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Delete :LSEnvironment" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :LSEnvironment dict" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :LSEnvironment:MallocSpaceEfficient string 1" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :LSEnvironment:MallocLargeCache string 0" "$PLIST"
+          codesign --force --sign - --identifier "com.tri.screenshot.vision" .nsh/out/TRI.app/Contents/MacOS/tri-vision
+          codesign --force --sign - .nsh/out/TRI.app
           STAGE="$(mktemp -d)"
           ditto .nsh/out/TRI.app "$STAGE/TRI.app"
           ln -s /Applications "$STAGE/Applications"
-          hdiutil create -volname "TRI $VER" -srcfolder "$STAGE" -ov -format UDZO "dist/TRI-${VER}-macos-arm64.dmg"
+          hdiutil create -volname "TRI $VER" -srcfolder "$STAGE" -ov -format ULMO "dist/TRI-${VER}-macos-arm64.dmg"
           rm -rf "$STAGE"
           ditto -c -k --sequesterRsrc --keepParent .nsh/out/TRI.app "dist/TRI-${VER}-macos-arm64.app.zip"
           ls -lh dist/
