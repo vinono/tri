@@ -165,13 +165,27 @@ pub fn list_history() -> HistoryListResult {
 }
 
 pub fn record_history_data_url(kind: &str, data_url: &str, width: u32, height: u32, label: &str) -> HistoryDataResult {
-    let _g = history_lock().lock();
-    HistoryDataResult::from_item(record_data_url_in(&default_history_dir(), kind, data_url, width, height, label))
+    let dir = default_history_dir();
+    let res = {
+        let _g = history_lock().lock();
+        record_data_url_in(&dir, kind, data_url, width, height, label)
+    };
+    if let Ok(ref item) = res {
+        spawn_background_ocr_index(dir, item.id.clone(), item.kind.clone(), item.file_path.clone());
+    }
+    HistoryDataResult::from_item(res)
 }
 
 pub fn record_history_file(kind: &str, file_path: &str, width: u32, height: u32, label: &str) -> HistoryDataResult {
-    let _g = history_lock().lock();
-    HistoryDataResult::from_item(record_file_in(&default_history_dir(), kind, file_path, width, height, label))
+    let dir = default_history_dir();
+    let res = {
+        let _g = history_lock().lock();
+        record_file_in(&dir, kind, file_path, width, height, label)
+    };
+    if let Ok(ref item) = res {
+        spawn_background_ocr_index(dir, item.id.clone(), item.kind.clone(), item.file_path.clone());
+    }
+    HistoryDataResult::from_item(res)
 }
 
 fn normalize_ocr_snippet(raw: &str) -> Option<String> {

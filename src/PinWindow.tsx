@@ -102,6 +102,7 @@ export function PinWindow(props: PinWindowProps) {
   const pal = () => props.palette();
   const t = () => (props.strings ? props.strings() : getStrings("zh"));
   const isPassThrough = () => (props.clickThrough ? props.clickThrough() : false);
+  const showHud = () => hovered() && !isPassThrough();
   const effectiveOpacity = () => (isPassThrough() ? Math.min(opacity(), 0.72) : opacity());
   const showFullHud = () => imageWidth() >= 248;
   const showCompactSlider = () => !showFullHud() && imageWidth() >= 156;
@@ -180,7 +181,7 @@ export function PinWindow(props: PinWindowProps) {
           style={{
             height: 30, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, borderRadius: 99,
             backgroundColor: pal().surfaceDock, borderWidth: 1, borderColor: pal().borderStrong,
-            boxShadow: pal().shadowDock, opacity: hovered() ? 1 : 0, pointerEvents: hovered() ? "auto" : "none",
+            boxShadow: pal().shadowDock, opacity: showHud() ? 1 : 0, pointerEvents: showHud() ? "auto" : "none",
             transitionProperty: "opacity", transitionDuration: "150ms",
           }}
         >
@@ -216,7 +217,7 @@ export function PinWindow(props: PinWindowProps) {
             {hudBtn("pin-ocr", t().toolbarTips.ocr, "ocr", pal().inkPrimary, () => props.onOcrPin?.())}
           </If>
           <If when={Boolean(props.onToggleClickThrough)}>
-            {hudBtn("pin-clickthrough", t().pinClickThrough, "ghost", isPassThrough() ? pal().accent : pal().inkSecondary, () => props.onToggleClickThrough?.())}
+            {hudBtn("pin-clickthrough", t().pinClickThrough, "ghost", isPassThrough() ? pal().accent : pal().inkSecondary, () => { setHoveredSafe(false); props.onToggleClickThrough?.(); })}
           </If>
           {hudBtn("pin-copy", t().pinCopy, copied() ? "check" : "copy", copied() ? pal().success : pal().inkPrimary, () => void handleCopyPin())}
           {hudBtn("pin-close", t().pinClose, "close", pal().inkPrimary, () => props.onClose())}

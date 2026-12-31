@@ -6,6 +6,7 @@ use image::codecs::png::{CompressionType, FilterType as PngFilterType, PngEncode
 use image::{ColorType, ImageEncoder, RgbaImage};
 use serde::Serialize;
 use std::collections::HashMap;
+#[cfg(target_os = "macos")]
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -74,6 +75,48 @@ impl ScrollFinishResult {
     }
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
+fn monitor_contains_logical_point(
+    lx: f64,
+    ly: f64,
+    mon_x_px: i32,
+    mon_y_px: i32,
+    mon_w_px: u32,
+    mon_h_px: u32,
+    scale: f64,
+) -> bool {
+    let s = scale.max(0.5);
+    let dx = (mon_x_px as f64 / s).round();
+    let dy = (mon_y_px as f64 / s).round();
+    let dw = (mon_w_px as f64 / s).round().max(1.0);
+    let dh = (mon_h_px as f64 / s).round().max(1.0);
+    lx >= dx && lx < dx + dw && ly >= dy && ly < dy + dh
+}
+
+#[cfg(any(not(target_os = "macos"), test))]
+fn logical_region_to_monitor_pixels(
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+    mon_x_px: i32,
+    mon_y_px: i32,
+    mon_w_px: u32,
+    mon_h_px: u32,
+    scale: f64,
+) -> (u32, u32, u32, u32) {
+    let s = scale.max(0.5);
+    let dx = (mon_x_px as f64 / s).round();
+    let dy = (mon_y_px as f64 / s).round();
+    let max_x = mon_w_px.saturating_sub(1);
+    let max_y = mon_h_px.saturating_sub(1);
+    let rx = (((x as f64 - dx) * s).round().max(0.0) as u32).min(max_x);
+    let ry = (((y as f64 - dy) * s).round().max(0.0) as u32).min(max_y);
+    let rw = ((width as f64 * s).round().max(1.0) as u32).min(mon_w_px.saturating_sub(rx).max(1));
+    let rh = ((height as f64 * s).round().max(1.0) as u32).min(mon_h_px.saturating_sub(ry).max(1));
+    (rx, ry, rw, rh)
+}
+
 pub(crate) fn capture_region_image(x: i32, y: i32, width: i32, height: i32) -> Result<RgbaImage, String> {
     #[cfg(target_os = "macos")]
     {
@@ -88,14 +131,31 @@ pub(crate) fn capture_region_image(x: i32, y: i32, width: i32, height: i32) -> R
     #[cfg(not(target_os = "macos"))]
     {
         let monitors = xcap::Monitor::all().map_err(|e| format!("获取显示器失败: {e}"))?;
-        let mon = xcap::Monitor::from_point(x + width / 2, y + height / 2).ok()
-            .or_else(|| monitors.into_iter().find(|m| m.is_primary().unwrap_or(false)))
+        let cx = x as f64 + width as f64 * 0.5;
+        let cy = y as f64 + height as f64 * 0.5;
+        let mon = monitors.iter().find(|m| {
+            monitor_contains_logical_point(
+                cx,
+                cy,
+                m.x().unwrap_or(0),
+                m.y().unwrap_or(0),
+                m.width().unwrap_or(0),
+                m.height().unwrap_or(0),
+                m.scale_factor().unwrap_or(1.0) as f64,
+            )
+        }).cloned()
+            .or_else(|| monitors.iter().find(|m| m.is_primary().unwrap_or(false)).cloned())
+            .or_else(|| monitors.into_iter().next())
             .ok_or_else(|| "未找到可用显示器".to_owned())?;
-        let (mx, my, s) = (mon.x().unwrap_or(0), mon.y().unwrap_or(0), mon.scale_factor().unwrap_or(1.0) as f64);
-        let cap = mon.capture_region(
-            ((x - mx) as f64 * s).round().max(0.0) as u32, ((y - my) as f64 * s).round().max(0.0) as u32,
-            (width as f64 * s).round().max(1.0) as u32, (height as f64 * s).round().max(1.0) as u32,
-        ).map_err(|e| format!("区域抓屏失败: {e}"))?;
+        let (mx, my, mw, mh, s) = (
+            mon.x().unwrap_or(0),
+            mon.y().unwrap_or(0),
+            mon.width().unwrap_or(1),
+            mon.height().unwrap_or(1),
+            mon.scale_factor().unwrap_or(1.0) as f64,
+        );
+        let (rx, ry, rw, rh) = logical_region_to_monitor_pixels(x, y, width, height, mx, my, mw, mh, s);
+        let cap = mon.capture_region(rx, ry, rw, rh).map_err(|e| format!("区域抓屏失败: {e}"))?;
         let (cw, ch) = (cap.width(), cap.height());
         RgbaImage::from_raw(cw, ch, cap.into_raw()).ok_or_else(|| "转换区域截图缓冲失败".into())
     }
@@ -1228,5 +1288,19 @@ mod tests {
         let mut sess = make_session(blank.clone());
         assert_eq!(apply_next_frame(&mut sess, blank.clone()), None);
         assert_eq!(sess.stitched.height(), 260);
+    }
+
+    #[test]
+    fn maps_logical_region_to_hidpi_and_secondary_monitor_pixels() {
+        // Secondary 1.5x HiDPI display placed to the right of a 1920px primary (mx_px = 1920 -> dx_logical = 1280)
+        assert!(monitor_contains_logical_point(1400.0, 200.0, 1920, 0, 2880, 1620, 1.5));
+        assert!(!monitor_contains_logical_point(400.0, 200.0, 1920, 0, 2880, 1620, 1.5));
+        let (rx, ry, rw, rh) = logical_region_to_monitor_pixels(1380, 100, 400, 300, 1920, 0, 2880, 1620, 1.5);
+        assert_eq!((rx, ry, rw, rh), (150, 150, 600, 450));
+
+        // Left negative secondary display at 2.0x scale (mx_px = -2560 -> dx_logical = -1280)
+        assert!(monitor_contains_logical_point(-600.0, 300.0, -2560, 0, 2560, 1440, 2.0));
+        let (rx2, ry2, rw2, rh2) = logical_region_to_monitor_pixels(-1180, 50, 200, 150, -2560, 0, 2560, 1440, 2.0);
+        assert_eq!((rx2, ry2, rw2, rh2), (200, 100, 400, 300));
     }
 }

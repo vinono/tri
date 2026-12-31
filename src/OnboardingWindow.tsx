@@ -1,4 +1,4 @@
-import { Canvas, effect, keymap, signal, Text, View, type KeyEvent } from "nsh";
+import { Canvas, effect, keymap, linkedSignal, signal, Text, View, type KeyEvent } from "nsh";
 import { getStrings, type Strings } from "./i18n";
 import { AppIcon, type IconName } from "./icons";
 import { FONT_MONO, formatHotkeyLabel, resolveOsFamily, type NativeOsFamily, type ThemePalette } from "./theme";
@@ -75,7 +75,7 @@ function bounceDrop(elapsed: number, yStart: number, yFloor: number, g: number, 
 
 export function OnboardingWindow(props: OnboardingWindowProps) {
   const step = signal<1 | 2 | 3>(1);
-  const animT = signal<number>(0);
+  const animT = linkedSignal<number>(() => (step() === 1 ? 0 : 3.6));
   const recordingTarget = signal<HotkeyTarget | null>(null);
   const recordHint = signal<string | null>(null);
 
@@ -87,6 +87,7 @@ export function OnboardingWindow(props: OnboardingWindowProps) {
 
   // Live 60fps opening animation — 1:1 port of docs/landing/index.html (△ □ ○ Drop -> Roll & Gather -> Snap!)
   let rafId: number | null = null;
+  let animFallbackTimer: ReturnType<typeof setTimeout> | null = null;
   let animStart = 0;
 
   const stopAnim = () => {
@@ -94,12 +95,15 @@ export function OnboardingWindow(props: OnboardingWindowProps) {
       try { cancelAnimationFrame(rafId); } catch { /* ignore */ }
       rafId = null;
     }
+    if (animFallbackTimer !== null) {
+      clearTimeout(animFallbackTimer);
+      animFallbackTimer = null;
+    }
   };
 
   const playAnim = () => {
     stopAnim();
     animStart = 0;
-    animT.set(0);
     const tick = (now: number) => {
       if (!animStart) animStart = now;
       const elapsed = (now - animStart) / 1000;
@@ -110,7 +114,14 @@ export function OnboardingWindow(props: OnboardingWindowProps) {
         rafId = null;
       }
     };
-    try { rafId = requestAnimationFrame(tick); } catch { animT.set(3.6); }
+    try {
+      rafId = requestAnimationFrame(tick);
+    } catch {
+      animFallbackTimer = setTimeout(() => {
+        animFallbackTimer = null;
+        animT.set(3.6);
+      }, 0);
+    }
   };
 
   effect(() => {
@@ -122,11 +133,16 @@ export function OnboardingWindow(props: OnboardingWindowProps) {
   // Poll screen recording permission every 1.2s while on Step 2 (macOS only)
   effect(() => {
     if (!isMacOs || step() !== 2) return;
-    props.onRefreshPermission();
+    const initial = setTimeout(() => {
+      props.onRefreshPermission();
+    }, 0);
     const timer = setInterval(() => {
       props.onRefreshPermission();
     }, 1200);
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(initial);
+      clearInterval(timer);
+    };
   });
 
   const setRec = (target: HotkeyTarget | null) => {

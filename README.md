@@ -83,7 +83,7 @@ tri/
 ├── src/
 │   ├── CaptureOverlay.tsx         # Full-screen frozen capture canvas, handles, toolbar & popovers
 │   ├── AnnotationSubBar.tsx       # Secondary property bar, 3-item sequence dropdown & 400+ Emoji picker
-│   ├── PreferencesWindow.tsx      # 4-tab Preferences (General / Appearance / Toolbar / History)
+│   ├── PreferencesWindow.tsx      # 4-tab Preferences (General / Appearance / Toolbar / About)
 │   ├── PinWindow.tsx              # Floating glass pin window with pinch zoom & opacity
 │   ├── ScrollCaptureWindow.tsx    # L2 scroll HUD pill & right-side live preview window
 │   ├── GifRecordWindow.tsx        # 32px floating GIF recording capsule
